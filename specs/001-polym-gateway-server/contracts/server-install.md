@@ -17,6 +17,8 @@ Script dừng với exit 2 kèm hướng dẫn nếu thiếu một trong các đ
   (hiện `0.84.0`).
 - `/home/junnio/netbird/traefik-dynamic.yaml` tồn tại, và Traefik có entryPoint `websecure` cùng
   certResolver `letsencrypt`.
+- Lấy được IP Traefik trên `netbird_netbird` bằng `docker inspect`. Nếu compose không đặt `ipv4_address`
+  tĩnh thì chỉ cảnh báo, không dừng.
 
 ## Các bước (mỗi bước idempotent)
 
@@ -25,7 +27,7 @@ Script dừng với exit 2 kèm hướng dẫn nếu thiếu một trong các đ
 | 1 | backup | Chép mọi file sắp sửa vào `/var/backups/polym/<timestamp>/` kèm `SHA256SUMS` và `rollback.sh` |
 | 2 | users | Tạo system user `polym-gw`, group `polym`, user Samba `polym` (nologin). Mật khẩu Samba sinh lần đầu, **không đổi nếu đã có** |
 | 3 | dirs | `/disk/polym/{share,release,tool}`, `share/_inbox`, `release/launcher`. Quyền: share `polym:polym 2775`; release và tool `root:polym-admins 2775` |
-| 4 | gateway | Cài binary vào `/usr/local/bin/`, `/etc/polym/gateway.toml` (chỉ tạo nếu chưa có), `/var/lib/polym`, unit `polym-gateway.service` |
+| 4 | gateway | Cài binary vào `/usr/local/bin/`, `/etc/polym/gateway.toml`: chưa có thì tạo; có rồi thì chỉ cập nhật `private_listen`, `server_wt0_ip`, `trusted_proxy` theo IP `wt0` và IP Traefik hiện tại, restart gateway khi đổi (research R20), `/var/lib/polym`, unit `polym-gateway.service` |
 | 5 | wrapper | `/usr/local/sbin/polym-nb-passwd` (0755 root), `/etc/sudoers.d/polym` (0440, kiểm tra bằng `visudo -c`) |
 | 6 | samba | `/etc/samba/polym.conf`, dòng `include`, khối marker trong `[global]`, drop-in smbd. Chạy `testparm -s`, restart smbd, rồi kiểm tra `ss -ltn` có `<wt0 IP>:445` |
 | 7 | firewall | `/etc/nftables.d/polym.nft` và `polym-nft.service`. Kiểm tra `nft list table inet polym` |

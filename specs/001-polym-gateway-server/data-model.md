@@ -100,6 +100,9 @@ db_path = "/var/lib/polym/gateway.db"
 netbird_range = "100.64.0.0/10"
 ```
 
+`private_listen`, `server_wt0_ip`, `trusted_proxy` do `install.sh` quản lý và cập nhật mỗi lần chạy
+(research R20); các khoá khác admin tự sửa, script không ghi đè.
+
 ## Cấu hình dọn share `/etc/default/polym-cleanup`
 
 | Khoá | Mặc định | Ràng buộc |

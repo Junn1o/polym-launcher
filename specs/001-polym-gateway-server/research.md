@@ -224,6 +224,19 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
   `--cleanup-days N`, `--inbox-days M`; file default chỉ ghi khi chưa có hoặc khi có cờ.
 - **Rationale**: FR-055 sau Clarify Q1.
 
+## R20. Cập nhật IP trong `gateway.toml` khi chạy lại script
+
+- **Decision**: `install.sh` coi `gateway.toml` là file admin được sửa, nhưng 3 khoá IP do script quản lý:
+  `private_listen`, `server_wt0_ip` (từ IPv4 hiện tại của `wt0`) và `trusted_proxy` (từ
+  `docker inspect` IP của container Traefik trên network `netbird_netbird`). Chưa có file thì tạo từ template.
+  Có rồi thì chỉ thay giá trị 3 khoá này (giữ comment và các khoá khác), backup trước, báo `[CHANGED]` và
+  restart `polym-gateway`; trùng thì `[SKIP]`.
+- Preflight cảnh báo nếu compose không khai `ipv4_address` cho Traefik: IP có thể đổi khi container được tạo
+  lại. Khi đó audit onboard rơi về IP socket (an toàn, chỉ mất IP client) cho tới lần chạy script kế tiếp.
+- **Rationale**: Clarify Q3 ("chạy lại script để cập nhật") và phân tích U3: `172.30.0.10` chưa chắc tĩnh.
+- **Alternatives considered**: gateway tự đọc `wt0`/Traefik lúc chạy (gateway cần quyền docker, vi phạm
+  nguyên tắc II); ghi đè toàn bộ file (mất chỉnh sửa của admin).
+
 ## R14. Test và staging
 
 - **Decision**:
