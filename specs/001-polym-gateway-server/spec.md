@@ -10,6 +10,16 @@
 
 Tài liệu tham chiếu: `docs/design.md` (mục 2.1, 3.5–3.11, 4), `docs/spikes.md` (S1–S6), `.specify/memory/constitution.md`.
 
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: Cron dọn `share` có xoá file trong `_inbox/<user>/` cũ hơn N ngày không? → A: Có, nhưng `_inbox` dùng ngưỡng riêng dài hơn: mặc định 30 ngày (phần còn lại của `share` mặc định 7 ngày); thư mục `_inbox/<user>/` luôn được giữ.
+- Q: Danh sách chờ duyệt hiện mốc thời gian nào khi NetBird không trả thời điểm tạo? → A: Lần đăng nhập gần nhất; nếu không có thì thời điểm gateway thấy pending lần đầu; hiển thị là "thời điểm đăng ký (ước tính)".
+- Q: Gateway lấy IP VPN của server từ đâu? → A: Script cài đặt đọc `wt0` một lần, ghi vào cấu hình; gateway lúc khởi động so với `wt0`, khác thì log cảnh báo và health báo lỗi; chạy lại script để cập nhật.
+- Q: Audit của onboard ghi IP nguồn nào? → A: IP client từ `X-Forwarded-For`, chỉ tin khi kết nối đến từ đúng IP reverse proxy; ngược lại ghi IP kết nối.
+- Q: Nhiều yêu cầu reset bằng khoá tới onboard cùng lúc thì xử lý thế nào? → A: Tối đa 4 lần kiểm tra khoá đồng thời; chờ quá 10 giây trả `UPSTREAM_UNAVAILABLE`; không giới hạn theo IP.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Có ba nhóm người dùng của tính năng này:
@@ -27,7 +37,7 @@ Một người dùng vừa đăng nhập Google lần đầu và bị NetBird gi
 
 **Acceptance Scenarios**:
 
-1. **Given** có 2 user đang chờ duyệt, **When** launcher gọi danh sách chờ duyệt từ Internet, **Then** nhận về đúng 2 user với id, tên, email, nguồn đăng nhập (google/local), thời điểm tạo, user mới nhất đứng đầu.
+1. **Given** có 2 user đang chờ duyệt, **When** launcher gọi danh sách chờ duyệt từ Internet, **Then** nhận về đúng 2 user với id, tên, email, nguồn đăng nhập (google/local), thời điểm đăng ký ước tính (FR-011), user mới nhất đứng đầu.
 2. **Given** user A đang chờ duyệt, **When** launcher gửi yêu cầu duyệt user A, **Then** user A được duyệt và trả kết quả thành công.
 3. **Given** user B đã được duyệt hoặc không tồn tại, **When** launcher gửi yêu cầu duyệt user B, **Then** gateway từ chối với mã lỗi rõ ràng và không thay đổi gì.
 4. **Given** không có ai chờ duyệt, **When** launcher gọi danh sách, **Then** nhận về danh sách rỗng (không phải lỗi).
@@ -49,7 +59,7 @@ Admin chạy script cài đặt trên host Debian. Script cài gateway thành d�
 2. **Given** script đã chạy, **When** một máy trong VPN kết nối Samba bằng account chung, **Then** đọc được cả 3 share, ghi được vào `share`, không ghi được vào `release` và `tool`.
 3. **Given** script đã chạy, **When** một máy ngoài VPN (LAN hoặc Internet) thử kết nối Samba, gateway private, hoặc cổng onboard nội bộ, **Then** kết nối bị từ chối.
 4. **Given** script đã chạy, **When** gọi `https://<domain>/polym/onboard/health`, **Then** trả thành công, và các route NetBird có sẵn (dashboard, API, signal, relay) vẫn hoạt động như trước.
-5. **Given** một file trong `share` cũ hơn số ngày cấu hình (mặc định 7), **When** lịch dọn chạy, **Then** file bị xoá; file mới hơn và cấu trúc thư mục `_inbox/<user>/` vẫn giữ nguyên.
+5. **Given** một file trong `share` cũ hơn số ngày cấu hình (mặc định 7), **When** lịch dọn chạy, **Then** file bị xoá; file mới hơn vẫn giữ nguyên. File trong `_inbox/<user>/` chỉ bị xoá khi cũ hơn ngưỡng riêng của inbox (mặc định 30 ngày); bản thân thư mục `_inbox/<user>/` không bao giờ bị xoá.
 6. **Given** script đã chạy một lần, **When** chạy lại, **Then** không tạo trùng cấu hình, không ghi đè credential đã có, và kết thúc thành công.
 7. **Given** một bước của script thất bại, **When** script dừng, **Then** in rõ bước lỗi, vị trí các bản backup, và lệnh rollback.
 
@@ -170,6 +180,7 @@ Launcher hỏi gateway thông tin phiên bản mới nhất và tải gói cập
 - Cấu hình reverse proxy bị sửa thủ công giữa hai lần chạy script: script phát hiện khác biệt, không ghi đè mù, báo cho admin.
 - Thư mục share đầy đĩa: lịch dọn vẫn chạy; gateway không bị ảnh hưởng.
 - Yêu cầu lớn bất thường (body quá lớn) tới onboard: bị từ chối trước khi xử lý.
+- Nhiều yêu cầu đặt lại mật khẩu bằng khoá tới onboard cùng lúc: gateway kiểm tra tối đa 4 khoá đồng thời; yêu cầu dư chờ, quá 10 giây thì trả lỗi tạm thời `UPSTREAM_UNAVAILABLE`; các chức năng khác không bị ảnh hưởng. Không giới hạn theo IP (giữ D14).
 
 ## Requirements *(mandatory)*
 
@@ -180,12 +191,12 @@ Launcher hỏi gateway thông tin phiên bản mới nhất và tải gói cập
 - **FR-001**: Gateway MUST có hai điểm phục vụ tách biệt: onboard (chỉ đi qua route công khai `/polym/onboard/*` của reverse proxy có sẵn) và private (chỉ nghe trên IP VPN của server).
 - **FR-002**: Gateway MUST giữ khoá truy cập admin NetBird (PAT của service user `polym-gateway`) chỉ trên server, đọc từ file có quyền giới hạn; khoá MUST NOT xuất hiện trong response, log, hay thông báo lỗi.
 - **FR-003**: Mọi response lỗi MUST có mã lỗi máy đọc được (ví dụ `INVALID_KEY`, `ADMIN_RESET_FORBIDDEN`, `NOT_LOCAL_USER`, `WEAK_PASSWORD`, `NOT_PENDING`, `UNKNOWN_PEER`, `UPSTREAM_UNAVAILABLE`) và thông điệp ngắn.
-- **FR-004**: Gateway MUST ghi log có cấu trúc cho mọi thao tác thay đổi trạng thái (duyệt, đặt lại mật khẩu, đăng ký/thu hồi khoá, đổi tên, đổi mật khẩu Samba), gồm thời điểm, user bị tác động, IP nguồn, kết quả; MUST NOT ghi mật khẩu, khoá khôi phục, credential Samba.
+- **FR-004**: Gateway MUST ghi log có cấu trúc cho mọi thao tác thay đổi trạng thái (duyệt, đặt lại mật khẩu, đăng ký/thu hồi khoá, đổi tên, đổi mật khẩu Samba), gồm thời điểm, user bị tác động, IP nguồn, kết quả. Với onboard, IP nguồn là IP client lấy từ header chuyển tiếp (`X-Forwarded-For`) chỉ khi kết nối đến từ đúng IP của reverse proxy; ngược lại là IP của kết nối; MUST NOT ghi mật khẩu, khoá khôi phục, credential Samba.
 
 **Onboard (công khai)**
 
-- **FR-010**: Onboard MUST cung cấp kiểm tra sức khoẻ trả trạng thái và version gateway.
-- **FR-011**: Onboard MUST trả danh sách user đang chờ duyệt (id, tên, email, nguồn đăng nhập google/local, thời điểm tạo), sắp mới nhất trước.
+- **FR-010**: Onboard MUST cung cấp kiểm tra sức khoẻ trả trạng thái và version gateway; health MUST báo lỗi (và log cảnh báo) khi IP hiện tại của `wt0` khác IP VPN trong cấu hình.
+- **FR-011**: Onboard MUST trả danh sách user đang chờ duyệt (id, tên, email, nguồn đăng nhập google/local, thời điểm đăng ký ước tính), sắp mới nhất trước. Thời điểm đăng ký ước tính = lần đăng nhập gần nhất của user; nếu không có thì là thời điểm gateway thấy user đó pending lần đầu (lưu bền, không đổi qua khởi động lại).
 - **FR-012**: Onboard MUST duyệt một user theo id, chỉ khi user đó đang chờ duyệt; ngược lại trả `NOT_PENDING`.
 - **FR-013**: Onboard MUST đặt lại mật khẩu khi nhận email, mã máy, khoá khôi phục và mật khẩu mới, với điều kiện khoá khớp bản lưu của đúng user và máy đó.
 - **FR-014**: Onboard MUST NOT cung cấp chức năng mời (invite); launcher gọi thẳng NetBird cho phần này (spike S1).
@@ -224,7 +235,7 @@ Launcher hỏi gateway thông tin phiên bản mới nhất và tải gói cập
 - **FR-052**: Script MUST NOT thay đổi share Samba có sẵn không thuộc Polym.
 - **FR-053**: Script MUST thêm route công khai `/polym/onboard/*` vào reverse proxy có sẵn mà không làm thay đổi các route NetBird hiện có, và kiểm tra cả route mới lẫn route cũ sau khi áp dụng.
 - **FR-054**: Script MUST cấu hình firewall: cổng onboard nội bộ chỉ nhận từ mạng của reverse proxy; Samba và gateway private chỉ nhận trên interface VPN; không chặn các cổng NetBird và dịch vụ khác đang chạy trên host.
-- **FR-055**: Script MUST đặt lịch dọn file trong `share` cũ hơn N ngày (mặc định 7), giữ cấu trúc `_inbox/<user>/`.
+- **FR-055**: Script MUST đặt lịch dọn hằng ngày: xoá file trong `share` cũ hơn N ngày (mặc định 7, cấu hình được), riêng file trong `_inbox/<user>/` dùng ngưỡng M ngày (mặc định 30, cấu hình được); thư mục `_inbox/<user>/` MUST được giữ dù rỗng.
 - **FR-056**: Script MUST backup mọi file cấu hình trước khi sửa, in lệnh rollback, và chạy lại được nhiều lần cho cùng kết quả.
 - **FR-057**: Script MUST kiểm tra điều kiện tiên quyết (service user + PAT đã có, NetBird client trên host đã kết nối, version NetBird đã kiểm chứng trong `docs/spikes.md`) và dừng với hướng dẫn nếu thiếu.
 
@@ -262,4 +273,4 @@ Launcher hỏi gateway thông tin phiên bản mới nhất và tải gói cập
 - Khoá khôi phục không hết hạn; chỉ mất hiệu lực khi đăng ký lại trên cùng máy hoặc admin thu hồi.
 - Presence lưu trong bộ nhớ là đủ; mất khi gateway khởi động lại và tự đầy lại sau một chu kỳ báo (30 giây).
 - Test tích hợp chạy trên server thật cho tới khi có staging (TODO(STAGING_SERVER) trong constitution); các test thay đổi trạng thái dùng user test riêng.
-- Dải VPN mặc định `100.64.0.0/10`; IP VPN của server đọc từ interface `wt0` lúc khởi động.
+- Dải VPN mặc định `100.64.0.0/10`; IP VPN của server do script cài đặt đọc từ `wt0` một lần và ghi vào cấu hình gateway; chạy lại script để cập nhật khi IP đổi.
