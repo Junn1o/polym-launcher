@@ -1,0 +1,512 @@
+# Polym Launcher: Spec chốt build (v2)
+
+> Đây là input cho spec-kit trong Claude Code: `/speckit.constitution` → `/speckit.specify` (từng feature) → `/speckit.plan` → `/speckit.tasks`.
+> Khi build, **mọi chi tiết API NetBird phải đối chiếu bằng skill `/netbird-docs`** có trong thư mục project. Nếu docs trong project khác với tài liệu này thì **docs trong project thắng**.
+> Bối cảnh: NetBird **self-hosted**, chạy bằng Docker trên Debian, dùng embedded IdP (Dex) và Traefik mặc định. File share nằm cùng server. Client chủ yếu Windows 10/11, chủ server dùng Fedora.
+
+---
+
+## 0. Các quyết định đã chốt
+
+| # | Hạng mục | Quyết định |
+|---|---|---|
+| D1 | Công nghệ launcher | **Tauri 2 (Rust + WebView2)**, cài per-user vào `%LOCALAPPDATA%`, không cần admin |
+| D2 | Nâng quyền | `polym-helper.exe` là file riêng, bật UAC **chỉ** khi: cài NetBird, tạo firewall rule cho P2P, đổi hostname Windows |
+| D3 | Server phụ trợ | `polym-gateway` chạy **trên host Debian** (systemd), giữ PAT admin NetBird |
+| D4 | Đường cho máy chưa vào VPN | **Phương án A**: thêm route `https://<netbird-domain>/polym/onboard/*` vào **Traefik có sẵn** của NetBird. Không thêm domain, không mở cổng mới |
+| D5 | Mọi dịch vụ khác | Chỉ đi qua VPN: gateway private nghe trên IP NetBird của server |
+| D6 | Kết nối NetBird | Tự động: chạy `netbird up`, mở trình duyệt để xác thực, poll trạng thái rồi hiện lên UI |
+| D7 | Đăng ký | Local user dùng invite link/token. Google SSO thì user vào trạng thái pending |
+| D8 | Duyệt tài khoản | **Không bật tự động approve.** Launcher hiện danh sách user đang pending, user bấm "Đây là tôi" để tự duyệt mình |
+| D9 | Reset mật khẩu | **Tự phục vụ, không hỏi admin**, áp dụng cho role `user`. Admin/owner bị từ chối. Xác minh bằng IP peer (khi đang kết nối) hoặc khoá khôi phục gắn với máy (khi offline) |
+| D10 | Samba | **Một account chung**: đọc được toàn bộ, chỉ ghi được ở `share`. Credential lấy từ gateway qua VPN |
+| D11 | Tool | **Chạy thẳng trên ổ mạng** (không copy về). Python dùng runtime embeddable trên share, client không cần cài Python |
+| D12 | Đổi tên | Hai lựa chọn: đổi **tên peer NetBird** (ngay lập tức) và đổi **hostname Windows** (UAC + restart) |
+| D13 | Danh sách tool và UI | Đọc từ file `tool/launcher.toml` do admin sửa. Icon có thể là file ảnh trên ổ, hoặc tên icon có sẵn trong launcher |
+| D14 | Mô hình bảo mật | Coi bản build là tin cậy (không lộ ra ngoài). Không làm allowlist, rate limit hay xác minh bổ sung cho các endpoint onboard. **Ngoại lệ duy nhất**: PAT không bao giờ nằm trong binary |
+
+---
+
+## 1. Yêu cầu
+
+### 1.1 Chức năng
+1. **Cài và kết nối NetBird**: phát hiện client đã có chưa. Nếu chưa thì tải bản chính thức đúng OS/arch rồi cài silent. Trỏ đúng management URL, tự `netbird up` (mở trình duyệt), theo dõi và hiện trạng thái.
+2. **Đăng ký** bằng invite link/token (local user).
+3. **Duyệt tài khoản pending** (thường là user Google SSO): hiện danh sách, user tự duyệt.
+4. **Đổi và reset mật khẩu** tự phục vụ.
+5. **Map ổ mạng**: `share` (rw), `release` (ro), `tool` (ro).
+6. **Kiểm tra bản mới** mỗi lần mở (`release/`).
+7. **Chạy tool** Python, Rust exe, .bat trực tiếp từ ổ mạng, theo khai báo của admin.
+8. **Gửi file P2P** giữa các user đang online.
+9. **Đổi tên** peer NetBird và hostname Windows.
+
+### 1.2 Phi chức năng
+- Bộ cài ≤ 15 MB. RAM khi idle ≤ 80 MB.
+- Người dùng không rành máy tính: không phải gõ lệnh, mọi lỗi đều có nút "Thử lại" và "Copy thông tin gửi admin".
+- Toàn bộ giao diện bằng tiếng Việt. Log ghi tại `%LOCALAPPDATA%\Polym\logs\` (Windows) hoặc `~/.local/share/polym/logs/` (Fedora).
+- Quy mô vài chục user, một server, không cần HA.
+
+---
+
+## 2. Kiến trúc
+
+```
+                         Internet
+                            │ 443
+┌───────────────────────────┼──────────────────────────── Debian host ──────┐
+│                 ┌─────────▼─────────┐                                     │
+│                 │ Traefik (có sẵn)  │                                     │
+│                 └──┬─────────────┬──┘                                     │
+│   /polym/onboard/* │             │ mọi route NetBird khác                  │
+│                    │   ┌─────────▼───────────────────────┐                │
+│                    │   │ netbird-server (Docker)         │                │
+│                    │   │ mgmt + signal + relay + Dex     │                │
+│                    │   └─────────▲───────────────────────┘                │
+│        ┌───────────▼────────┐    │ REST API (PAT)                         │
+│        │ polym-gateway      │────┘                                        │
+│        │ (systemd, Rust)    │── sudo ─► polym-nb-passwd (wrapper          │
+│        │ :8090 onboard      │           docker exec … admin CLI)          │
+│        │ :7000 private(wt0) │                                             │
+│        │ SQLite             │                                             │
+│        └────────────────────┘                                             │
+│        ┌──────────────────────────────┐                                   │
+│        │ Samba (chỉ bind wt0)         │  user chung: polym                │
+│        │ polym-share   rw             │  /disk/polym/share                │
+│        │ polym-release ro             │  /disk/polym/release              │
+│        │ polym-tool    ro             │  /disk/polym/tool                 │
+│        └──────────────────────────────┘                                   │
+│        netbird client trên host  → peer "polym-server" (100.x.y.z)        │
+└───────────────────────────────────────────────────────────────────────────┘
+                            ▲ WireGuard overlay
+┌───────────────────────────┴─────────────── Windows client ────────────────┐
+│ NetBird service + UI (bản chính thức)                                     │
+│ Polym Launcher (Tauri)                                                    │
+│   core Rust: netbird CLI wrapper · onboard client · SMB mapper ·          │
+│              updater · tool runner · P2P send/receive · rename            │
+│   polym-helper.exe (UAC khi cần)                                          │
+│ Ổ  P: share   R: release   T: tool                                        │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+### 2.1 Cài đặt phương án A (Traefik)
+1. Gateway nghe onboard ở `172.17.0.1:8090` (IP bridge Docker) hoặc ở IP mà container Traefik gọi tới được.
+2. `docker-compose.yml`, service traefik:
+   ```yaml
+   extra_hosts:
+     - "host.docker.internal:host-gateway"
+   ```
+3. Thêm vào file cấu hình động (thường là `traefik-dynamic.yaml`):
+   ```yaml
+   http:
+     routers:
+       polym-onboard:
+         rule: "Host(`<NETBIRD_DOMAIN>`) && PathPrefix(`/polym/onboard/`)"
+         entryPoints: [<entrypoint 443 hiện có>]
+         service: polym-gateway
+         tls: { certResolver: <resolver hiện có> }
+         priority: 100
+     services:
+       polym-gateway:
+         loadBalancer:
+           servers: [{ url: "http://host.docker.internal:8090" }]
+   ```
+4. Chạy `docker compose up -d`. Kiểm tra: `curl https://<domain>/polym/onboard/health` phải trả `200`.
+5. Firewall host: cổng 8090 chỉ nhận kết nối từ subnet Docker. Cổng 445 và 7000 chỉ nhận trên `wt0`.
+
+> Claude Code phải đọc cấu hình Traefik thật trên server (tên entryPoint, certResolver, đường dẫn file dynamic) và backup trước khi sửa. Nếu server dùng Nginx hoặc Caddy thay vì Traefik thì giữ nguyên ý tưởng, chỉ đổi cú pháp.
+
+---
+
+## 3. Luồng chi tiết
+
+### 3.1 State machine khi khởi động
+```
+START
+ ├─ NetBird chưa cài ──────────────► [S_INSTALL]  tải + helper cài (UAC)
+ ├─ management URL sai ────────────► netbird down → netbird up --management-url https://<domain>:443
+ ├─ status: NeedsLogin ────────────► [S_WELCOME]  "Đăng nhập" | "Đăng ký bằng link mời"
+ ├─ status: pending approval ──────► [S_PENDING]  danh sách chờ duyệt (onboard API)
+ ├─ status: Connected
+ │    ├─ gateway private không gọi được ─► [S_ERROR] "Không tới được máy chủ Polym"
+ │    ├─ lưu/cập nhật khoá khôi phục (lần đầu)
+ │    ├─ kiểm tra bản mới (release) ─► có thì cập nhật và restart
+ │    ├─ đảm bảo map ổ P: R: T:
+ │    └─ [S_READY] panel chính
+ └─ lỗi khác ─────────────────────────► [S_ERROR] kèm nút Thử lại / Copy log
+```
+
+### 3.2 Tự động kết nối NetBird
+1. Chạy `netbird up --management-url https://<domain>:443` ở **user context**. Client NetBird tự mở trình duyệt tới trang đăng nhập (Dex: local user hoặc Google).
+2. Launcher poll `netbird status --json` mỗi 1,5 giây, timeout 5 phút, và hiện:
+   - "Hãy đăng nhập trong cửa sổ trình duyệt vừa mở…", kèm nút "Mở lại trình duyệt"
+   - "Đang kết nối…"
+   - "Tài khoản đang chờ duyệt" → chuyển sang `S_PENDING`
+   - "Đã kết nối ✓": hiện IP NetBird, tên peer, số máy online
+   - Lỗi: hết thời gian, sai server, không có mạng, login thất bại → thông báo cụ thể
+3. **Spike S3**: xác định chính xác cách `netbird up` và `netbird status --json` báo trạng thái pending/blocked (chuỗi lỗi hoặc field) để map đúng. Tra `/netbird-docs` và test thật.
+4. Fedora: dùng đúng các lệnh trên. Cài NetBird bằng repo chính thức qua `pkexec`.
+
+### 3.3 Cài NetBird (Windows)
+- Lấy release mới nhất từ `https://api.github.com/repos/netbirdio/netbird/releases/latest`, chọn asset `netbird_installer_<VER>_windows_<amd64|arm64>.msi`, verify checksum.
+- Gọi `polym-helper.exe install-netbird --msi <path>`: chạy `msiexec /i … /quiet /norestart`, đợi service chạy, rồi tạo firewall rule P2P (xem 3.9).
+- Có tuỳ chọn cấu hình để ghi `HKLM\Software\Policies\NetBird` → `ManagementURL` nhằm khoá server (mặc định: bật).
+- **Không dùng setup key** cho máy user, để peer luôn gắn với user.
+
+### 3.4 Đăng ký bằng invite (local user)
+1. Admin tạo invite trong Dashboard (*Users → Add User → Invite User*), hoặc bằng `polym-admin invite <email> <tên>` trên server. Gửi link cho user.
+2. Launcher, màn "Đăng ký": user dán link hoặc token. Launcher tách token và gọi `GET /api/users/invites/{token}` trên management để hiện email, tên, hạn dùng.
+3. User nhập mật khẩu 2 lần. UI kiểm tra policy (≥ 8 ký tự, có chữ hoa, số, ký tự đặc biệt) theo thời gian thực, sau đó gọi `POST /api/users/invites/{token}/accept`.
+4. Thành công thì chuyển sang 3.2 (tự `netbird up`).
+5. **Spike S1**: xác nhận 2 endpoint invite gọi được **không cần PAT** trên version server hiện tại. Nếu cần PAT, chuyển 2 lời gọi này qua `polym-gateway /polym/onboard/invite/*` (gateway proxy kèm PAT).
+
+### 3.5 Duyệt tài khoản pending (D8)
+- Server: bật *Require user approval* trong Settings của NetBird.
+- Launcher ở `S_PENDING` (hoặc khi user mở mục "Duyệt tài khoản"): gọi `GET /polym/onboard/pending`. Gateway gọi `GET /api/users` và lọc `pending_approval == true`, trả về `id, name, email, idp (google/local), created_at`, mới nhất trước.
+- UI: danh sách thẻ, mỗi thẻ có nút **"Đây là tôi – Duyệt"**. Bấm thì hiện hộp xác nhận: "Duyệt tài khoản a@gmail.com? Chỉ bấm nếu đây đúng là bạn."
+- Xác nhận thì gọi `POST /polym/onboard/approve {user_id}`. Gateway gọi `POST /api/users/{id}/approve`, rồi launcher tự chạy lại 3.2.
+- Nếu danh sách trống, hiện "Chưa thấy tài khoản của bạn. Hãy đăng nhập trước", kèm nút "Đăng nhập lại" và "Làm mới".
+- **Spike S2**: kiểm tra version management và dashboard có hỗ trợ user approval trên self-hosted không. Tài liệu ghi màn chờ duyệt cần dashboard ≥ v2.93.0, management ≥ v0.80.0. Nếu thấp hơn thì nâng cấp trước.
+
+### 3.6 Đổi và reset mật khẩu (D9)
+**Khoá khôi phục**
+- Lần đầu launcher ở trạng thái `Connected`, nó gọi private `POST /recovery/enroll`. Gateway sinh 32 byte ngẫu nhiên, lưu `argon2(key)` vào bảng `recovery(user_id, device_id, hash, created_at)`, rồi trả key **một lần**.
+- Launcher lưu key vào Windows Credential Manager (target `Polym/recovery`). Trên Fedora lưu vào Secret Service hoặc keyring.
+- Mỗi máy có một key. Enroll lại thì key cũ của máy đó bị thay.
+
+**Reset**
+| Trường hợp | Gọi | Gateway kiểm tra |
+|---|---|---|
+| Đang kết nối | private `POST /password/reset {new_password}` | IP nguồn → peer → user |
+| Mất kết nối | onboard `POST /polym/onboard/password/reset {email, device_id, recovery_key, new_password}` | Hash key khớp với user của email |
+| Cả hai trường hợp | | user phải là local (không phải Google). Role ∉ {owner, admin}, nếu vi phạm trả 403 `ADMIN_RESET_FORBIDDEN`. Mật khẩu phải đúng policy |
+- Hợp lệ thì gateway chạy `sudo /usr/local/sbin/polym-nb-passwd <email>`, truyền mật khẩu qua stdin. Wrapper này gọi admin CLI `change-password` trong container `netbird-server` (cú pháp chính xác xem **spike S4** và `/netbird-docs`).
+- Xong thì launcher thông báo "Đã đổi mật khẩu" và chạy lại 3.2.
+- Máy chưa có key và đang mất kết nối: hiện "Không thể tự đặt lại trên máy này. Hãy liên hệ admin."
+- Tài khoản Google: ẩn chức năng này, hiện "Mật khẩu do Google quản lý".
+
+**Đổi mật khẩu khi còn nhớ mật khẩu cũ**: dùng chung form reset ở trên (khi đang kết nối). Không bắt nhập mật khẩu cũ, vì IP peer đã đủ để chứng minh danh tính.
+
+### 3.7 Ổ mạng (D10)
+- Lấy credential qua private `GET /smb-credential`, trả về `{host, user:"polym", password}`. Lưu bằng `cmdkey /add:<host> /user:polym /pass:<pw>`.
+- `<host>` là tên DNS NetBird của peer server, ví dụ `polym-server.<nb-dns-domain>`.
+- Map ở user context (không elevated):
+  `net use P: \\<host>\polym-share /persistent:yes`, `R:` → `polym-release`, `T:` → `polym-tool`. Ký tự ổ có thể đổi trong Cài đặt.
+- Đưa `<host>` vào zone Intranet: `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ZoneMap\Domains\<nb-dns-domain>\<server-label>`, giá trị `file`=1. Mục đích là tránh cảnh báo bảo mật khi chạy tool.
+- Mỗi lần mở, launcher kiểm tra ổ còn map không, mất thì map lại. Lỗi SMB phải được dịch ra tiếng Việt (sai credential, signing, không tới được host).
+- Samba:
+  ```ini
+  [global]
+    interfaces = wt0
+    bind interfaces only = yes
+    server min protocol = SMB3
+    server signing = mandatory
+    map to guest = never
+    restrict anonymous = 2
+  [polym-share]
+    path = /disk/polym/share
+    valid users = polym
+    read only = no
+    force user = polym
+    create mask = 0664
+    directory mask = 2775
+  [polym-release]
+    path = /disk/polym/release
+    valid users = polym
+    read only = yes
+  [polym-tool]
+    path = /disk/polym/tool
+    valid users = polym
+    read only = yes
+  ```
+  Admin ghi vào `release` và `tool` trực tiếp trên server (SSH/SFTP), không ghi qua SMB.
+- `share/`: cron xoá file cũ hơn N ngày (mặc định 7). Có cấu trúc `share/_inbox/<user-slug>/` dùng cho fallback P2P.
+- NetBird ACL: group user → peer `polym-server` cho TCP 445 và 7000. Nếu policy mặc định "All" vẫn bật thì không cần thêm.
+
+### 3.8 Chạy tool trực tiếp từ ổ mạng (D11)
+- Launcher đọc `T:\launcher.toml` (mục 5.2) để dựng UI.
+- **Python**: `T:\_runtime\python-3.12\python.exe` (bản embeddable). File `._pth` đã thêm `Lib\site-packages`, các thư viện đã vendor sẵn. Chạy:
+  `python.exe -B <entry> <args>`, với cwd = thư mục tool trên `T:`.
+  Biến môi trường: `PYTHONDONTWRITEBYTECODE=1`, `PYTHONNOUSERSITE=1`, `POLYM_SHARE=P:\`, `POLYM_USER=<email>`.
+  Admin phải chạy `python -m compileall` trên server sau mỗi lần cập nhật, để client import nhanh từ `.pyc` (client không ghi được cache lên ổ chỉ đọc).
+- **exe** (Rust...): chạy trực tiếp, cwd = thư mục tool.
+- **bat**: `cmd.exe /c "<entry>"`, cwd = thư mục tool **trên ổ chữ cái `T:`**, không dùng UNC.
+- `console = true`: launcher mở cửa sổ log riêng, hiện stdout/stderr trực tiếp, có nút Dừng. `console = false`: chạy ẩn, chỉ hiện toast khi lỗi (exit code ≠ 0).
+- Tool phải ghi dữ liệu ra `%TEMP%`, Documents hoặc `P:\`, vì thư mục tool chỉ đọc.
+- **Cập nhật tool**: admin deploy sang thư mục version mới (`tool/resize/1.5.0/`) rồi sửa `entry` trong `launcher.toml`. Không ghi đè file đang có người chạy.
+- Fedora: hỗ trợ `kind = "exe"` khi có `entry_linux`, và Python khi có `runtime_linux` hoặc python3 của hệ thống. Bỏ qua `bat`.
+
+### 3.9 Gửi file P2P
+- **Danh bạ**: private `GET /peers` trả về các peer online: tên hiển thị, user, IP NetBird, launcher có đang bật nhận file không (heartbeat 30 giây qua `POST /presence`).
+- **Receiver**: khi launcher mở và "Nhận file" đang bật, nó listen `TCP 47800` **chỉ trên IP NetBird**. Firewall rule do helper tạo lúc cài: inbound TCP 47800, remote address là dải NetBird (đọc từ `netbird status`, mặc định `100.64.0.0/10`), mọi profile.
+- **Giao thức HTTP/1.1**:
+  1. `POST /offer {sender_name, sender_email, files:[{name,size,sha256}]}` → receiver hiện popup *Chấp nhận / Từ chối* (60 giây) → trả `{transfer_id}` hoặc 403.
+  2. `PUT /upload/{transfer_id}/{index}` gửi stream, header `Content-Range` để resume. `HEAD` để lấy số byte đã nhận.
+  3. Receiver verify sha256, lưu vào `Downloads\Polym\<sender>\`, rồi thông báo.
+- Receiver từ chối mọi IP nguồn không thuộc dải NetBird. Tên file được chuẩn hoá (chống path traversal).
+- **Fallback offline**: copy vào `P:\_inbox\<recipient-slug>\` kèm file `.meta.json`. Launcher của người nhận quét inbox lúc mở và báo "Bạn có N file".
+- UI: chọn người nhận (danh bạ) → kéo-thả file → thanh tiến trình. Có lịch sử gửi và nhận.
+
+### 3.10 Đổi tên (D12)
+- **Tên trong mạng**: private `PUT /peer-name {name}`. Gateway xác định peer từ IP rồi gọi `PUT /api/peers/{id}` với `name`. Có hiệu lực ngay.
+- **Tên máy Windows**: helper (UAC) chạy `Rename-Computer -NewName <name> -Force`. Validate: 1–15 ký tự, `A-Z a-z 0-9 -`, không toàn số, không bắt đầu hoặc kết thúc bằng `-`. Sau đó hỏi "Khởi động lại ngay / Để sau". Launcher tự gọi đổi tên trong mạng cho khớp.
+- Fedora: `pkexec hostnamectl set-hostname <name>`.
+
+### 3.11 Kiểm tra bản mới
+- `R:\launcher\manifest.json`, hoặc private `GET /release` trả cùng nội dung:
+  ```json
+  { "version":"1.3.0", "min_supported":"1.1.0", "notes":"…",
+    "platforms": {
+      "windows-x86_64": {"url":"http://<server-nb-ip>:7000/release/PolymLauncher_1.3.0_x64-setup.exe","signature":"…"},
+      "linux-x86_64":   {"url":"…/polym-launcher-1.3.0.x86_64.rpm","signature":"…"} } }
+  ```
+- Dùng `tauri-plugin-updater`, endpoint là gateway private. Gói cập nhật được ký bằng khoá updater của Tauri.
+- Nếu `version < min_supported` thì bắt buộc cập nhật, có thông báo.
+
+---
+
+## 4. Hợp đồng API của polym-gateway
+
+### 4.1 Onboard (public qua Traefik, tiền tố `/polym/onboard`)
+| Method | Path | Body | Trả về |
+|---|---|---|---|
+| GET | `/health` | | `{ok, version}` |
+| GET | `/pending` | | `[{id,name,email,idp,created_at}]` |
+| POST | `/approve` | `{user_id}` | `{ok}`. Chỉ chấp nhận user đang `pending_approval` |
+| POST | `/password/reset` | `{email, device_id, recovery_key, new_password}` | `{ok}`, hoặc lỗi `INVALID_KEY`, `ADMIN_RESET_FORBIDDEN`, `NOT_LOCAL_USER`, `WEAK_PASSWORD` |
+| GET/POST | `/invite/{token}`, `/invite/{token}/accept` | | *Chỉ dùng nếu spike S1 cho thấy cần PAT* |
+
+### 4.2 Private (chỉ trên IP NetBird của server, cổng 7000)
+Danh tính lấy từ IP nguồn → `GET /api/peers` → peer → user (cache 60 giây).
+
+| Method | Path | Mô tả |
+|---|---|---|
+| GET | `/me` | `{user_id, email, name, role, idp, peer_id, peer_name, ip}` |
+| POST | `/recovery/enroll` | `{device_id}` → `{recovery_key}` |
+| POST | `/password/reset` | `{new_password}` |
+| GET | `/smb-credential` | `{host, user, password}` |
+| GET | `/peers` | Danh bạ online cho P2P |
+| POST | `/presence` | `{receiving: bool}` |
+| PUT | `/peer-name` | `{name}` |
+| GET | `/release`, `/release/{file}` | Manifest và file cập nhật |
+
+### 4.3 Thành phần server
+- `/etc/polym/gateway.toml`: domain, đường dẫn PAT (`/etc/polym/pat`, 0600), mật khẩu Samba, địa chỉ listen, tên container `netbird-server`.
+- `/usr/local/sbin/polym-nb-passwd`: đọc email (argv, regex email) và mật khẩu (stdin), rồi `docker exec -i netbird-server … admin user change-password …`.
+- `/etc/sudoers.d/polym`: `polym-gw ALL=(root) NOPASSWD: /usr/local/sbin/polym-nb-passwd`.
+- `polym-admin` (CLI, cùng binary): `invite`, `list-pending`, `revoke-recovery <email>`, `smb-rotate`.
+- PAT thuộc một **service user** NetBird tên `polym-gateway`, role admin.
+
+---
+
+## 5. Thiết kế giao diện
+
+### 5.1 Nguyên tắc
+- Người dùng không rành máy tính: mỗi màn hình **một hành động chính**, nút to (cao ≥ 40 px), chữ ≥ 14 px, từ ngữ đời thường ("Kết nối mạng công ty", không dùng "netbird up").
+- **Thanh trạng thái luôn ở trên cùng**: xanh = Đã kết nối, vàng = Đang xử lý hoặc Chờ duyệt, đỏ = Lỗi kèm nút "Sửa giúp tôi" (chạy lại state machine).
+- **Lần đầu mở là wizard 4 bước** có thanh tiến độ: ① Cài đặt → ② Đăng nhập/Đăng ký → ③ Duyệt tài khoản (chỉ khi pending) → ④ Kết nối ổ mạng → Xong.
+- Lỗi nào cũng có: một câu giải thích, nút "Thử lại", và liên kết "Copy thông tin gửi admin" (copy mã lỗi, version, 50 dòng log cuối).
+- Theme sáng/tối theo hệ thống. Màu nhấn lấy từ `launcher.toml`.
+- Cửa sổ 960×640, kích thước tối thiểu 800×560. Có icon ở system tray **chỉ khi** "Nhận file" đang bật.
+
+### 5.2 Bố cục panel chính
+```
+┌───────────────────────────────────────────────────────────────────┐
+│ ◉ POLYM        ● Đã kết nối · may-cua-an · 12 máy online    [⚙]   │
+├──────────────┬────────────────────────────────────────────────────┤
+│ 🏠 Trang chủ  │  🔍 Tìm công cụ…                                   │
+│ 🧰 Công cụ    │  Thiết kế                                          │
+│ 📤 Gửi file   │  ┌───────┐ ┌───────┐ ┌───────┐ ┌───────┐           │
+│ 💾 Ổ mạng     │  │ [icon]│ │ [icon]│ │ [icon]│ │ [icon]│           │
+│ 👤 Tài khoản  │  │Resize │ │Export │ │Render │ │  …    │           │
+│ ✅ Duyệt TK   │  └───────┘ └───────┘ └───────┘ └───────┘           │
+│ 🖥 Đổi tên    │  Tiện ích                                          │
+│              │  ┌───────┐ ┌───────┐                               │
+│              │  │ [icon]│ │ [icon]│                               │
+├──────────────┴────────────────────────────────────────────────────┤
+│ v1.3.0 · Ổ P: R: T: ✓ · Nhận file: Bật                            │
+└───────────────────────────────────────────────────────────────────┘
+```
+| Mục | Nội dung |
+|---|---|
+| **Trang chủ** | Thẻ trạng thái (NetBird, ổ mạng, phiên bản), tool được ghim (`home_pinned`), file nhận gần đây, thông báo từ admin (`ui.announcement`) |
+| **Công cụ** | Lưới thẻ theo `category`, ô tìm kiếm, tooltip hiện `description`. Bấm thì chạy, đang chạy thì có badge xoay |
+| **Gửi file** | Trái: danh bạ online (avatar chữ cái, tên, chấm xanh nếu đang nhận). Phải: vùng kéo-thả, danh sách file, nút Gửi. Bên dưới là tab lịch sử |
+| **Ổ mạng** | Trạng thái 3 ổ, nút "Mở", "Kết nối lại", đổi ký tự ổ |
+| **Tài khoản** | Email, loại tài khoản (Local/Google), nút "Đổi/Đặt lại mật khẩu", "Đăng xuất", "Đăng nhập lại" |
+| **Duyệt TK** | Danh sách pending dạng thẻ (tên, email, icon Google/Local, "tạo 3 phút trước") và nút "Đây là tôi – Duyệt" |
+| **Đổi tên** | Thẻ 1 "Tên trong mạng" (đổi ngay). Thẻ 2 "Tên máy Windows" (cảnh báo cần khởi động lại, có biểu tượng khiên UAC) |
+| **⚙ Cài đặt** | Bật/tắt nhận file, thư mục lưu file nhận, ký tự ổ, khởi động cùng Windows, xem log, "Kiểm tra cập nhật" |
+| **Popup nhận file** | "An muốn gửi bạn 3 file (120 MB)", danh sách tên file, nút Chấp nhận / Từ chối, đếm ngược 60 giây |
+
+Các mục `send_file`, `rename_desktop`, `approve_pending` ẩn hoặc hiện theo `[features]`.
+
+### 5.3 File khai báo của admin: `/disk/polym/tool/launcher.toml`
+```toml
+schema = 1
+
+[ui]
+title = "Polym"
+accent = "#2F6FED"
+announcement = "Bảo trì server 22h thứ 7"   # để trống thì ẩn
+home_pinned = ["resize", "render"]
+
+[features]
+send_file = true
+rename_desktop = true
+approve_pending = true
+
+[runtimes]
+"python-3.12" = "_runtime/python-3.12/python.exe"
+
+[[category]]
+id = "design"
+name = "Thiết kế"
+order = 1
+
+[[category]]
+id = "util"
+name = "Tiện ích"
+order = 2
+
+[[tool]]
+id = "resize"
+name = "Resize ảnh"
+description = "Giảm kích thước ảnh hàng loạt"
+category = "design"
+order = 1
+icon = "icons/resize.png"       # file trên ổ tool: png/svg/ico, khuyến nghị 128×128
+kind = "python"                 # python | exe | bat
+runtime = "python-3.12"
+entry = "resize/1.5.0/main.py"
+args = ["--gui"]
+console = false
+platforms = ["windows"]         # windows | linux
+
+[[tool]]
+id = "cleanup"
+name = "Dọn file tạm"
+category = "util"
+icon = "lucide:trash-2"         # icon có sẵn trong launcher (bộ Lucide)
+kind = "bat"
+entry = "cleanup/run.bat"
+console = true
+```
+Quy tắc:
+- Icon: nếu bắt đầu bằng `lucide:` thì dùng icon có sẵn. Ngược lại là đường dẫn tương đối trên ổ tool. Không tải được ảnh thì dùng icon mặc định theo `kind`.
+- Launcher đọc lại file khi mở, khi bấm "Làm mới", và mỗi 5 phút. File lỗi thì giữ bản hợp lệ gần nhất và hiện banner vàng "Cấu hình công cụ có lỗi (dòng X)".
+- Tool có `platforms` không khớp OS thì bị ẩn.
+- Admin có thể chạy `polym-admin validate-tools` trên server để kiểm tra trước khi lưu.
+
+---
+
+## 6. Prompt cho spec-kit
+
+### 6.1 `/speckit.constitution`
+```
+Hiến chương Polym Launcher:
+1. Nhẹ: bộ cài Windows ≤15 MB, RAM idle ≤80 MB.
+2. Đặc quyền tối thiểu: thao tác thường ngày không cần admin. Chỉ polym-helper được bật UAC, cho đúng 3 việc: cài NetBird, tạo firewall rule P2P, đổi hostname. Map ổ mạng luôn chạy ở user context.
+3. PAT admin NetBird chỉ nằm trên server (polym-gateway), không bao giờ có trong binary hay repo.
+4. Danh tính trong mạng = NetBird: IP nguồn → peer → user. Không xây hệ đăng nhập riêng.
+5. Mọi dịch vụ Polym chỉ đi qua VPN, ngoại trừ /polym/onboard/* trên domain NetBird (Traefik có sẵn).
+6. NetBird cài từ release chính thức, có kiểm checksum. Bản cập nhật launcher phải đúng chữ ký Tauri updater.
+7. Khi làm việc với NetBird, luôn tra skill /netbird-docs trong project trước khi viết code gọi API hoặc CLI.
+8. Người dùng không rành máy: toàn bộ UI tiếng Việt, mọi lỗi có giải thích kèm nút Thử lại và Copy log.
+9. Windows 10/11 là ưu tiên. Fedora đạt tính năng tương đương ở mức có thể.
+10. Test-first cho: parser `netbird status`, parser launcher.toml, giao thức P2P, logic reset mật khẩu của gateway. Test tích hợp với server NetBird staging.
+```
+
+### 6.2 Feature cho `/speckit.specify` (mỗi khối là một lần chạy)
+
+**000-gateway-server**
+```
+Xây polym-gateway: service Rust (axum, SQLite) chạy systemd trên host Debian cạnh NetBird self-hosted (Docker, Traefik có sẵn). Giữ PAT của service user NetBird. Có hai listener. Onboard (public qua route Traefik /polym/onboard/*): health, liệt kê user pending_approval, approve user pending, reset mật khẩu bằng recovery key gắn máy. Private (chỉ trên IP NetBird của server): /me, recovery/enroll, password/reset (xác định user qua IP peer), smb-credential (một account Samba chung), peers + presence cho P2P, peer-name, release. Reset mật khẩu chạy admin CLI của netbird-server qua wrapper sudo giới hạn, từ chối role owner/admin và user không phải local. Kèm CLI polym-admin (invite, list-pending, revoke-recovery, smb-rotate, validate-tools). Kèm script cài đặt server: Samba (3 share, bind wt0, SMB3 signing bắt buộc, share rw, release/tool ro), route Traefik, firewall, cron dọn share. Hợp đồng API theo mục 4 của tài liệu thiết kế.
+```
+
+**001-netbird-bootstrap-connect**
+```
+Khi mở launcher: kiểm tra NetBird client. Nếu chưa có thì tải MSI chính thức mới nhất đúng arch, kiểm checksum, cài silent qua polym-helper (UAC), ghi policy ManagementURL. Đảm bảo management URL là https://<domain>:443. Tự chạy netbird up để mở trình duyệt xác thực. Poll netbird status --json và hiện trạng thái rõ ràng (chờ đăng nhập, đang kết nối, chờ duyệt, đã kết nối, lỗi) với timeout và nút thử lại. Điều hướng theo state machine: chưa đăng nhập → màn chào; pending → màn duyệt tài khoản; đã kết nối → panel chính. Fedora cài qua repo chính thức bằng pkexec.
+```
+
+**002-register-and-approve**
+```
+Người dùng dán link hoặc token mời, xem email/tên/hạn, đặt mật khẩu đúng policy (kiểm tra trực tiếp) và chấp nhận lời mời, sau đó launcher tự kết nối. Người dùng đăng nhập Google mà đang chờ duyệt thì thấy danh sách tài khoản pending (tên, email, nguồn, thời gian tạo, mới nhất trước), bấm "Đây là tôi – Duyệt", xác nhận, và launcher tự kết nối lại. Có làm mới và thông báo khi danh sách trống.
+```
+
+**003-password-self-service**
+```
+Lần đầu kết nối, launcher đăng ký recovery key gắn máy và lưu an toàn (Credential Manager / keyring). Người dùng đổi hoặc đặt lại mật khẩu mà không cần admin: nếu đang kết nối thì xác thực qua mạng, nếu mất kết nối thì dùng recovery key của máy. Tài khoản admin/owner bị từ chối kèm hướng dẫn. Tài khoản Google không có chức năng này. Máy không có key mà đang offline thì hướng dẫn liên hệ admin. Sau khi đổi, launcher tự kết nối lại.
+```
+
+**004-network-drives**
+```
+Sau khi kết nối, launcher lấy credential Samba chung từ gateway, lưu vào Credential Manager, map 3 ổ (share rw, release ro, tool ro) theo tên DNS NetBird của server, thêm host vào zone Intranet, tự map lại mỗi lần mở. Có màn Ổ mạng để xem trạng thái, mở, kết nối lại, đổi ký tự ổ. Lỗi SMB được dịch ra tiếng Việt.
+```
+
+**005-tool-panel-and-runner**
+```
+Launcher đọc launcher.toml trên ổ tool để dựng giao diện: tiêu đề, màu nhấn, thông báo, tool ghim, bật/tắt tính năng, category, tool (tên, mô tả, icon là file ảnh trên ổ hoặc icon Lucide có sẵn, kind python|exe|bat, runtime, entry, args, console, platforms). Chạy tool trực tiếp từ ổ mạng: Python bằng runtime embeddable trên ổ (không cài Python ở client, -B, PYTHONDONTWRITEBYTECODE), exe trực tiếp, bat bằng cmd với thư mục làm việc trên ổ chữ cái. console=true thì mở cửa sổ log trực tiếp có nút Dừng. Tự đọc lại cấu hình, giữ bản hợp lệ gần nhất khi file lỗi. Có ô tìm kiếm.
+```
+
+**006-p2p-file-transfer**
+```
+Người dùng chọn một máy đang online trong danh bạ và gửi nhiều file. Người nhận thấy popup Chấp nhận/Từ chối (60 giây). File truyền trực tiếp qua IP NetBird, có tiến trình, resume, kiểm sha256. Receiver chỉ nghe trên IP NetBird khi đang bật Nhận file, và chỉ nhận từ dải NetBird. Người nhận offline thì có thể gửi vào hộp thư trên ổ share, và người nhận được báo khi mở launcher. Có lịch sử gửi/nhận.
+```
+
+**007-rename**
+```
+Hai chức năng đổi tên: tên trong mạng NetBird (qua gateway, có hiệu lực ngay, không cần admin) và hostname Windows (UAC, validate NetBIOS, hỏi khởi động lại, rồi đồng bộ tên trong mạng). Fedora dùng hostnamectl qua pkexec.
+```
+
+**008-self-update**
+```
+Mỗi lần mở, launcher kiểm tra manifest phiên bản do gateway phục vụ từ thư mục release. Có bản mới thì hiện ghi chú và cho cập nhật. Dưới min_supported thì bắt buộc. Gói cập nhật phải đúng chữ ký, cài xong tự khởi động lại.
+```
+
+### 6.3 Ghi chú cho `/speckit.plan`
+```
+Stack:
+- Launcher: Tauri 2 + Rust (tokio, reqwest/rustls, serde, toml, windows-rs cho Credential Manager/registry/net use), frontend SolidJS hoặc Svelte + Lucide icons. Plugin: updater, single-instance, notification, dialog.
+- polym-helper: binary Rust riêng, manifest requireAdministrator, lệnh: install-netbird, firewall-p2p, rename-computer.
+- polym-gateway + polym-admin: Rust axum + sqlx(SQLite) + argon2, verify JSON qua serde, systemd unit.
+- Server: Samba 4, Traefik dynamic route, cron, wrapper polym-nb-passwd, sudoers.
+- Đóng gói: NSIS per-user (Windows), RPM (Fedora). CI: GitHub Actions windows-latest + fedora container.
+- Cấu trúc repo: /launcher (tauri), /helper, /gateway, /server (scripts, config mẫu), /docs.
+
+Spike trước khi code (tra /netbird-docs và test trên server thật):
+S1: Endpoint invite get/accept có cần PAT không.
+S2: Version management/dashboard có hỗ trợ user approval trên self-hosted không. Bật setting.
+S3: Cách netbird up/status --json báo NeedsLogin/pending/blocked/Connected.
+S4: Cú pháp admin CLI change-password trong container netbird-server hiện tại.
+S5: SMB3 + signing qua NetBird từ Win10 22H2, Win11 24H2 Home/Pro. Tốc độ chạy Python trực tiếp qua relay so với P2P.
+S6: Cấu hình Traefik thật (entryPoint, certResolver, file dynamic) và route /polym/onboard.
+```
+
+---
+
+## 7. Quyền và thông tin cần bạn cung cấp khi build
+
+| # | Cần | Dùng cho |
+|---|---|---|
+| 1 | SSH vào Debian bằng user có sudo | Cài Samba, gateway, route Traefik, wrapper, kiểm tra version |
+| 2 | Thư mục cài NetBird (nơi có `docker-compose.yml`) và domain NetBird | Spike S2, S4, S6 |
+| 3 | Tạo service user `polym-gateway` (role admin) trong Dashboard và lấy PAT, **đặt thẳng vào `/etc/polym/pat` trên server**, không dán vào chat | Gateway gọi API |
+| 4 | Google connector đã cấu hình trong Dashboard (nếu chưa có) | Đăng nhập Google |
+| 5 | DNS domain của mạng NetBird và tên peer của server | Map ổ, zone Intranet |
+| 6 | Một máy Windows 10 và một máy Windows 11 để test, cộng máy Fedora của bạn | Test E2E |
+| 7 | Repo Git và GitHub Actions (hoặc runner Windows) | Build/CI |
+| 8 | Skill `/netbird-docs` trong project | Nguồn tham chiếu API chính |
+| 9 | *(Tuỳ chọn)* Chứng chỉ code signing | Tránh cảnh báo SmartScreen |
+
+---
+
+## 8. Nguồn
+- NetBird Local User Management: https://docs.netbird.io/selfhosted/identity-providers/local
+- NetBird Users API: https://docs.netbird.io/api/resources/users
+- NetBird Admin CLI: https://docs.netbird.io/selfhosted/maintenance/admin-cli
+- NetBird Pending approval: https://docs.netbird.io/help/troubleshooting-account-access
+- NetBird Windows install: https://docs.netbird.io/how-to/installation/windows
+- NetBird GPO / policy registry: https://docs.netbird.io/manage/peers/mdm-deployment/windows-gpo-deployment
+- NetBird External reverse proxy: https://docs.netbird.io/selfhosted/external-reverse-proxy
+- NetBird Combined container (Traefik + netbird-server): https://docs.netbird.io/selfhosted/migration/combined-container
+- Microsoft SMB signing (Win11 24H2): https://learn.microsoft.com/windows-server/storage/file-server/smb-signing

@@ -1,0 +1,242 @@
+# Polym Launcher: Kết quả spike S1–S6
+
+> Thực hiện ngày 2026-12-06 trên server `junnio-homelab` (SSH host `local`) và máy dev Windows 11.
+> Nguồn đối chiếu: skill `/netbird-docs` (`docs/netbird-docs/src/pages/...`) và source NetBird tag `v0.84.1` trên GitHub.
+> Trên server chỉ chạy lệnh đọc. Ngoại lệ duy nhất là S6: đã backup cấu hình Traefik, **chưa** áp dụng route.
+
+## Version thực tế
+
+| Thành phần | Version | Cách lấy |
+|---|---|---|
+| Debian | 12.15, kernel `6.1.0-56-amd64` | `cat /etc/debian_version`, `uname -r` |
+| Docker / Compose | 29.10.1 / v5.8.0 | `docker --version`, `docker compose version` |
+| netbird-server (combined: mgmt + signal + relay + Dex) | **0.84.0**, image `netbirdio/netbird-server:latest` `sha256:e439e43e8db3…` | `docker logs netbird-server \| grep "management server version"` (binary không có `--version`) |
+| netbird-dashboard | **v2.100.0**, `sha256:0b06599c1ce9…` | label `org.opencontainers.image.version` |
+| Traefik | **3.6.25** (`traefik:v3.6`) | `docker exec netbird-traefik traefik version` |
+| NetBird client trên host | 0.83.2, IP `wt0` = `100.89.253.110/16` | `netbird version`, `ip -br addr` |
+| NetBird client trên máy dev | 0.84.1 | `netbird version` |
+| Samba | 4.17.12-Debian | `/usr/sbin/smbd -V` |
+| Máy dev Windows | Windows 11, DisplayVersion 26H2 | registry `CurrentVersion` |
+
+Thư mục cài NetBird: `/home/junnio/netbird` (`docker-compose.yml`, `config.yaml`, `traefik-dynamic.yaml`, `dashboard.env`, `proxy.env`). Domain: `vpn.junnio.online`. Data volume: `/disk/docker/volumes/netbird_netbird_data/_data` (`store.db`, `idp.db`, SQLite).
+
+---
+
+## S1: Endpoint invite có cần PAT không
+
+**Kết luận: KHÔNG cần PAT.** Launcher gọi thẳng management, không cần proxy qua gateway. Bỏ `/polym/onboard/invite/*` khỏi hợp đồng API (mục 4.1).
+
+Endpoint:
+- `GET https://vpn.junnio.online/api/users/invites/{token}` → `{email, name, expires_at, valid, invited_by}`
+- `POST https://vpn.junnio.online/api/users/invites/{token}/accept`, body `{"password": "..."}`. Policy: ≥ 8 ký tự, có ít nhất 1 chữ hoa, 1 số, 1 ký tự đặc biệt.
+
+Docs (`ipa/resources/users.mdx`) ghi cả hai endpoint là *"unauthenticated and protected by the token itself"*. Ví dụ cURL trong docs có kèm header `Authorization: Token <TOKEN>`, nhưng đó chỉ là template sinh tự động, không đúng với 2 endpoint này.
+
+Test thật, không gửi header `Authorization`:
+
+| Request | Kết quả |
+|---|---|
+| `GET /api/users` (đối chứng) | `401 {"message":"no valid authentication provided"}` |
+| `GET /api/users/invites/nbi_polymspikefaketoken…` | `422 {"message":"invalid invite token: invalid token length"}` |
+| `GET /api/users/invites/nbi_000000000000000000000000000000000000` | `422 {"message":"invalid invite token: checksum does not match"}` |
+| `POST /api/users/invites/<cùng token>/accept` | `422`, cùng thông báo |
+
+Request không bị chặn ở tầng auth (không trả `401`) mà đi thẳng tới bước validate token. Vậy endpoint không cần PAT.
+
+Ghi chú:
+- Token có dạng `nbi_` + 36 ký tự, có checksum. Launcher có thể kiểm tra sơ bộ độ dài và tiền tố trước khi gọi.
+- Link mời có dạng `https://vpn.junnio.online/invite?token=<token>`. Launcher tách tham số `token`.
+- Chưa test với token thật, vì hiện có 0 invite (`user_invites`) và tạo invite là thao tác ghi. Khi test E2E cần tạo 1 invite thật để xác nhận response `200` và mã lỗi khi token hết hạn.
+
+## S2: User approval trên self-hosted
+
+**Kết luận: Đã hỗ trợ và setting đã bật sẵn. Không cần nâng cấp hay sửa gì.**
+
+- Yêu cầu theo docs (`help/troubleshooting-account-access.mdx`): dashboard ≥ v2.93.0, management ≥ v0.80.0. Server đang chạy dashboard v2.100.0 và management 0.84.0, đều đạt.
+- Setting: Dashboard → *Settings → Authentication → User Approval Required*. Field trong API là `settings.extra.user_approval_required` (`GET/PUT /api/accounts/{id}`, cần PAT).
+- Giá trị hiện tại, đọc read-only bằng `python3 -I` với URI `file:…/store.db?mode=ro` từ bảng `accounts`:
+  - `settings_extra_user_approval_required = 1`
+  - `settings_extra_peer_approval_enabled = 0`
+- Docs ghi approval áp dụng cho user *"joining via domain matching"*. Thực tế trên server này, user **Google SSO cũng bị pending**. Log `netbird-server` lúc 2026-12-06T06:30:54Z có userID connector `google-…` và lỗi `user is pending approval by owner np****8@gmail.com`.
+- IdP connector trong `idp.db`: `local` (Email) và `google-dcafv70brh8s738mq5rg` (Google). Google đã cấu hình.
+- Endpoint gateway sẽ dùng:
+  - `GET /api/users`, lọc `pending_approval == true` (bảng `users` có cột `pending_approval` và `blocked`; user pending thì cả hai đều `true`)
+  - `POST /api/users/{userId}/approve`
+  - `DELETE /api/users/{userId}/reject`
+- Hiện tại không có user nào đang pending. DB có 1 owner, 1 admin và 13 user, **chưa có service user** (`is_service_user = 0` ở tất cả). Cần tạo service user `polym-gateway` và PAT theo mục 4.3 của thiết kế.
+
+## S3: `netbird up` / `netbird status --json` báo trạng thái thế nào
+
+**Kết luận: Từ `status --json` không phân biệt được pending/blocked với NeedsLogin. Phải đọc lỗi của `netbird up`, hoặc hỏi gateway `/pending`.**
+
+Giá trị `daemonStatus` (source `client/internal/state.go`, v0.84.1):
+`Idle`, `Connecting`, `Connected`, `NeedsLogin`, `LoginFailed`, `SessionExpired`.
+
+Quan sát thật trên máy dev (client 0.84.1, chưa đăng nhập):
+```json
+{"daemonStatus":"Idle","management":{"url":"https://vpn.junnio.online:443","connected":false,"error":""},
+ "netbirdIp":"","fqdn":"","peers":{"total":0,"connected":0}, "profileName":"default", ...}
+```
+Các field launcher cần: `daemonStatus`, `management.url`, `management.connected`, `management.error`, `netbirdIp`, `fqdn`, `peers.connected`, `peers.total`.
+
+Pending và blocked đi theo đường sau (source v0.84.1):
+- Management trả lỗi kiểu `PermissionDenied` (`shared/management/status/error.go`) với một trong các thông báo:
+  - `user is pending approval`
+  - `user is pending approval by owner <email>`
+  - `user is blocked`
+- Client (`client/internal/connect.go`) gặp gRPC `codes.PermissionDenied` thì chạy `state.Set(StatusNeedsLogin)` rồi dừng retry. Vì vậy `status --json` chỉ thấy `NeedsLogin`.
+- `SessionExpired` không được set trực tiếp. Daemon trả giá trị này khi trạng thái là `NeedsLogin` trong lúc session trước đó còn active.
+
+Map đề xuất cho state machine (mục 3.1):
+
+| Tín hiệu | State |
+|---|---|
+| `daemonStatus=Connected` | `Connected` |
+| `Connecting` | đang kết nối |
+| `Idle` hoặc `NeedsLogin`, chưa chạy `up` | `S_WELCOME` |
+| stderr/exit của `netbird up` chứa `pending approval` | `S_PENDING` |
+| stderr chứa `user is blocked` | `S_ERROR` "Tài khoản bị khoá" |
+| `NeedsLogin` ngay sau khi trình duyệt đăng nhập xong, không có chuỗi rõ ràng | gọi `GET /polym/onboard/pending`: có user mới thì `S_PENDING`, không có thì `S_WELCOME` |
+| `LoginFailed` | `S_ERROR` |
+| `SessionExpired` | `S_WELCOME` kèm thông báo hết phiên |
+| `management.url` khác `https://vpn.junnio.online:443` | `netbird down`, rồi `netbird up --management-url https://vpn.junnio.online:443` |
+
+**Chưa xác minh** (cần test E2E với một tài khoản pending thật):
+- Chuỗi lỗi chính xác mà `netbird up` in ra stderr khi pending (bị bọc bởi `wrapErr`).
+- `management.error` trong `status --json` có chứa thông báo pending hay không.
+- Mã gRPC trên đường truyền. Source mới xác nhận lớp `status.Error`; lớp chuyển sang gRPC chưa đọc.
+
+Parser phải match theo chuỗi con không phân biệt hoa thường, và luôn có nhánh fallback gọi `/pending`.
+
+## S4: Admin CLI change-password
+
+**Kết luận: Cú pháp khớp docs, đã xác minh bằng `--help` trên container thật. Chưa chạy đổi mật khẩu thật.**
+
+Lệnh cho wrapper `polym-nb-passwd` (mật khẩu đi qua stdin):
+```bash
+printf '%s\n' "$NEW_PASSWORD" | docker exec -i netbird-server \
+  /go/bin/netbird-server --config /etc/netbird/config.yaml \
+  admin user change-password --email "$EMAIL" --password-file -
+```
+
+Output `admin user change-password --help` trên server:
+```
+Usage:
+  combined admin user change-password (--email email | --user-id id) (--password password | --password-file path) [flags]
+Aliases:
+  change-password, set-password
+Flags:
+      --email string           User email
+      --password string        New password for the user
+      --password-file string   Read new password from file ('-' for stdin)
+      --user-id string         User ID
+Global Flags:
+  -c, --config string   path to configuration file (required)
+```
+
+Ghi chú:
+- Tên container là `netbird-server`, binary `/go/bin/netbird-server`, config `/etc/netbird/config.yaml` (mount từ `/home/junnio/netbird/config.yaml`). Bố cục khớp mục "Combined container" trong `selfhosted/maintenance/admin-cli.mdx`.
+- Nên dùng `--user-id` thay cho `--email` để tránh nhầm user. Gateway đã có `user_id` từ API.
+- Không dùng `--password`, vì mật khẩu sẽ lộ trong process list.
+- Lệnh xoá session local đang active, user phải đăng nhập lại. Launcher đã chạy lại 3.2 nên phù hợp.
+- CLI cùng version với server. Sau khi nâng cấp image, phải start server một lần trước khi dùng CLI (cảnh báo trong docs).
+- Docs không cung cấp REST API cho admin đặt lại mật khẩu. `PUT /api/users/{userId}/password` cần `old_password` và chỉ dùng cho chính user, nên không dùng được cho reset.
+- User `junnio` thuộc group `docker` (tương đương root). Khi chạy `sudo` thì phải nhập mật khẩu. Wrapper chạy qua sudoers, đúng như thiết kế.
+
+## S5: SMB3 + signing qua NetBird, tốc độ Python qua relay so với P2P
+
+**Kết luận: CHƯA THỰC HIỆN ĐƯỢC.** Thiếu điều kiện tiên quyết. Các phát hiện liên quan:
+
+- Samba **đã cài và đang chạy** (`smbd` active), cấu hình đang có (`testparm -s`):
+  - `interfaces = lo wt0`, `bind interfaces only = Yes`, `server min protocol = SMB3`, `server signing = required`, `restrict anonymous = 2`
+  - `map to guest = Bad User` (thiết kế yêu cầu `never`)
+  - `wide links = Yes` (nên tắt)
+  - Có sẵn share `[polym]`: `path = /srv/polym-share`, `valid users = @polym-admins`, rw. Thiết kế dùng `/disk/polym/{share,release,tool}` và user `polym`. Cần quyết định giữ hay thay share này.
+- **smbd hiện chỉ listen `127.0.0.1:445` và `:139`, không listen trên `100.89.253.110`** (`ss -ltnp`). Có thể smbd khởi động trước khi `wt0` có IP, mà `bind interfaces only` không tự bind lại. Hiện client không tới được SMB qua NetBird. Cách sửa dự kiến: thêm `After=netbird.service` cho `smbd`, hoặc restart smbd sau khi `wt0` lên. Chưa sửa.
+- Chưa có `/disk/polym`, `/etc/polym` và share theo thiết kế.
+- NetBird client trên máy dev đang `Idle` (chưa đăng nhập). Không có máy Windows 10 22H2. Máy dev là Win11 **26H2**, không phải 24H2.
+- Firewall host: `nftables`, `ufw`, `firewalld` đều inactive. Cần thêm rule cho cổng 445/7000 (chỉ `wt0`) và cổng onboard.
+
+Việc cần làm để chạy S5:
+1. Sửa bind smbd trên `wt0`.
+2. Tạo share thử với user `polym`.
+3. Kết nối máy dev, chạy `net use T: \\<peer>.<nb-dns>\polym-tool`.
+4. Kiểm tra dialect bằng `Get-SmbConnection | Select Dialect,Signed`.
+5. Đo `python.exe -B -c "import <lib>"` với kết nối P2P, rồi lặp lại với relay (chặn UDP để ép relay).
+6. Lặp lại trên Win10 22H2 và Win11 24H2 Home.
+
+## S6: Cấu hình Traefik thật và route `/polym/onboard`
+
+**Kết luận: Phương án A làm được. Thiết kế mục 2.1 có 3 chỗ phải sửa:** cổng 8090 đã bị dùng, IP bridge khác, và file dynamic là bind-mount một file.
+
+Cấu hình thật (`/home/junnio/netbird/docker-compose.yml`, service `traefik`, container `netbird-traefik`):
+
+| Mục | Giá trị |
+|---|---|
+| EntryPoint HTTPS | `websecure` (`:443`). `web` (`:80`) redirect sang `websecure` |
+| certResolver | `letsencrypt` (ACME TLS challenge, storage `/letsencrypt/acme.json`) |
+| File provider | `--providers.file.filename=/etc/traefik/dynamic.yaml`. Host path `/home/junnio/netbird/traefik-dynamic.yaml`, mount **một file**, `:ro` |
+| Nội dung dynamic hiện tại | chỉ có `tcp.serversTransports.pp-v2` (proxy protocol v2 cho `netbird-proxy`) |
+| Docker network | `netbird_netbird`, subnet `172.30.0.0/24`, gateway **`172.30.0.1`**. IP Traefik `172.30.0.10` |
+| `extra_hosts` | chưa có |
+| Router NetBird đang có | `netbird-grpc` và `netbird-backend` (priority 100, `PathPrefix` `/signalexchange.SignalExchange/`, `/management.*`, `/relay`, `/ws-proxy/`, `/api`, `/oauth2`). `netbird-dashboard` (priority 1, chỉ `Host`). TCP `proxy-passthrough` `HostSNI(*)` (priority 1) |
+| Hiện trạng `/polym/onboard/health` | `404 text/html` (dashboard trả về). Chưa có route |
+
+Khác với thiết kế:
+1. **Cổng 8090 đã bị `filebrowser` chiếm** (`0.0.0.0:8090->80/tcp`). Gateway onboard phải dùng cổng khác. Đề xuất **8091**. Cổng 7000 đang trống.
+2. Traefik nằm trong network `netbird_netbird`, không phải bridge mặc định. Trong container, `host-gateway` sẽ trỏ tới `172.17.0.1` (docker0). Cách gọn hơn: gateway listen ở **`172.30.0.1:8091`**, Traefik gọi thẳng IP này. Không cần `extra_hosts`, không phải sửa `docker-compose.yml`.
+3. File dynamic là bind-mount **một file**. Nếu trình soạn thảo ghi bằng cách tạo file mới rồi rename (đổi inode, hiện inode là `4063421`), container vẫn thấy bản cũ. Phải ghi đè tại chỗ (`cat new > traefik-dynamic.yaml`), hoặc chạy `docker compose up -d traefik` sau khi sửa.
+
+**Backup đã làm** (không thay đổi file gốc):
+```
+/home/junnio/polym-backup/traefik-20261206/
+  docker-compose.yml          a1f4c1da8eb434e3a498a58375a6fa558efb99db4da375afbd311aa78a5021b1
+  traefik-dynamic.yaml        b7850eee5d7a695ae00262c5b5a2d90fc1b815cc3c3bbfb686994053b9aad112
+  netbird-traefik.inspect.json
+  SHA256SUMS
+```
+Checksum của bản backup trùng với file gốc tại thời điểm backup.
+
+**Route đề xuất (CHƯA áp dụng).** Nội dung mới đầy đủ của `traefik-dynamic.yaml`, giữ nguyên phần `tcp`:
+```yaml
+tcp:
+  serversTransports:
+    pp-v2:
+      proxyProtocol:
+        version: 2
+http:
+  routers:
+    polym-onboard:
+      rule: "Host(`vpn.junnio.online`) && PathPrefix(`/polym/onboard/`)"
+      entryPoints: [websecure]
+      service: polym-gateway
+      tls:
+        certResolver: letsencrypt
+      priority: 200
+  services:
+    polym-gateway:
+      loadBalancer:
+        servers:
+          - url: "http://172.30.0.1:8091"
+```
+
+Các bước áp dụng (sau khi gateway đã chạy):
+1. Ghi đè tại chỗ: `cat traefik-dynamic.new.yaml > /home/junnio/netbird/traefik-dynamic.yaml`.
+2. Xem log `docker logs --since 1m netbird-traefik`. Nếu Traefik chưa nhận cấu hình mới thì chạy `docker compose -f /home/junnio/netbird/docker-compose.yml up -d traefik`.
+3. Kiểm tra: `curl -s -o /dev/null -w '%{http_code}' https://vpn.junnio.online/polym/onboard/health` phải trả `200`, và dashboard, `/api` vẫn chạy bình thường.
+4. Rollback: `cat /home/junnio/polym-backup/traefik-20261206/traefik-dynamic.yaml > /home/junnio/netbird/traefik-dynamic.yaml`.
+
+Lưu ý cho gateway và firewall:
+- Bind `172.30.0.1` chỉ thành công khi network Docker đã có. Unit systemd cần `After=docker.service`, `Requires=docker.service`, kèm restart-on-failure. Có thể bật thêm `IP_FREEBIND`.
+- Firewall host đang tắt hết. Cần rule: cổng 8091 chỉ nhận từ `172.30.0.0/24`; cổng 445 và 7000 chỉ nhận trên `wt0`.
+- `netbird-backend` đã dùng `PathPrefix(/api)`. `/polym/onboard/` không chồng lấn nên chọn priority 200 cho chắc.
+
+---
+
+## Việc cần cập nhật trong `docs/design.md`
+
+- 2.1 và 4.3: onboard listen ở `172.30.0.1:8091` (không phải `172.17.0.1:8090`). Bỏ bước thêm `extra_hosts`. Ghi rõ cách ghi đè tại chỗ file dynamic.
+- 3.4 và 4.1: bỏ proxy invite, launcher gọi thẳng `/api/users/invites/{token}[/accept]`.
+- 3.1 và 3.2: dùng bảng map trạng thái ở S3, có fallback `/pending`.
+- 3.7: xử lý Samba có sẵn (share `[polym]`, `map to guest`, `wide links`, lỗi bind `wt0`).
+- 4.3: tạo service user `polym-gateway` (hiện chưa có).
