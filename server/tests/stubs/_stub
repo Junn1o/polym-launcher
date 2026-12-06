@@ -37,7 +37,7 @@ case "$name" in
         shift
         for f in "$@"; do
             f="$(real readlink -f "$f")"
-            grep -v -F " $f" "$S/owners" 2>/dev/null >"$S/owners.tmp" || true
+            awk -v f="$f" '$2 != f' "$S/owners" 2>/dev/null >"$S/owners.tmp" || true
             echo "$spec $f" >>"$S/owners.tmp"
             mv "$S/owners.tmp" "$S/owners"
         done
@@ -49,7 +49,7 @@ case "$name" in
         done
         f="$(real readlink -f "$1")"
         [ -e "$f" ] || exit 1
-        og="$(grep -F " $f" "$S/owners" 2>/dev/null | tail -n1 | cut -d' ' -f1)"
+        og="$(awk -v f="$f" '$2 == f { og = $1 } END { print og }' "$S/owners" 2>/dev/null)"
         [ -n "$og" ] || og="$(real stat -c '%U:%G' "$f")"
         out="${fmt//%U/${og%%:*}}"
         out="${out//%G/${og#*:}}"
