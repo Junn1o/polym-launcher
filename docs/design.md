@@ -179,7 +179,7 @@ START
 
 ### 3.5 Duyệt tài khoản pending (D8)
 - Server: bật *Require user approval* trong Settings của NetBird.
-- Launcher ở `S_PENDING` (hoặc khi user mở mục "Duyệt tài khoản"): gọi `GET /polym/onboard/pending`. Gateway gọi `GET /api/users` và lọc `pending_approval == true`, trả về `id, name, email, idp (google/local), created_at`, mới nhất trước.
+- Launcher ở `S_PENDING` (hoặc khi user mở mục "Duyệt tài khoản"): gọi `GET /polym/onboard/pending`. Gateway gọi `GET /api/users` và lọc `pending_approval == true`, trả về `id, name, email, idp (google/local), registered_at_estimate` (lấy `last_login`, không có thì thời điểm gateway thấy pending lần đầu), mới nhất trước.
 - UI: danh sách thẻ, mỗi thẻ có nút **"Đây là tôi – Duyệt"**. Bấm thì hiện hộp xác nhận: "Duyệt tài khoản a@gmail.com? Chỉ bấm nếu đây đúng là bạn."
 - Xác nhận thì gọi `POST /polym/onboard/approve {user_id}`. Gateway gọi `POST /api/users/{id}/approve`, rồi launcher tự chạy lại 3.2.
 - Nếu danh sách trống, hiện "Chưa thấy tài khoản của bạn. Hãy đăng nhập trước", kèm nút "Đăng nhập lại" và "Làm mới".
@@ -296,8 +296,8 @@ START
 ### 4.1 Onboard (public qua Traefik, tiền tố `/polym/onboard`)
 | Method | Path | Body | Trả về |
 |---|---|---|---|
-| GET | `/health` | | `{ok, version}` |
-| GET | `/pending` | | `[{id,name,email,idp,created_at}]` |
+| GET | `/health` | | `{ok, version, upstream, vpn_ip}` |
+| GET | `/pending` | | `[{id,name,email,idp,registered_at_estimate}]` |
 | POST | `/approve` | `{user_id}` | `{ok}`. Chỉ chấp nhận user đang `pending_approval` |
 | POST | `/password/reset` | `{email, device_id, recovery_key, new_password}` | `{ok}`, hoặc lỗi `INVALID_KEY`, `ADMIN_RESET_FORBIDDEN`, `NOT_LOCAL_USER`, `WEAK_PASSWORD` |
 

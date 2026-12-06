@@ -48,6 +48,8 @@ sudo ./server/install.sh              # chạy lần 2: mọi bước phải là
 | US2 | Từ máy trong VPN: `net use T: \\<host>\polym-tool`, sau đó thử ghi vào `T:` | đọc được, ghi bị từ chối; ghi vào `polym-share` thì được |
 | US2 | `ss -ltn \| grep 100.89.253.110:445` | có dòng LISTEN |
 | US2 | `sudo reboot`, chờ 2 phút, gọi lại health | `200` (SC-008) |
+| SC-005 | Từ máy trong VPN chạy `ping -t <peer khác>` trong suốt lúc `install.sh` chạy | Gián đoạn dài nhất ≤ 30 s |
+| US2 | `curl …/polym/onboard/health` sau khi đổi IP `wt0` giả lập (sửa `private_listen` sai) | `vpn_ip: "mismatch"` |
 | US1 | Đăng nhập Google bằng tài khoản test mới, rồi `curl …/polym/onboard/pending` | tài khoản xuất hiện đầu danh sách |
 | US1 | `curl -X POST …/polym/onboard/approve -d '{"user_id":"…"}'`, gọi lại lần 2 | lần 1 `200`, lần 2 `409 NOT_PENDING` |
 | US4 | Từ máy trong VPN: `curl http://100.89.253.110:7000/me` | đúng user của máy đó |
@@ -61,6 +63,7 @@ sudo ./server/install.sh              # chạy lần 2: mọi bước phải là
 | US6 | Hai máy `POST /presence {"receiving":true}`, máy thứ ba `GET /peers` | thấy cả hai với `receiving: true`. Sau 90 s không báo thì `false` |
 | US7 | `PUT /peer-name {"name":"may-test"}`, sau đó đặt cùng tên từ máy khác | `200`; máy khác nhận `409 NAME_TAKEN`. SSH và expiration trên dashboard không đổi |
 | US8 | Đặt `manifest.json` và gói vào `/disk/polym/release/launcher/`, gọi `curl -r 0-99 …:7000/release/<file>` | `206`, đúng 100 byte; `…/release/..%2Fetc%2Fpasswd` trả `400` |
+| SC-007 | `cargo test -p polym-gateway --test perf_private -- --ignored` | p95 `/me`, `/peers` < 1 s |
 | SC-009 | `journalctl -u polym-gateway \| grep -E '<mật khẩu test>\|<PAT>\|<key>'` | không có kết quả |
 
 ## 5. Rollback

@@ -24,17 +24,19 @@
 | 409 | `NOT_PENDING` | Approve user không còn pending |
 | 409 | `NAME_TAKEN` | (private) Tên peer trùng |
 | 413 | `PAYLOAD_TOO_LARGE` | Body vượt giới hạn |
-| 503 | `UPSTREAM_UNAVAILABLE` | NetBird API hoặc admin CLI lỗi, timeout |
+| 503 | `UPSTREAM_UNAVAILABLE` | NetBird API hoặc admin CLI lỗi, timeout; hoặc chờ lượt kiểm tra khoá quá 10 s |
 | 500 | `INTERNAL` | Lỗi không lường trước (không kèm chi tiết) |
 
 ## `GET /polym/onboard/health`
 
 200:
 ```json
-{ "ok": true, "version": "0.1.0", "upstream": "ok" }
+{ "ok": true, "version": "0.1.0", "upstream": "ok", "vpn_ip": "ok" }
 ```
-`upstream` có giá trị `"ok"` hoặc `"error"` (lần gọi NetBird gần nhất trong cache). Endpoint luôn trả 200 nếu
-tiến trình còn sống.
+- `upstream`: `"ok"` hoặc `"error"` (lần gọi NetBird gần nhất trong cache).
+- `vpn_ip`: `"ok"`, hoặc `"mismatch"` khi IPv4 hiện tại của `wt0` khác `private_listen` hay `wt0` chưa có
+  IP (research R1).
+- `ok` luôn `true` nếu tiến trình còn sống; endpoint luôn trả 200.
 
 ## `GET /polym/onboard/pending`
 
@@ -42,11 +44,12 @@ tiến trình còn sống.
 ```json
 [
   { "id": "ChUx…", "name": "Nguyễn An", "email": "an@gmail.com",
-    "idp": "google", "created_at": "2026-12-06T06:30:54Z" }
+    "idp": "google", "registered_at_estimate": "2026-12-06T06:30:54Z" }
 ]
 ```
 - `idp` là `google`, `local` hoặc `other` (data-model).
-- `created_at` lấy từ `last_login`, nếu không có thì `first_seen_at` (research R3).
+- `registered_at_estimate` (thời điểm đăng ký ước tính, FR-011) lấy từ `last_login`, nếu không có thì
+  `pending_seen.first_seen_at` (research R3).
 - Chỉ gồm user có `pending_approval == true` và `is_service_user == false`.
 
 ## `POST /polym/onboard/approve`
@@ -60,7 +63,7 @@ Request:
 - 404 `NOT_FOUND`
 - 503
 
-Hành vi: đọc lại user (bỏ qua cache), kiểm tra pending, gọi `POST /api/users/{id}/approve`, ghi audit, xoá
+Hành vi: giữ mutex theo `user_id` (research R16), đọc lại user (bỏ qua cache), kiểm tra pending, gọi `POST /api/users/{id}/approve`, ghi audit, xoá
 cache identity.
 
 ## `POST /polym/onboard/password/reset`
@@ -78,6 +81,9 @@ Thứ tự kiểm tra:
 4. Role `owner`/`admin`: `ADMIN_RESET_FORBIDDEN`.
 5. Không phải local: `NOT_LOCAL_USER`.
 6. Gọi wrapper. Lỗi thì 503.
+
+Bước 3 chỉ chạy khi giành được 1 trong 4 lượt kiểm tra khoá; chờ quá 10 s thì 503 `UPSTREAM_UNAVAILABLE`
+(research R6).
 
 Kết quả:
 - 200 `{ "ok": true }`.

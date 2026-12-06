@@ -13,4 +13,5 @@
 | `smb-rotate` | | Đổi mật khẩu Samba `polym` theo research R8 | `Đã đổi mật khẩu Samba.` Không in mật khẩu |
 | `validate-tools` | `[path]` (mặc định `tool_config`) | Gọi `polym_toolcfg::validate` | `Hợp lệ: N công cụ, M nhóm` (exit 0) hoặc từng lỗi `dòng L: <mô tả>` (exit 1) |
 
-Tất cả lệnh ghi audit, trừ `list-pending` và `validate-tools`.
+Tất cả lệnh ghi audit, trừ `list-pending` và `validate-tools`. Lệnh nào mở DB thì trước khi thoát trả quyền
+`gateway.db*` về `polym-gw` (research R17).

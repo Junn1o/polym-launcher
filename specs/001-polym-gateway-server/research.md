@@ -13,6 +13,9 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
     chưa có địa chỉ.
   - Unit systemd: `After=docker.service netbird.service`, `Wants=` hai unit đó, `Restart=always`,
     `RestartSec=5`.
+  - Lúc khởi động và mỗi 60 s, gateway so IPv4 hiện tại của `wt0` với `private_listen`. Khác nhau (hoặc `wt0`
+    chưa có IP) thì log cảnh báo và `/health` trả `vpn_ip: "mismatch"`; admin chạy lại `install.sh` để cập
+    nhật config (spec FR-010, Clarify Q3).
 - **Rationale**: Spike S6 cho thấy cổng 8090 đã bị `filebrowser` chiếm và subnet Traefik là `172.30.0.0/24`.
   S5 cho thấy smbd không nghe được trên `wt0` vì khởi động trước khi `wt0` có IP. `IP_FREEBIND` tránh đúng
   lỗi này cho gateway.
@@ -59,7 +62,7 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
 ## R5. Xác định danh tính (private)
 
 - **Decision**:
-  - Lấy IP nguồn từ socket (không đọc header vì không có proxy ở giữa).
+  - Private: lấy IP nguồn từ socket. Không đọc header vì không có proxy ở giữa. (Onboard xem R15.)
   - Gọi `GET /api/peers` và `GET /api/users`, cache toàn bộ 60 giây. Một request làm mới cache dùng chung
     cho mọi request đang chờ (single-flight).
   - Map `peer.ip → peer`, rồi `peer.user_id → user`.
@@ -75,7 +78,11 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
   - Băm bằng argon2id (m=19 MiB, t=2, p=1, salt 16 byte), lưu chuỗi PHC.
   - Khoá chính duy nhất là `(user_id, device_id)`; đăng ký lại thì UPSERT.
   - Reset offline: email → user_id (qua `/api/users`) → dòng `(user_id, device_id)` → verify. Mọi trường
-    hợp không khớp đều trả cùng `INVALID_KEY` với độ trễ tương đương, để không lộ email nào tồn tại.
+    hợp không khớp đều trả cùng `INVALID_KEY` với độ trễ tương đương, để không lộ email nào tồn tại. Khi
+    không có dòng nào, vẫn chạy verify trên một hash giả để giữ thời gian xử lý.
+  - Giới hạn tài nguyên (spec Edge Cases, Clarify Q5): `tokio::sync::Semaphore` 4 permit bao quanh mọi lần
+    verify/hash argon2 (chạy trong `spawn_blocking`). Chờ permit quá 10 s thì trả 503
+    `UPSTREAM_UNAVAILABLE`. Không giới hạn theo IP (D14).
 - **Rationale**: Thiết kế 3.6 và FR-022. Tham số argon2id theo khuyến nghị OWASP.
 - **Alternatives considered**: HMAC với pepper (nếu lộ pepper thì lộ toàn bộ); bcrypt (argon2 đã có trong
   stack).
@@ -151,6 +158,10 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
     - `/api/users` không có auth vẫn trả `401` (route NetBird cũ còn sống);
     - trang dashboard `/` trả `200`.
   - Nếu kiểm tra thất bại thì tự rollback từ backup.
+  - Phát hiện sửa tay (spec Edge Cases): khối Polym nằm giữa hai dòng marker `# BEGIN polym` / `# END polym`.
+    Sau mỗi lần ghi, lưu sha256 của khối vào `/var/lib/polym/traefik-block.sha256`. Lần chạy sau, nếu khối
+    hiện tại khác hash đã lưu và khác template mới thì dừng `[FAIL]`, in diff, không ghi đè. Admin dùng
+    `--force-traefik` sau khi xem diff.
 - **Rationale**: Spike S6.
 - **Alternatives considered**: Docker label trên một container giả (gateway chạy trên host nên không áp dụng).
 
@@ -169,6 +180,49 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
   - Timeout gọi NetBird là 10 s; NetBird lỗi thì trả 503 `UPSTREAM_UNAVAILABLE`.
   - Bảng mã lỗi đầy đủ ở `contracts/onboard-api.md`.
 - **Rationale**: FR-003 và edge case body quá lớn.
+
+## R15. IP client ở onboard
+
+- **Decision**: Socket peer của onboard luôn là Traefik. Chỉ khi socket peer bằng `trusted_proxy`
+  (`172.30.0.10`), gateway lấy **giá trị cuối cùng** (phải nhất) của `X-Forwarded-For` làm IP client; đó là
+  giá trị Traefik tự thêm, client không giả được. Header thiếu, sai cú pháp, hoặc socket peer khác thì dùng
+  IP socket. Dùng cho audit (FR-004) và log.
+- **Rationale**: Clarify Q4. Traefik nối IP client vào cuối header, phần đầu header do client tự gửi được.
+- **Alternatives considered**: lấy giá trị đầu tiên (giả mạo được); bật `forwardedHeaders.trustedIPs`
+  trong Traefik (phải sửa cấu hình entryPoint của NetBird).
+
+## R16. Approve đồng thời
+
+- **Decision**: Mutex theo `user_id` (map `DashMap<String, Arc<Mutex<()>>>`, dọn khi nhả). Trong khoá: đọc
+  lại user bỏ qua cache → không pending thì 409 → gọi approve. NetBird trả lỗi 4xx thì đọc lại user lần nữa;
+  đã active thì trả 409 `NOT_PENDING`, ngược lại 503.
+- **Rationale**: Edge case "hai yêu cầu duyệt cùng lúc": một 200, một 409, không 5xx.
+
+## R17. `polym-admin` và quyền file DB
+
+- **Decision**: `polym-admin` chạy bằng root (cần cho `smbpasswd` và `/etc/polym`). Sau khi mở DB, và trước
+  khi thoát, chown `gateway.db`, `gateway.db-wal`, `gateway.db-shm` (nếu có) về `polym-gw:polym-gw` mode
+  0600. Lệnh không dùng DB (`invite`, `validate-tools`) không mở DB.
+- **Rationale**: SQLite WAL tạo `-wal`/`-shm` theo user mở trước; nếu là root thì gateway mất quyền ghi.
+- **Alternatives considered**: hạ quyền toàn tiến trình (smb-rotate vẫn cần root); gọi API nội bộ của
+  gateway (thêm một listener).
+
+## R18. Hardening unit systemd
+
+- **Decision**: `User=polym-gw`, `NoNewPrivileges=no` (bắt buộc, vì `sudo` là setuid), `ProtectSystem=strict`,
+  `ReadWritePaths=/var/lib/polym -/run/sudo`, `ProtectHome=yes`, `PrivateTmp=yes`, `ProtectKernelTunables=yes`,
+  `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK`. E2E (T072) phải chạy reset thật qua unit để
+  xác nhận `sudo` → `docker exec` hoạt động; nếu `docker exec` không kết nối được `/run/docker.sock` thì thêm
+  `-/run/docker.sock` vào `ReadWritePaths`.
+- **Rationale**: Phân tích U1. `NoNewPrivileges=yes` làm `sudo` thất bại.
+
+## R19. Dọn `share`
+
+- **Decision**: Script `/usr/local/sbin/polym-share-cleanup` đọc `/etc/default/polym-cleanup`
+  (`CLEANUP_DAYS=7`, `INBOX_DAYS=30`). Xoá file ngoài `_inbox` có `-mtime +CLEANUP_DAYS`; xoá file trong
+  `_inbox/*/` có `-mtime +INBOX_DAYS`; xoá thư mục rỗng trừ `_inbox` và `_inbox/<user>`. `install.sh` nhận
+  `--cleanup-days N`, `--inbox-days M`; file default chỉ ghi khi chưa có hoặc khi có cờ.
+- **Rationale**: FR-055 sau Clarify Q1.
 
 ## R14. Test và staging
 

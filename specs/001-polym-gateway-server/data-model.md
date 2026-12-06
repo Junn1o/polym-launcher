@@ -35,7 +35,7 @@
 | `at` | TEXT RFC 3339 |
 | `action` | TEXT: `approve`, `password_reset_private`, `password_reset_onboard`, `recovery_enroll`, `recovery_revoke`, `peer_rename`, `smb_rotate` |
 | `target_user_id` | TEXT NULL |
-| `source_ip` | TEXT NULL |
+| `source_ip` | TEXT NULL. Private: IP socket. Onboard: IP client theo research R15 (`X-Forwarded-For` cuối, chỉ khi socket peer = `trusted_proxy`) |
 | `result` | TEXT: `ok` hoặc mã lỗi |
 
 - Không bao giờ lưu mật khẩu, key, PAT.
@@ -90,6 +90,7 @@ pat_file = "/etc/polym/pat"
 smb_password_file = "/etc/polym/smb-password"
 smb_user = "polym"
 onboard_listen = "172.30.0.1:8091"
+trusted_proxy = "172.30.0.10"               # IP Traefik; chỉ tin X-Forwarded-For từ IP này
 private_listen = "100.89.253.110:7000"
 server_wt0_ip = "100.89.253.110"
 netbird_container = "netbird-server"
@@ -98,6 +99,13 @@ tool_config = "/disk/polym/tool/launcher.toml"
 db_path = "/var/lib/polym/gateway.db"
 netbird_range = "100.64.0.0/10"
 ```
+
+## Cấu hình dọn share `/etc/default/polym-cleanup`
+
+| Khoá | Mặc định | Ràng buộc |
+|---|---|---|
+| `CLEANUP_DAYS` | 7 | số nguyên 1–365; áp cho file ngoài `_inbox` |
+| `INBOX_DAYS` | 30 | số nguyên 1–365; áp cho file trong `_inbox/<user>/` |
 
 ## Quy tắc kiểm tra
 
