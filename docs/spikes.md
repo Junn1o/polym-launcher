@@ -171,8 +171,8 @@ Việc cần làm để chạy S5:
 Đã làm bước 1–4 trên máy dev Win11 26H2, NetBird client 0.84.1, kết nối qua VPN:
 
 - smbd nghe `0.0.0.0:445` và `[::]:445` (`bind interfaces only = no`). nftables chặn 445/7000 từ LAN: `192.168.1.52:445` và `:7000` không kết nối được.
-- `net use \junnio-homelab.netbird.selfhosted\polym-tool` lỗi `System error 67`. Tên NetBird không phân giải được trên máy dev: `wt0` không có DNS server, `Nameservers: 0/0`, không có NRPT rule. Có thể do DNS management tắt, hoặc do Cloudflare WARP. Vì vậy `GET /smb-credential` trả thêm `ip`, và client map share bằng IP.
-- `net use \100.89.253.110\polym-tool` bằng user `polym` thành công. Ghi vào `polym-tool` và `polym-release` bị từ chối. Ghi vào `polym-share` được.
+- `net use \\junnio-homelab.netbird.selfhosted\polym-tool` lỗi `System error 67`. Tên NetBird không phân giải được trên máy dev: `wt0` không có DNS server, `Nameservers: 0/0`, không có NRPT rule. Có thể do DNS management tắt, hoặc do Cloudflare WARP. Vì vậy `GET /smb-credential` trả thêm `ip`, và client map share bằng IP.
+- `net use \\100.89.253.110\polym-tool` bằng user `polym` thành công. Ghi vào `polym-tool` và `polym-release` bị từ chối. Ghi vào `polym-share` được.
 - `Get-SmbConnection`: `Dialect 3.1.1`, `Signed False`. Phía server `smbstatus -b` báo `SMB3_11`, encryption `AES-128-GCM`, signing `AES-128-GMAC`. Phiên được mã hóa, nên Windows báo `Signed=False`. Mã hóa SMB3 đã bảo đảm toàn vẹn. **Đạt** yêu cầu SMB3 + ký.
 - Chưa làm: bước 5 (đo import Python qua P2P và qua relay) và bước 6 (Win10 22H2, Win11 24H2 Home).
 
