@@ -47,6 +47,7 @@ sudo ./server/install.sh              # chạy lần 2: mọi bước phải là
 | US2 | Từ máy LAN ngoài VPN: `nc -zv 192.168.1.52 445`, `nc -zv 192.168.1.52 7000`, `nc -zv 172.30.0.1 8091` | đều bị từ chối hoặc timeout |
 | US2 | Từ máy trong VPN: `net use T: \\<host>\polym-tool`, sau đó thử ghi vào `T:` | đọc được, ghi bị từ chối; ghi vào `polym-share` thì được |
 | US2 | `ss -ltn \| grep 100.89.253.110:445` | có dòng LISTEN |
+| US2 | Lấp đầy `share` bằng `fallocate` tới khi đĩa đầy, chạy `sudo /usr/local/sbin/polym-share-cleanup`, gọi health | Script chạy hết, exit 0; health `200`. Xoá file thử sau đó |
 | US2 | `sudo reboot`, chờ 2 phút, gọi lại health | `200` (SC-008) |
 | SC-005 | Từ máy trong VPN chạy `ping -t <peer khác>` trong suốt lúc `install.sh` chạy | Gián đoạn dài nhất ≤ 30 s |
 | US2 | `curl …/polym/onboard/health` sau khi đổi IP `wt0` giả lập (sửa `private_listen` sai) | `vpn_ip: "mismatch"` |
@@ -56,6 +57,7 @@ sudo ./server/install.sh              # chạy lần 2: mọi bước phải là
 | US4 | `curl …:7000/smb-credential` | có `host`, `user`, `password` |
 | US3 | `curl -X POST …:7000/recovery/enroll -d '{"device_id":"<uuid>"}'` bằng user test | nhận `recovery_key` |
 | US3 | `curl -X POST …/polym/onboard/password/reset` với key đúng, sau đó với key sai | `200`, rồi `401 INVALID_KEY`; đăng nhập bằng mật khẩu mới được |
+| US3 | Mở dashboard bằng user test trên trình duyệt, reset mật khẩu, rồi tải lại dashboard | Bị yêu cầu đăng nhập lại; mật khẩu cũ bị từ chối (FR-034) |
 | US3 | Reset cho tài khoản admin hoặc Google | `403 ADMIN_RESET_FORBIDDEN` hoặc `403 NOT_LOCAL_USER` |
 | US5 | `sudo polym-admin invite test2@… "Test 2"` | in link `…/invite?token=nbi_…` |
 | US5 | `sudo polym-admin smb-rotate`, rồi `net use` lại bằng mật khẩu mới và mật khẩu cũ | mới được, cũ bị từ chối |

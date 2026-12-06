@@ -209,7 +209,7 @@ Launcher hỏi gateway thông tin phiên bản mới nhất và tải gói cập
 - **FR-023**: Private MUST đặt lại mật khẩu cho chính người gọi, không cần mật khẩu cũ.
 - **FR-024**: Private MUST trả credential Samba chung: host DNS VPN của server, tên account, mật khẩu hiện hành.
 - **FR-025**: Private MUST nhận báo presence (có đang nhận file không) và trả danh bạ các máy online gồm tên hiển thị, user, IP VPN, cờ đang nhận; máy không báo quá 90 giây coi là không nhận; danh bạ không chứa chính người gọi.
-- **FR-026**: Private MUST đổi tên peer NetBird của chính máy người gọi; tên hợp lệ là 1–63 ký tự chữ, số, gạch ngang, không bắt đầu/kết thúc bằng gạch ngang; tên trùng peer khác (không phân biệt hoa thường) MUST bị từ chối (yêu cầu từ `specs/007-rename-device` FR-005); các thiết lập khác của peer MUST giữ nguyên.
+- **FR-026**: Private MUST đổi tên peer NetBird của chính máy người gọi; tên được chuyển sang chữ thường trước khi kiểm tra và lưu; tên hợp lệ là 1–63 ký tự chữ, số, gạch ngang, không bắt đầu/kết thúc bằng gạch ngang; tên trùng peer khác (không phân biệt hoa thường) MUST bị từ chối (yêu cầu từ `specs/007-rename-device` FR-005); các thiết lập khác của peer MUST giữ nguyên.
 - **FR-027**: Private MUST phục vụ manifest cập nhật và các file gói từ thư mục release; MUST từ chối mọi đường dẫn thoát khỏi thư mục release; MUST hỗ trợ tải theo khoảng byte.
 
 **Đặt lại mật khẩu (cả hai đường)**
