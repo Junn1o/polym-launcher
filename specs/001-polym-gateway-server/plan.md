@@ -142,8 +142,11 @@ server/
 │   ├── traefik-polym.yaml       # khối http router/service
 │   ├── polym.nft
 │   ├── polym-share-cleanup.cron
+│   ├── polym-cleanup.default    # CLEANUP_DAYS, INBOX_DAYS
 │   └── sudoers-polym
-├── sbin/polym-nb-passwd
+├── sbin/
+│   ├── polym-nb-passwd
+│   └── polym-share-cleanup
 └── tests/                       # bats: wrapper, install idempotent (Debian 12 container)
 ```
 

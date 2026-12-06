@@ -38,7 +38,7 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
 - **Alternatives considered**: đọc thẳng `idp.db` (gateway không có quyền đọc, và đi vòng qua API); dựa
   vào email `@gmail.com` (sai với Google Workspace).
 
-## R3. `created_at` cho danh sách pending
+## R3. `registered_at_estimate` cho danh sách pending
 
 - **Decision**: `GET /api/users` **không trả `created_at`** (đã xác nhận trong docs; trường chỉ có ở invites).
   Gateway lấy `last_login` nếu có. Nếu không có, dùng thời điểm gateway thấy user pending lần đầu, lưu
@@ -181,6 +181,16 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
   - Bảng mã lỗi đầy đủ ở `contracts/onboard-api.md`.
 - **Rationale**: FR-003 và edge case body quá lớn.
 
+## R14. Test và staging
+
+- **Decision**:
+  - Unit và contract test dùng NetBird giả (wiremock), fixture lấy từ output thật (R2).
+  - Test reset viết trước (constitution X), phủ ma trận role × idp × key × policy.
+  - E2E trên server thật bằng user test `polym-e2e@…`. Chỉ chạy khi admin bật biến môi trường
+    `POLYM_E2E=1`.
+  - Script cài test trong container `debian:12` có Samba và nftables giả lập.
+- **Rationale**: Chưa có staging (TODO(STAGING_SERVER)).
+
 ## R15. IP client ở onboard
 
 - **Decision**: Socket peer của onboard luôn là Traefik. Chỉ khi socket peer bằng `trusted_proxy`
@@ -236,13 +246,3 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
 - **Rationale**: Clarify Q3 ("chạy lại script để cập nhật") và phân tích U3: `172.30.0.10` chưa chắc tĩnh.
 - **Alternatives considered**: gateway tự đọc `wt0`/Traefik lúc chạy (gateway cần quyền docker, vi phạm
   nguyên tắc II); ghi đè toàn bộ file (mất chỉnh sửa của admin).
-
-## R14. Test và staging
-
-- **Decision**:
-  - Unit và contract test dùng NetBird giả (wiremock), fixture lấy từ output thật (R2).
-  - Test reset viết trước (constitution X), phủ ma trận role × idp × key × policy.
-  - E2E trên server thật bằng user test `polym-e2e@…`. Chỉ chạy khi admin bật biến môi trường
-    `POLYM_E2E=1`.
-  - Script cài test trong container `debian:12` có Samba và nftables giả lập.
-- **Rationale**: Chưa có staging (TODO(STAGING_SERVER)).
