@@ -9,6 +9,7 @@ pub mod net;
 pub mod netbird;
 pub mod onboard;
 pub mod password;
+pub mod pending;
 pub mod presence;
 pub mod private;
 pub mod recovery;

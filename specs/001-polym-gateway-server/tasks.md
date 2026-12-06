@@ -67,15 +67,15 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T020 [P] [US1] Contract test `gateway/tests/contract_onboard.rs` cho `GET /health`, `GET /pending` (lọc `pending_approval`, bỏ service user, sắp mới nhất trước, `idp`, `registered_at_estimate`), `POST /approve` (200, 409 `NOT_PENDING`, 404, 503, 413 khi body > 16 KiB; hai request đồng thời cho cùng user → đúng một 200 và một 409, không 5xx), `vpn_ip` của health, `/polym/onboard/invite` và `/polym/onboard/invites/*` trả 404 (FR-014), audit ghi IP từ `X-Forwarded-For` khi socket peer là `trusted_proxy` và bỏ qua header khi peer khác (chống giả mạo) theo `contracts/onboard-api.md`
+- [X] T020 [P] [US1] Contract test `gateway/tests/contract_onboard.rs` cho `GET /health`, `GET /pending` (lọc `pending_approval`, bỏ service user, sắp mới nhất trước, `idp`, `registered_at_estimate`), `POST /approve` (200, 409 `NOT_PENDING`, 404, 503, 413 khi body > 16 KiB; hai request đồng thời cho cùng user → đúng một 200 và một 409, không 5xx), `vpn_ip` của health, `/polym/onboard/invite` và `/polym/onboard/invites/*` trả 404 (FR-014), audit ghi IP từ `X-Forwarded-For` khi socket peer là `trusted_proxy` và bỏ qua header khi peer khác (chống giả mạo) theo `contracts/onboard-api.md`
 
 ### Implementation for User Story 1
 
-- [ ] T021 [US1] Implement `gateway/src/onboard/health.rs`: `{ok, version, upstream, vpn_ip}` theo `contracts/onboard-api.md` (`vpn_ip` lấy từ trạng thái của T016), luôn 200
-- [ ] T022 [US1] Implement `gateway/src/pending.rs`: lấy user pending, UPSERT/xoá `pending_seen` theo `data-model.md` `pending_seen.user_id`, `pending_seen.first_seen_at`; `registered_at_estimate` = `User.last_login` hoặc `first_seen_at` (research R3, FR-011); dùng chung cho onboard và `polym-admin list-pending`
-- [ ] T023 [US1] Implement `gateway/src/onboard/pending.rs` (`GET /polym/onboard/pending`) dùng T022
-- [ ] T024 [US1] Implement `gateway/src/onboard/approve.rs` (`POST /polym/onboard/approve`): validate `data-model.md` §Quy tắc kiểm tra `user_id`; giữ mutex theo `user_id` (research R16); đọc lại user bỏ qua cache; `NOT_PENDING`/`NOT_FOUND`; gọi `POST /api/users/{id}/approve`, lỗi 4xx thì đọc lại và trả 409 nếu đã active; xoá cache identity; ghi audit `approve` (FR-012)
-- [ ] T025 [US1] Đăng ký route onboard trong `gateway/src/onboard/mod.rs` và nối vào router tại `gateway/src/main.rs`
+- [X] T021 [US1] Implement `gateway/src/onboard/health.rs`: `{ok, version, upstream, vpn_ip}` theo `contracts/onboard-api.md` (`vpn_ip` lấy từ trạng thái của T016), luôn 200
+- [X] T022 [US1] Implement `gateway/src/pending.rs`: lấy user pending, UPSERT/xoá `pending_seen` theo `data-model.md` `pending_seen.user_id`, `pending_seen.first_seen_at`; `registered_at_estimate` = `User.last_login` hoặc `first_seen_at` (research R3, FR-011); dùng chung cho onboard và `polym-admin list-pending`
+- [X] T023 [US1] Implement `gateway/src/onboard/pending.rs` (`GET /polym/onboard/pending`) dùng T022
+- [X] T024 [US1] Implement `gateway/src/onboard/approve.rs` (`POST /polym/onboard/approve`): validate `data-model.md` §Quy tắc kiểm tra `user_id`; giữ mutex theo `user_id` (research R16); đọc lại user bỏ qua cache; `NOT_PENDING`/`NOT_FOUND`; gọi `POST /api/users/{id}/approve`, lỗi 4xx thì đọc lại và trả 409 nếu đã active; xoá cache identity; ghi audit `approve` (FR-012)
+- [X] T025 [US1] Đăng ký route onboard trong `gateway/src/onboard/mod.rs` và nối vào router tại `gateway/src/main.rs`
 
 **Checkpoint**: US1 chạy với mock; T020 xanh
 
