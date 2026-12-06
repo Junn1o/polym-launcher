@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Step 7: nftables table inet polym (FR-054, research R10).
+# Step 6: nftables table inet polym (FR-054, research R10).
 
 step_firewall() {
     local tmp dest svc changed_any=0

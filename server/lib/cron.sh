@@ -56,6 +56,6 @@ step_verify() {
         *) ok "gateway private trả lời (mã $code từ chính server)" ;;
     esac
 
-    ss -ltn | grep -q "${WT0_IP}:445" || fail "Samba không nghe trên ${WT0_IP}:445"
-    ok "Samba nghe trên ${WT0_IP}:445"
+    smb_listening || fail "Samba không nghe trên :445"
+    ok "Samba nghe trên :445"
 }

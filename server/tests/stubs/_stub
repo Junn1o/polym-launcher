@@ -62,7 +62,7 @@ case "$name" in
             start | restart)
                 touch "$S/active-$2"
                 [ "$2" = polym-nft.service ] && touch "$S/nft-loaded"
-                [ "$2" = smbd.service ] && touch "$S/smbd-on-wt0"
+                [ "$2" = smbd.service ] && touch "$S/smbd-listening"
                 exit 0
                 ;;
             list-unit-files) echo "netbird.service enabled enabled" ;;
@@ -71,7 +71,7 @@ case "$name" in
         ;;
     ss)
         echo "LISTEN 0 50 127.0.0.1:445 0.0.0.0:*"
-        [ -e "$S/smbd-on-wt0" ] && echo "LISTEN 0 50 ${WT0}:445 0.0.0.0:*"
+        [ -e "$S/smbd-listening" ] && echo "LISTEN 0 50 0.0.0.0:445 0.0.0.0:*"
         exit 0
         ;;
     testparm | visudo)

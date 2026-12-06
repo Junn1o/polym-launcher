@@ -153,6 +153,7 @@ Ghi chú:
   - `wide links = Yes` (nên tắt)
   - Có sẵn share `[polym]`: `path = /srv/polym-share`, `valid users = @polym-admins`, rw. Thiết kế dùng `/disk/polym/{share,release,tool}` và user `polym`. Cần quyết định giữ hay thay share này.
 - **smbd hiện chỉ listen `127.0.0.1:445` và `:139`, không listen trên `100.89.253.110`** (`ss -ltnp`). Có thể smbd khởi động trước khi `wt0` có IP, mà `bind interfaces only` không tự bind lại. Hiện client không tới được SMB qua NetBird. Cách sửa dự kiến: thêm `After=netbird.service` cho `smbd`, hoặc restart smbd sau khi `wt0` lên. Chưa sửa.
+  - Cập nhật 2026-12-06 (cài thật lần đầu): drop-in `After=netbird.service` + chờ `wt0` có IPv4 đã chạy đúng, smbd vẫn chỉ nghe `127.0.0.1`. Nguyên nhân không phải thứ tự khởi động: smbd không bind `wt0` theo tên. Đã đổi sang `bind interfaces only = no`, giới hạn 139/445 bằng nftables (research R9).
 - Chưa có `/disk/polym`, `/etc/polym` và share theo thiết kế.
 - NetBird client trên máy dev đang `Idle` (chưa đăng nhập). Không có máy Windows 10 22H2. Máy dev là Win11 **26H2**, không phải 24H2.
 - Firewall host: `nftables`, `ufw`, `firewalld` đều inactive. Cần thêm rule cho cổng 445/7000 (chỉ `wt0`) và cổng onboard.

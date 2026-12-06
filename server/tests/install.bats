@@ -26,6 +26,8 @@ setup() {
     conf="$POLYM_ROOT/etc/samba/smb.conf"
     grep -q "map to guest = never" "$conf"
     grep -q "wide links = no" "$conf"
+    last_bind="$(grep 'bind interfaces only' "$conf" | tail -n1 | tr -d ' ')"
+    [ "$last_bind" = "bindinterfacesonly=no" ]
     [ "$(tail -n1 "$conf")" = "include = /etc/samba/polym.conf" ]
     block_line="$(grep -n 'BEGIN polym global' "$conf" | cut -d: -f1)"
     share_line="$(grep -n '^\[polym\]' "$conf" | cut -d: -f1)"
@@ -102,7 +104,7 @@ setup() {
     sed -i 's|^release_dir = .*|release_dir = "/srv/custom-release"|' "$conf"
 
     export STUB_WT0_IP=100.89.253.111 STUB_TRAEFIK_IP=172.30.0.11
-    rm -f "$STUB_STATE/smbd-on-wt0"
+    rm -f "$STUB_STATE/smbd-listening"
     new_backup_dir
     run_install
     [ "$status" -eq 0 ] || { echo "$output"; false; }

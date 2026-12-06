@@ -219,8 +219,7 @@ START
 - Samba:
   ```ini
   [global]
-    interfaces = wt0
-    bind interfaces only = yes
+    bind interfaces only = no   # smbd không bind wt0 theo tên; nftables giới hạn 139/445 ở wt0/lo
     server min protocol = SMB3
     server signing = mandatory
     map to guest = never
@@ -244,7 +243,7 @@ START
   Admin ghi vào `release` và `tool` trực tiếp trên server (SSH/SFTP), không ghi qua SMB.
 - Hiện trạng Samba trên server (spike S5): Samba 4.17.12 đã cài và đang chạy, với share cũ `[polym]` (`/srv/polym-share`, `@polym-admins`). Launcher chỉ dùng 3 share theo thiết kế ở trên. Script cài đặt phải:
   - sửa `[global]` thành `map to guest = never` và thêm `wide links = no` (hiện là `Bad User` và `Yes`);
-  - đảm bảo smbd listen trên IP của `wt0`. Hiện smbd chỉ listen `127.0.0.1:445`, vì khởi động trước khi `wt0` có IP mà `bind interfaces only = yes`. Cách xử lý: drop-in systemd cho `smbd` với `After=netbird.service` và `Wants=netbird.service`, kèm kiểm tra sau cài bằng `ss -ltn | grep 100.`;
+  - đảm bảo client VPN tới được smbd. Với `bind interfaces only = yes`, smbd chỉ listen `127.0.0.1:445` kể cả khi `wt0` đã có IP. Cách xử lý: `bind interfaces only = no`, nftables chặn 139/445 ngoài `wt0`/`lo` (bước firewall chạy trước Samba), drop-in `After=netbird.service`, kiểm tra sau cài bằng `ss -ltn | grep ':445'`;
   - không đụng share `[polym]` cũ.
 - `share/`: cron xoá file cũ hơn N ngày (mặc định 7). Có cấu trúc `share/_inbox/<user-slug>/` dùng cho fallback P2P.
 - NetBird ACL: group user → peer `polym-server` cho TCP 445 và 7000. Nếu policy mặc định "All" vẫn bật thì không cần thêm.
