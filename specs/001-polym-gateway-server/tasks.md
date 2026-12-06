@@ -165,16 +165,16 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T054 [P] [US5] Test `gateway/tests/admin_cli.rs`: `invite` gửi đúng body `{email,name,role:"user",auto_groups,expires_in}` và in link `https://<domain>/invite?token=…`; `list-pending` khớp onboard; `revoke-recovery` báo đúng số khoá; `validate-tools` exit 1 kèm `dòng L:`; exit code theo `contracts/polym-admin-cli.md`
-- [ ] T055 [P] [US5] Test `gateway/tests/smb_rotate.rs`: `smbpasswd` stub thất bại → file cũ giữ nguyên, `.new` bị xoá; thành công → file được thay atomic; mật khẩu không xuất hiện trong output
+- [X] T054 [P] [US5] Test `gateway/tests/admin_cli.rs`: `invite` gửi đúng body `{email,name,role:"user",auto_groups,expires_in}` và in link `https://<domain>/invite?token=…`; `list-pending` khớp onboard; `revoke-recovery` báo đúng số khoá; `validate-tools` exit 1 kèm `dòng L:`; exit code theo `contracts/polym-admin-cli.md`
+- [X] T055 [P] [US5] Test `gateway/tests/smb_rotate.rs`: `smbpasswd` stub thất bại → file cũ giữ nguyên, `.new` bị xoá; thành công → file được thay atomic; mật khẩu không xuất hiện trong output
 
 ### Implementation for User Story 5
 
-- [ ] T056 [US5] Implement khung clap `gateway/src/bin/polym-admin.rs` với `--json`, exit code 0/1/2/3 theo `contracts/polym-admin-cli.md`; lệnh mở DB thì trước khi thoát chown `gateway.db`, `-wal`, `-shm` về `polym-gw` 0600 (research R17)
-- [ ] T057 [P] [US5] Implement `gateway/src/admin/invite.rs` (`POST /api/users/invites`, `--days`, `--group`) và `gateway/src/admin/list_pending.rs` (dùng `gateway/src/pending.rs`)
-- [ ] T058 [P] [US5] Implement `gateway/src/admin/revoke.rs` dùng `recovery::revoke_by_email` (`data-model.md` `recovery.email`) và ghi audit `recovery_revoke`
-- [ ] T059 [P] [US5] Implement `gateway/src/admin/smb_rotate.rs` theo research R8 (`.new` → `smbpasswd -s polym` → rename), ghi audit `smb_rotate`
-- [ ] T060 [P] [US5] Implement `gateway/src/admin/validate_tools.rs` gọi `polym_toolcfg::validate`
+- [X] T056 [US5] Implement khung clap `gateway/src/bin/polym-admin.rs` với `--json`, exit code 0/1/2/3 theo `contracts/polym-admin-cli.md`; lệnh mở DB thì trước khi thoát chown `gateway.db`, `-wal`, `-shm` về `polym-gw` 0600 (research R17)
+- [X] T057 [P] [US5] Implement `gateway/src/admin/invite.rs` (`POST /api/users/invites`, `--days`, `--group`) và `gateway/src/admin/list_pending.rs` (dùng `gateway/src/pending.rs`)
+- [X] T058 [P] [US5] Implement `gateway/src/admin/revoke.rs` dùng `recovery::revoke_by_email` (`data-model.md` `recovery.email`) và ghi audit `recovery_revoke`
+- [X] T059 [P] [US5] Implement `gateway/src/admin/smb_rotate.rs` theo research R8 (`.new` → `smbpasswd -s polym` → rename), ghi audit `smb_rotate`
+- [X] T060 [P] [US5] Implement `gateway/src/admin/validate_tools.rs` gọi `polym_toolcfg::validate`
 
 **Checkpoint**: Admin vận hành không cần dashboard cho các việc trên
 
