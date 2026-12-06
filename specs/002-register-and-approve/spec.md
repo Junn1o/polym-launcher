@@ -10,6 +10,14 @@
 
 Tài liệu tham chiếu: `docs/design.md` (mục 3.1, 3.2, 3.4, 3.5, 5.1, 5.2), `docs/spikes.md` (S1, S2, S3), `specs/001-polym-gateway-server/spec.md` (User Story 1), `.specify/memory/constitution.md`.
 
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: Feature này có bao gồm khung launcher và luồng kết nối NetBird không, hay tách feature riêng? → A: Gộp vào 002 phần tối thiểu: khung launcher, state machine khởi động, chạy `netbird up` + theo dõi trạng thái + nhận diện chờ duyệt/bị khoá. Cài NetBird (cần quyền admin) để feature riêng.
+- Q: Khi tín hiệu chờ duyệt không rõ, dựa vào đâu để chuyển sang màn duyệt? → A: Danh sách chờ duyệt không rỗng thì vào màn duyệt; rỗng thì về màn chào kèm thông báo đăng nhập chưa xong. Không lọc theo thời điểm đăng ký.
+- Q: Cờ `approve_pending` đọc từ đâu khi ổ tool chưa có trong 002? → A: Nguồn cuối cùng là `launcher.toml` trên ổ tool (feature 005). Trong 002 dùng mặc định bật, đọc qua một nguồn cấu hình thay được để 005 nối nguồn thật.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Người dùng là nhân viên không rành máy tính. Máy của họ **chưa** vào được mạng công ty (VPN) khi dùng tính năng này. Toàn bộ chữ trên màn hình là tiếng Việt đời thường.
@@ -61,7 +69,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 
 **Why this priority**: Tiện cho trường hợp đặc biệt; luồng chính đã được User Story 2 tự dẫn vào.
 
-**Independent Test**: Bật tính năng trong cấu hình, mở mục "Duyệt TK" từ panel, duyệt một tài khoản pending. Tắt tính năng: mục biến mất khỏi menu.
+**Independent Test**: Bật tính năng trong cấu hình, mở mục "Duyệt TK" từ panel, duyệt một tài khoản pending. Tắt tính năng: mục biến mất khỏi menu. Không có file cấu hình: mục hiện (mặc định bật).
 
 **Acceptance Scenarios**:
 
@@ -104,7 +112,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 
 **Duyệt tài khoản đang chờ**
 
-- **FR-020**: Launcher MUST tự chuyển sang màn "Duyệt tài khoản" khi phát hiện tài khoản đang chờ duyệt, theo quy tắc nhận diện trong `docs/design.md` 3.2 (thông báo lỗi kết nối có "pending approval"; hoặc vẫn chưa đăng nhập được ngay sau khi đăng nhập trình duyệt mà danh sách chờ duyệt có tài khoản mới).
+- **FR-020**: Launcher MUST tự chuyển sang màn "Duyệt tài khoản" khi phát hiện tài khoản đang chờ duyệt, theo quy tắc nhận diện trong `docs/design.md` 3.2 (thông báo lỗi kết nối có "pending approval"; hoặc vẫn chưa đăng nhập được ngay sau khi đăng nhập trình duyệt mà danh sách chờ duyệt không rỗng). Trường hợp tín hiệu không rõ mà danh sách rỗng, launcher MUST về màn chào với thông báo "Đăng nhập chưa xong. Hãy thử lại". Không lọc theo thời điểm đăng ký.
 - **FR-021**: Launcher MUST lấy danh sách tài khoản đang chờ từ gateway qua đường công khai (máy chưa vào VPN) và hiện mỗi tài khoản thành một thẻ: tên, email đầy đủ, biểu tượng nguồn (Google/Email), thời gian tạo dạng tương đối; sắp xếp mới nhất trước.
 - **FR-022**: Mỗi thẻ MUST có nút "Đây là tôi – Duyệt". Bấm nút MUST mở hộp xác nhận "Duyệt tài khoản <email>? Chỉ bấm nếu đây đúng là bạn." với "Duyệt" và "Huỷ".
 - **FR-023**: Khi xác nhận, launcher MUST gửi yêu cầu duyệt đúng tài khoản đó tới gateway và khoá các nút duyệt trong lúc chờ.
@@ -112,8 +120,17 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 - **FR-025**: Màn duyệt MUST có nút "Làm mới"; danh sách cũng tự làm mới mỗi 15 giây khi màn đang mở.
 - **FR-026**: Khi danh sách rỗng, màn duyệt MUST hiện "Chưa thấy tài khoản của bạn. Hãy đăng nhập trước", kèm nút "Đăng nhập lại" (chạy lại kết nối mạng) và "Làm mới".
 - **FR-027**: Khi kết nối báo tài khoản bị khoá, launcher MUST hiện màn lỗi "Tài khoản của bạn đã bị khoá. Hãy liên hệ admin" thay vì màn duyệt.
-- **FR-028**: Mục "Duyệt TK" trong panel MUST hiện hoặc ẩn theo cờ `approve_pending` trong file cấu hình launcher; cờ này không ảnh hưởng màn duyệt tự động.
+- **FR-028**: Mục "Duyệt TK" trong panel MUST hiện hoặc ẩn theo cờ `approve_pending` trong file cấu hình launcher (`launcher.toml` trên ổ tool, có từ feature 005); cờ này không ảnh hưởng màn duyệt tự động. Trong feature này, khi chưa đọc được file cấu hình, cờ MUST mặc định là bật; launcher MUST đọc cờ qua một nguồn cấu hình thay được để test bật/tắt mà không cần ổ mạng.
 - **FR-029**: Duyệt từ mục menu khi máy đang kết nối MUST NOT ngắt kết nối hiện tại.
+
+**Khung launcher và kết nối mạng (phần tối thiểu)**
+
+- **FR-030**: Khi mở, launcher MUST xác định trạng thái thật (NetBird chưa cài, chưa đăng nhập, chờ duyệt, bị khoá, đã kết nối, lỗi) và đưa người dùng tới đúng màn, theo state machine trong `docs/design.md` 3.1.
+- **FR-031**: Khi NetBird chưa được cài, launcher MUST hiện "Máy chưa cài NetBird. Hãy liên hệ admin" kèm "Copy thông tin gửi admin"; việc tự cài NetBird không thuộc feature này.
+- **FR-032**: Launcher MUST tự chạy kết nối mạng ở quyền người dùng thường, để NetBird mở trình duyệt đăng nhập, và có nút "Mở lại trình duyệt".
+- **FR-033**: Launcher MUST theo dõi trạng thái kết nối định kỳ (mặc định mỗi 1,5 giây, hết thời gian sau 5 phút) và hiện từng bước: chờ đăng nhập trình duyệt, đang kết nối, đã kết nối (IP mạng công ty, tên máy), hoặc lỗi cụ thể (hết thời gian, sai máy chủ, không có mạng, đăng nhập thất bại, hết phiên).
+- **FR-034**: Launcher MUST nhận diện chờ duyệt và bị khoá theo bảng tín hiệu trong `docs/design.md` 3.2, gồm cả nhánh dự phòng hỏi danh sách chờ duyệt khi tín hiệu không rõ.
+- **FR-035**: Khi đã kết nối, launcher MUST hiện panel chính tối thiểu (thanh trạng thái, mục "Duyệt TK" theo FR-028); các mục khác của panel thuộc feature sau.
 
 **Chung**
 
@@ -146,7 +163,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 - Tra và chấp nhận lời mời không cần khoá admin (spike S1, NetBird 0.84.0); mã có dạng `nbi_` + 36 ký tự, link có dạng `https://<domain>/invite?token=<mã>`.
 - User approval đang bật trên server, và áp dụng cho cả tài khoản Google (spike S2).
 - Danh sách chờ duyệt và thao tác duyệt do gateway cung cấp qua đường công khai (`specs/001-polym-gateway-server`, User Story 1); feature này phụ thuộc gateway đã chạy.
-- Việc chạy kết nối mạng, mở trình duyệt đăng nhập và theo dõi trạng thái thuộc feature kết nối NetBird (design 6.2 `001-netbird-bootstrap-connect`); feature này chỉ gọi vào luồng đó và nhận lại trạng thái.
+- Feature này là feature launcher đầu tiên: dựng khung launcher và phần tối thiểu của luồng kết nối NetBird (FR-030 tới FR-035). Máy người dùng đã được cài NetBird sẵn; cài NetBird qua helper nâng quyền, khoá máy chủ quản lý và tạo firewall rule thuộc feature riêng.
 - Nhận diện "chờ duyệt" dựa trên quy tắc S3; chuỗi lỗi chính xác khi chờ duyệt chưa được kiểm chứng thật và MUST được xác minh khi test E2E của feature này (việc còn mở trong `docs/spikes.md`).
 - Launcher không tự điền mật khẩu vào trình duyệt; người dùng nhập lại email và mật khẩu vừa đặt trên trang đăng nhập.
 - Đăng ký Google không cần lời mời; tài khoản Google được tạo khi đăng nhập lần đầu và rơi vào trạng thái chờ duyệt.
