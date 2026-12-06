@@ -26,11 +26,11 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 **Purpose**: Khởi tạo workspace và công cụ
 
-- [ ] T001 Tạo Cargo workspace ở `Cargo.toml` gốc với members `gateway`, `crates/polym-toolcfg`; thêm `rust-toolchain.toml` (stable, edition 2024) và `.gitignore` cho `target/`
-- [ ] T002 Tạo crate `gateway/Cargo.toml` với lib + hai bin `polym-gateway` (`gateway/src/main.rs`) và `polym-admin` (`gateway/src/bin/polym-admin.rs`); thêm dependencies theo plan.md Technical Context (axum 0.8, tokio, tower-http, sqlx sqlite, argon2, reqwest rustls, serde, toml, clap 4, socket2, tracing, zeroize, rand)
-- [ ] T003 [P] Tạo crate `crates/polym-toolcfg/Cargo.toml` (serde, toml) với `src/lib.rs` rỗng xuất `validate(path) -> Result<Summary, Vec<LineError>>`
-- [ ] T004 [P] Thêm `rustfmt.toml`, `clippy.toml` và cấu hình `cargo clippy -D warnings` trong `.github/workflows/gateway.yml` (job ubuntu: fmt, clippy, test, shellcheck, bats)
-- [ ] T005 [P] Tạo khung `server/` theo plan.md (`install.sh`, `lib/`, `templates/`, `sbin/`, `tests/`) với `server/install.sh` chỉ in usage và `set -euo pipefail`
+- [X] T001 Tạo Cargo workspace ở `Cargo.toml` gốc với members `gateway`, `crates/polym-toolcfg`; thêm `rust-toolchain.toml` (stable, edition 2024) và `.gitignore` cho `target/`
+- [X] T002 Tạo crate `gateway/Cargo.toml` với lib + hai bin `polym-gateway` (`gateway/src/main.rs`) và `polym-admin` (`gateway/src/bin/polym-admin.rs`); thêm dependencies theo plan.md Technical Context (axum 0.8, tokio, tower-http, sqlx sqlite, argon2, reqwest rustls, serde, toml, clap 4, socket2, tracing, zeroize, rand)
+- [X] T003 [P] Tạo crate `crates/polym-toolcfg/Cargo.toml` (serde, toml) với `src/lib.rs` rỗng xuất `validate(path) -> Result<Summary, Vec<LineError>>`
+- [X] T004 [P] Thêm `rustfmt.toml`, `clippy.toml` và cấu hình `cargo clippy -D warnings` trong `.github/workflows/gateway.yml` (job ubuntu: fmt, clippy, test, shellcheck, bats)
+- [X] T005 [P] Tạo khung `server/` theo plan.md (`install.sh`, `lib/`, `templates/`, `sbin/`, `tests/`) với `server/install.sh` chỉ in usage và `set -euo pipefail`
 
 ---
 
@@ -40,20 +40,20 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 **⚠️ CRITICAL**: Không story nào bắt đầu trước khi phase này xong
 
-- [ ] T006 Implement cấu hình `gateway/src/config.rs` đọc `/etc/polym/gateway.toml` theo `data-model.md` §Cấu hình `gateway.toml` (mọi khoá bắt buộc, gồm `trusted_proxy`; lỗi rõ khoá thiếu); thêm `server/templates/gateway.toml.example`
-- [ ] T007 [P] Implement `gateway/src/secrets.rs`: kiểu `Redacted<String>` (Debug/Display in `***`, zeroize khi drop), đọc PAT và smb-password từ file mỗi lần gọi; trả lỗi rõ khi file thiếu hoặc quyền rộng hơn 0640 (FR-002)
-- [ ] T008 [P] Implement `gateway/src/error.rs`: `ApiError` với bảng mã lỗi và HTTP status theo `contracts/onboard-api.md` §Định dạng lỗi, `IntoResponse` trả `{"error":{"code","message"}}`, không lộ chi tiết nội bộ cho `INTERNAL`
-- [ ] T009 Tạo migration `gateway/migrations/0001_init.sql` cho các bảng `recovery`, `pending_seen`, `audit` đúng cột và ràng buộc tại `data-model.md` `recovery.user_id`, `recovery.email`, `recovery.device_id`, `recovery.key_hash`, `recovery.created_at`, `pending_seen.user_id`, `pending_seen.first_seen_at`, `audit.action`, `audit.result` (PK `(user_id, device_id)`, index `email`)
-- [ ] T010 Implement `gateway/src/db.rs`: mở SQLite tại `db_path`, chạy migration, WAL mode, dọn `audit` cũ hơn 180 ngày lúc khởi động (`data-model.md` `audit.at`)
-- [ ] T011 [P] Implement `gateway/src/audit.rs`: ghi dòng `audit` (`data-model.md` `audit.action`, `audit.target_user_id`, `audit.source_ip`, `audit.result`) đồng thời log JSON ra tracing; `audit.source_ip` nhận IP do extractor của T017 cung cấp (`data-model.md` `audit.source_ip`); API không nhận tham số secret
-- [ ] T012 [P] Implement mock NetBird `gateway/tests/support/mock_netbird.rs` (wiremock) phục vụ `GET /api/users`, `POST /api/users/{id}/approve`, `GET /api/peers`, `GET/PUT /api/peers/{id}`, `POST /api/users/invites` theo `contracts/netbird-upstream.md`, fixture JSON trong `gateway/tests/fixtures/`
-- [ ] T013 Implement client NetBird `gateway/src/netbird/mod.rs` (+ `users.rs`, `peers.rs`, `invites.rs`): header `Authorization: Token`, timeout 10 s, map lỗi sang `UPSTREAM_UNAVAILABLE`; struct `User`/`Peer` chỉ gồm trường tại `data-model.md` `User` và `Peer`; tính `idp` theo `data-model.md` `User.idp_id` (research R2, mặc định fail-safe `other`)
-- [ ] T014 Implement `gateway/src/identity.rs`: `IdentityCache` theo `data-model.md` `IdentityCache` (TTL 60 s, single-flight, dùng bản cũ tối đa 5 phút khi NetBird lỗi), hàm `resolve(ip) -> Caller{user, peer}` trả `UNKNOWN_PEER` khi không khớp hoặc peer không có user (research R5, FR-020)
-- [ ] T015 [P] Unit test `gateway/tests/identity.rs`: IP khớp peer có user; peer setup key không user; IP lạ; cache hết hạn; NetBird lỗi dùng bản cũ rồi hết 5 phút thì `UPSTREAM_UNAVAILABLE`
-- [ ] T016 Implement `gateway/src/net.rs`: tạo listener TCP với `IP_FREEBIND` qua socket2 cho `onboard_listen` và `private_listen` (research R1); task nền mỗi 60 s so IPv4 của `wt0` với `private_listen`, lưu trạng thái `vpn_ip` (`ok`/`mismatch`) vào `AppState` và log cảnh báo khi lệch (FR-010)
-- [ ] T017 Implement khung server `gateway/src/main.rs`: hai router axum (`onboard` với `RequestBodyLimitLayer` 16 KiB và tiền tố `/polym/onboard`; `private` 64 KiB với `ConnectInfo` lấy IP nguồn); extractor `ClientIp` cho onboard theo research R15 (chỉ tin giá trị cuối của `X-Forwarded-For` khi socket peer = `data-model.md` §Cấu hình `gateway.toml` `trusted_proxy`), tracing JSON, graceful shutdown; `AppState` chứa config, db, netbird client, identity cache
-- [ ] T018 [P] Viết test-first cho `crates/polym-toolcfg/tests/validate.rs` theo design 5.3 và spec 005 FR-003/FR-005: file hợp lệ; lỗi cú pháp có số dòng; `schema != 1`; trùng `tool.id`; `category` không tồn tại; `kind` sai; python thiếu `runtime`; `entry`/`icon` có `..` hoặc tuyệt đối; trường lạ bị bỏ qua; `accent` sai không lỗi
-- [ ] T019 Implement `crates/polym-toolcfg/src/lib.rs` để T018 xanh (dùng `toml::Spanned` để lấy số dòng)
+- [X] T006 Implement cấu hình `gateway/src/config.rs` đọc `/etc/polym/gateway.toml` theo `data-model.md` §Cấu hình `gateway.toml` (mọi khoá bắt buộc, gồm `trusted_proxy`; lỗi rõ khoá thiếu); thêm `server/templates/gateway.toml.example`
+- [X] T007 [P] Implement `gateway/src/secrets.rs`: kiểu `Redacted<String>` (Debug/Display in `***`, zeroize khi drop), đọc PAT và smb-password từ file mỗi lần gọi; trả lỗi rõ khi file thiếu hoặc quyền rộng hơn 0640 (FR-002)
+- [X] T008 [P] Implement `gateway/src/error.rs`: `ApiError` với bảng mã lỗi và HTTP status theo `contracts/onboard-api.md` §Định dạng lỗi, `IntoResponse` trả `{"error":{"code","message"}}`, không lộ chi tiết nội bộ cho `INTERNAL`
+- [X] T009 Tạo migration `gateway/migrations/0001_init.sql` cho các bảng `recovery`, `pending_seen`, `audit` đúng cột và ràng buộc tại `data-model.md` `recovery.user_id`, `recovery.email`, `recovery.device_id`, `recovery.key_hash`, `recovery.created_at`, `pending_seen.user_id`, `pending_seen.first_seen_at`, `audit.action`, `audit.result` (PK `(user_id, device_id)`, index `email`)
+- [X] T010 Implement `gateway/src/db.rs`: mở SQLite tại `db_path`, chạy migration, WAL mode, dọn `audit` cũ hơn 180 ngày lúc khởi động (`data-model.md` `audit.at`)
+- [X] T011 [P] Implement `gateway/src/audit.rs`: ghi dòng `audit` (`data-model.md` `audit.action`, `audit.target_user_id`, `audit.source_ip`, `audit.result`) đồng thời log JSON ra tracing; `audit.source_ip` nhận IP do extractor của T017 cung cấp (`data-model.md` `audit.source_ip`); API không nhận tham số secret
+- [X] T012 [P] Implement mock NetBird `gateway/tests/support/mock_netbird.rs` (wiremock) phục vụ `GET /api/users`, `POST /api/users/{id}/approve`, `GET /api/peers`, `GET/PUT /api/peers/{id}`, `POST /api/users/invites` theo `contracts/netbird-upstream.md`, fixture JSON trong `gateway/tests/fixtures/`
+- [X] T013 Implement client NetBird `gateway/src/netbird/mod.rs` (+ `users.rs`, `peers.rs`, `invites.rs`): header `Authorization: Token`, timeout 10 s, map lỗi sang `UPSTREAM_UNAVAILABLE`; struct `User`/`Peer` chỉ gồm trường tại `data-model.md` `User` và `Peer`; tính `idp` theo `data-model.md` `User.idp_id` (research R2, mặc định fail-safe `other`)
+- [X] T014 Implement `gateway/src/identity.rs`: `IdentityCache` theo `data-model.md` `IdentityCache` (TTL 60 s, single-flight, dùng bản cũ tối đa 5 phút khi NetBird lỗi), hàm `resolve(ip) -> Caller{user, peer}` trả `UNKNOWN_PEER` khi không khớp hoặc peer không có user (research R5, FR-020)
+- [X] T015 [P] Unit test `gateway/tests/identity.rs`: IP khớp peer có user; peer setup key không user; IP lạ; cache hết hạn; NetBird lỗi dùng bản cũ rồi hết 5 phút thì `UPSTREAM_UNAVAILABLE`
+- [X] T016 Implement `gateway/src/net.rs`: tạo listener TCP với `IP_FREEBIND` qua socket2 cho `onboard_listen` và `private_listen` (research R1); task nền mỗi 60 s so IPv4 của `wt0` với `private_listen`, lưu trạng thái `vpn_ip` (`ok`/`mismatch`) vào `AppState` và log cảnh báo khi lệch (FR-010)
+- [X] T017 Implement khung server `gateway/src/main.rs`: hai router axum (`onboard` với `RequestBodyLimitLayer` 16 KiB và tiền tố `/polym/onboard`; `private` 64 KiB với `ConnectInfo` lấy IP nguồn); extractor `ClientIp` cho onboard theo research R15 (chỉ tin giá trị cuối của `X-Forwarded-For` khi socket peer = `data-model.md` §Cấu hình `gateway.toml` `trusted_proxy`), tracing JSON, graceful shutdown; `AppState` chứa config, db, netbird client, identity cache
+- [X] T018 [P] Viết test-first cho `crates/polym-toolcfg/tests/validate.rs` theo design 5.3 và spec 005 FR-003/FR-005: file hợp lệ; lỗi cú pháp có số dòng; `schema != 1`; trùng `tool.id`; `category` không tồn tại; `kind` sai; python thiếu `runtime`; `entry`/`icon` có `..` hoặc tuyệt đối; trường lạ bị bỏ qua; `accent` sai không lỗi
+- [X] T019 Implement `crates/polym-toolcfg/src/lib.rs` để T018 xanh (dùng `toml::Spanned` để lấy số dòng)
 
 **Checkpoint**: Gateway khởi động với hai listener rỗng, gọi được NetBird mock, identity hoạt động
 
