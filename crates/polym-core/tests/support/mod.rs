@@ -10,12 +10,18 @@ use async_trait::async_trait;
 use polym_core::error::LauncherError;
 use polym_core::features::FeatureSource;
 use polym_core::flow::state::Snapshot;
-use polym_core::flow::supervisor::{self, Command, Deps};
+use polym_core::flow::supervisor::{Command, Deps, Handle};
+use polym_core::invite::client::{Invite, Invites};
 use polym_core::netbird::status::{NetbirdStatus, parse_status};
 use polym_core::netbird::{NetbirdCli, UpEvent, UpExit, UpOutcome, UpRun};
 use polym_core::onboard::{Idp, Onboard, PendingAccount};
+use polym_core::secret::{InviteToken, Secret};
 use polym_core::site::Site;
 use tokio::sync::{mpsc, oneshot, watch};
+
+pub fn secret(s: &str) -> Secret {
+    Secret::new(s.to_string())
+}
 
 pub fn status(name: &str) -> NetbirdStatus {
     let raw = std::fs::read_to_string(format!(
@@ -199,6 +205,53 @@ impl Onboard for FakeOnboard {
     }
 }
 
+pub struct FakeInvites {
+    pub lookup_result: Mutex<Result<Invite, LauncherError>>,
+    pub accept_result: Mutex<Result<(), LauncherError>>,
+    pub accept_delay: Mutex<Duration>,
+    pub lookup_calls: AtomicUsize,
+    pub accept_calls: AtomicUsize,
+    pub last_password: Mutex<String>,
+}
+
+impl FakeInvites {
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self {
+            lookup_result: Mutex::new(Ok(Invite {
+                email: "an@cty.vn".into(),
+                name: "Nguyễn An".into(),
+                invited_by: "Admin".into(),
+                expires_at: "2099-01-01T00:00:00Z".into(),
+            })),
+            accept_result: Mutex::new(Ok(())),
+            accept_delay: Mutex::new(Duration::ZERO),
+            lookup_calls: AtomicUsize::new(0),
+            accept_calls: AtomicUsize::new(0),
+            last_password: Mutex::new(String::new()),
+        })
+    }
+}
+
+#[async_trait]
+impl Invites for FakeInvites {
+    async fn lookup(&self, _token: &InviteToken) -> Result<Invite, LauncherError> {
+        self.lookup_calls.fetch_add(1, Ordering::SeqCst);
+        self.lookup_result.lock().unwrap().clone()
+    }
+
+    async fn accept(&self, _token: &InviteToken, password: &Secret) -> Result<(), LauncherError> {
+        self.accept_calls.fetch_add(1, Ordering::SeqCst);
+        *self.last_password.lock().unwrap() = password.expose().to_string();
+        let delay = *self.accept_delay.lock().unwrap();
+        tokio::time::sleep(delay).await;
+        *self.accept_result.lock().unwrap()
+    }
+}
+
+pub fn invite_link() -> String {
+    format!("https://vpn.junnio.online/invite?token=nbi_{}", "Zq7".repeat(12))
+}
+
 pub struct Flag(pub bool);
 
 impl FeatureSource for Flag {
@@ -210,16 +263,22 @@ impl FeatureSource for Flag {
 pub struct Harness {
     pub cli: Arc<FakeCli>,
     pub onboard: Arc<FakeOnboard>,
-    pub tx: mpsc::UnboundedSender<Command>,
+    pub invites: Arc<FakeInvites>,
+    pub handle: Handle,
     pub rx: watch::Receiver<Snapshot>,
-    pub deps: Deps,
 }
 
-pub fn deps(cli: &Arc<FakeCli>, onboard: &Arc<FakeOnboard>, approve_menu: bool) -> Deps {
+pub fn deps(
+    cli: &Arc<FakeCli>,
+    onboard: &Arc<FakeOnboard>,
+    invites: &Arc<FakeInvites>,
+    approve_menu: bool,
+) -> Deps {
     Deps {
         site: Site::new("vpn.junnio.online"),
         cli: Arc::clone(cli) as _,
         onboard: Arc::clone(onboard) as _,
+        invites: Arc::clone(invites) as _,
         features: Arc::new(Flag(approve_menu)),
     }
 }
@@ -229,14 +288,15 @@ pub fn start(cli: Arc<FakeCli>, onboard: Arc<FakeOnboard>) -> Harness {
 }
 
 pub fn start_with(cli: Arc<FakeCli>, onboard: Arc<FakeOnboard>, approve_menu: bool) -> Harness {
-    let deps = deps(&cli, &onboard, approve_menu);
-    let (tx, rx) = supervisor::spawn(deps.clone());
-    Harness { cli, onboard, tx, rx, deps }
+    let invites = FakeInvites::new();
+    let handle = Handle::start(deps(&cli, &onboard, &invites, approve_menu));
+    let rx = handle.subscribe();
+    Harness { cli, onboard, invites, handle, rx }
 }
 
 impl Harness {
     pub fn send(&self, c: Command) {
-        self.tx.send(c).unwrap();
+        self.handle.send(c);
     }
 
     pub fn now(&self) -> Snapshot {

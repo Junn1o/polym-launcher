@@ -3477,6 +3477,7 @@ dependencies = [
  "http-body-util",
  "if-addrs",
  "nix",
+ "polym-pwpolicy",
  "polym-toolcfg",
  "reqwest 0.12.28",
  "serde",

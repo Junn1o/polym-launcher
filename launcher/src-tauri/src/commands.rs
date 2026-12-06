@@ -3,33 +3,35 @@ use std::path::PathBuf;
 use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, read_log_tail};
 use polym_core::error::LauncherError;
 use polym_core::flow::state::Snapshot;
-use polym_core::flow::supervisor::{Command, Deps};
+use polym_core::flow::supervisor::{ApproveOrigin, Command, Handle};
+use polym_core::invite::client::Invite;
+use polym_core::onboard::PendingAccount;
+use polym_core::secret::Secret;
+use polym_pwpolicy::PolicyReport;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_opener::OpenerExt;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::watch;
 
 use crate::logging::latest_log_file;
 
 pub const STATE_EVENT: &str = "state-changed";
 
 pub struct Ctx {
-    pub deps: Deps,
-    pub tx: mpsc::UnboundedSender<Command>,
-    pub snapshot: watch::Receiver<Snapshot>,
+    pub handle: Handle,
     pub log_dir: PathBuf,
 }
 
 impl Ctx {
     fn send(&self, c: Command) {
-        let _ = self.tx.send(c);
+        self.handle.send(c);
     }
 }
 
 #[tauri::command]
 pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
-    let snap = ctx.snapshot.borrow().clone();
-    let _ = app.emit(STATE_EVENT, snap);
+    let _ = app.emit(STATE_EVENT, ctx.handle.snapshot());
 }
 
 #[tauri::command]
@@ -39,9 +41,9 @@ pub fn login_start(ctx: State<'_, Ctx>) {
 
 #[tauri::command]
 pub fn login_reopen_browser(app: AppHandle, ctx: State<'_, Ctx>) {
-    let url = ctx.snapshot.borrow().login_url.clone();
+    let url = ctx.handle.snapshot().login_url;
     match url {
-        Some(url) if is_site_url(&url, &ctx.deps.site.domain) => {
+        Some(url) if is_site_url(&url, &ctx.handle.deps().site.domain) => {
             if let Err(e) = app.opener().open_url(&url, None::<&str>) {
                 tracing::warn!(error = %e, "không mở được trình duyệt, chạy lại đăng nhập");
                 ctx.send(Command::RestartLogin);
@@ -68,6 +70,58 @@ pub fn register_cancel(ctx: State<'_, Ctx>) {
 }
 
 #[tauri::command]
+pub async fn invite_lookup(ctx: State<'_, Ctx>, input: String) -> Result<Invite, LauncherError> {
+    ctx.handle.invite_lookup(&input).await
+}
+
+// The arguments are deliberately not logged: they hold the password being typed.
+#[tauri::command]
+pub fn password_check(password: Secret, confirm: Secret) -> PolicyReport {
+    polym_pwpolicy::evaluate(password.expose(), confirm.expose())
+}
+
+#[derive(Serialize)]
+pub struct Accepted {
+    email: String,
+}
+
+#[tauri::command]
+pub async fn invite_accept(
+    ctx: State<'_, Ctx>,
+    input: String,
+    password: Secret,
+    confirm: Secret,
+) -> Result<Accepted, LauncherError> {
+    let email = ctx.handle.invite_accept(&input, password, confirm).await?;
+    Ok(Accepted { email })
+}
+
+#[tauri::command]
+pub async fn pending_list(ctx: State<'_, Ctx>) -> Result<Vec<PendingAccount>, LauncherError> {
+    ctx.handle.pending_list().await
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+pub enum Origin {
+    Auto,
+    Menu,
+}
+
+#[tauri::command]
+pub async fn pending_approve(
+    ctx: State<'_, Ctx>,
+    user_id: String,
+    origin: Origin,
+) -> Result<(), LauncherError> {
+    let origin = match origin {
+        Origin::Auto => ApproveOrigin::Auto,
+        Origin::Menu => ApproveOrigin::Menu,
+    };
+    ctx.handle.pending_approve(&user_id, origin).await
+}
+
+#[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
 }
@@ -84,7 +138,7 @@ pub async fn diagnostics_copy(
         code,
         launcher_version: env!("CARGO_PKG_VERSION").to_string(),
         os: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
-        netbird_version: ctx.deps.cli.version().await,
+        netbird_version: ctx.handle.deps().cli.version().await,
         log_tail,
     };
     app.clipboard().write_text(bundle.render()).map_err(|e| {

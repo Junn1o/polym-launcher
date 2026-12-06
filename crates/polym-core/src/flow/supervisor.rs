@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use tokio::sync::{mpsc, watch};
@@ -7,10 +8,13 @@ use tokio::time::{Instant, sleep_until};
 use super::state::{AppState, ConnectedInfo, Notice, RegisterStep, Snapshot};
 use crate::error::LauncherError;
 use crate::features::FeatureSource;
+use crate::invite::client::{Invite, Invites};
+use crate::invite::input::parse_invite_input;
 use crate::netbird::classify::{Signal, classify};
 use crate::netbird::status::NetbirdStatus;
 use crate::netbird::{NetbirdCli, UpEvent, UpExit, UpOutcome, UpRun};
-use crate::onboard::Onboard;
+use crate::onboard::{Onboard, PendingAccount};
+use crate::secret::Secret;
 use crate::site::Site;
 
 pub const POLL_INTERVAL: Duration = Duration::from_millis(1500);
@@ -24,6 +28,7 @@ pub struct Deps {
     pub site: Site,
     pub cli: Arc<dyn NetbirdCli>,
     pub onboard: Arc<dyn Onboard>,
+    pub invites: Arc<dyn Invites>,
     pub features: Arc<dyn FeatureSource>,
 }
 
@@ -55,6 +60,90 @@ pub struct Supervisor {
     retry_at: Option<Instant>,
     login_after_register: Option<(Instant, String)>,
     pending_email: Option<String>,
+}
+
+// The front door for the UI layer: commands go to the supervisor task, request/response calls run here.
+#[derive(Clone)]
+pub struct Handle {
+    deps: Deps,
+    tx: mpsc::UnboundedSender<Command>,
+    snapshot: watch::Receiver<Snapshot>,
+    accepting: Arc<AtomicBool>,
+}
+
+struct BusyGuard(Arc<AtomicBool>);
+
+impl Drop for BusyGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+impl Handle {
+    pub fn start(deps: Deps) -> Self {
+        let (tx, snapshot) = spawn(deps.clone());
+        Self { deps, tx, snapshot, accepting: Arc::new(AtomicBool::new(false)) }
+    }
+
+    pub fn deps(&self) -> &Deps {
+        &self.deps
+    }
+
+    pub fn send(&self, cmd: Command) {
+        let _ = self.tx.send(cmd);
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        self.snapshot.borrow().clone()
+    }
+
+    pub fn subscribe(&self) -> watch::Receiver<Snapshot> {
+        self.snapshot.clone()
+    }
+
+    pub async fn invite_lookup(&self, input: &str) -> Result<Invite, LauncherError> {
+        let token = parse_invite_input(input, &self.deps.site.domain).inspect_err(|_| {
+            tracing::info!("chuỗi dán vào không phải link mời");
+        })?;
+        self.deps.invites.lookup(&token).await
+    }
+
+    pub async fn invite_accept(
+        &self,
+        input: &str,
+        password: Secret,
+        confirm: Secret,
+    ) -> Result<String, LauncherError> {
+        if self.accepting.swap(true, Ordering::SeqCst) {
+            tracing::info!("bỏ qua yêu cầu tạo tài khoản trùng");
+            return Err(LauncherError::Busy);
+        }
+        let _guard = BusyGuard(Arc::clone(&self.accepting));
+        let token = parse_invite_input(input, &self.deps.site.domain)?;
+        if !polym_pwpolicy::evaluate(password.expose(), confirm.expose()).ok() {
+            return Err(LauncherError::WeakPassword);
+        }
+        drop(confirm);
+        let invite = self.deps.invites.lookup(&token).await?;
+        self.deps.invites.accept(&token, &password).await?;
+        drop(password);
+        self.send(Command::RegisterDone { email: invite.email.clone() });
+        Ok(invite.email)
+    }
+
+    pub async fn pending_list(&self) -> Result<Vec<PendingAccount>, LauncherError> {
+        self.deps.onboard.pending().await
+    }
+
+    pub async fn pending_approve(&self, user_id: &str, origin: ApproveOrigin) -> Result<(), LauncherError> {
+        tracing::info!(user_id, ?origin, "duyệt tài khoản");
+        let result = self.deps.onboard.approve(user_id).await;
+        let approved = matches!(result, Ok(()) | Err(LauncherError::ApproveNotPending));
+        if approved && origin == ApproveOrigin::Auto {
+            self.send(Command::Approved);
+        }
+        result
+    }
 }
 
 pub fn spawn(deps: Deps) -> (mpsc::UnboundedSender<Command>, watch::Receiver<Snapshot>) {

@@ -226,3 +226,79 @@ async fn approve_menu_reflects_feature_source() {
     let mut h = start_with(FakeCli::new("idle"), FakeOnboard::new(), true);
     assert!(h.wait_state(S, "Welcome").await.approve_menu);
 }
+
+async fn at_register(h: &mut Harness) {
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::RegisterOpen);
+    h.wait_state(S, "Register").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn register_then_login_with_email() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::connects());
+    let mut h = start(cli, FakeOnboard::new());
+    at_register(&mut h).await;
+    let email =
+        h.handle.invite_accept(&invite_link(), secret("Abcd 1xyz"), secret("Abcd 1xyz")).await.unwrap();
+    assert_eq!(email, "an@cty.vn");
+    assert_eq!(*h.invites.last_password.lock().unwrap(), "Abcd 1xyz");
+    let s = h.wait_for(S, |s| s.state == "Register" && s.email.is_some()).await;
+    assert_eq!(s.email.as_deref(), Some("an@cty.vn"));
+    assert_eq!(h.cli.ups(), 0);
+    let s = h.wait_state(3 * S, "LoggingIn").await;
+    assert_eq!(s.email.as_deref(), Some("an@cty.vn"));
+    h.wait_state(20 * S, "Connected").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn second_accept_while_first_runs_is_busy() {
+    let mut h = start(FakeCli::new("idle"), FakeOnboard::new());
+    at_register(&mut h).await;
+    *h.invites.accept_delay.lock().unwrap() = Duration::from_secs(3);
+    let a = h.handle.clone();
+    let first = tokio::spawn(async move {
+        a.invite_accept(&invite_link(), secret("Abcd 1xyz"), secret("Abcd 1xyz")).await
+    });
+    tokio::task::yield_now().await;
+    let second = h.handle.invite_accept(&invite_link(), secret("Abcd 1xyz"), secret("Abcd 1xyz")).await;
+    assert_eq!(second.unwrap_err(), LauncherError::Busy);
+    first.await.unwrap().unwrap();
+    assert_eq!(h.invites.accept_calls.load(Ordering::SeqCst), 1);
+    // The guard is released afterwards.
+    *h.invites.accept_delay.lock().unwrap() = Duration::ZERO;
+    h.handle.invite_accept(&invite_link(), secret("Abcd 1xyz"), secret("Abcd 1xyz")).await.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn email_taken_stays_on_register() {
+    let mut h = start(FakeCli::new("idle"), FakeOnboard::new());
+    at_register(&mut h).await;
+    *h.invites.accept_result.lock().unwrap() = Err(LauncherError::EmailTaken);
+    let e =
+        h.handle.invite_accept(&invite_link(), secret("Abcd 1xyz"), secret("Abcd 1xyz")).await.unwrap_err();
+    assert_eq!(e, LauncherError::EmailTaken);
+    tokio::time::sleep(3 * S).await;
+    let s = h.now();
+    assert_eq!((s.state, s.email), ("Register", None));
+    assert_eq!(h.cli.ups(), 0);
+    h.send(Command::RegisterCancel);
+    h.wait_state(S, "Welcome").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn accept_checks_input_and_policy_before_any_request() {
+    let mut h = start(FakeCli::new("idle"), FakeOnboard::new());
+    at_register(&mut h).await;
+    let e = h.handle.invite_accept("xin chào", secret("Abcd 1xyz"), secret("Abcd 1xyz")).await.unwrap_err();
+    assert_eq!(e, LauncherError::NotInvite);
+    let e = h.handle.invite_accept(&invite_link(), secret("abcd"), secret("abcd")).await.unwrap_err();
+    assert_eq!(e, LauncherError::WeakPassword);
+    let e =
+        h.handle.invite_accept(&invite_link(), secret("Abcd 1xyz"), secret("Abcd 1xy")).await.unwrap_err();
+    assert_eq!(e, LauncherError::WeakPassword);
+    assert_eq!(h.invites.lookup_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(h.invites.accept_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(h.handle.invite_lookup("nbi_short").await.unwrap_err(), LauncherError::NotInvite);
+    assert_eq!(h.invites.lookup_calls.load(Ordering::SeqCst), 0);
+}

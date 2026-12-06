@@ -18,6 +18,7 @@ path = "src/bin/polym-admin.rs"
 
 [dependencies]
 polym-toolcfg = { path = "../crates/polym-toolcfg" }
+polym-pwpolicy = { path = "../crates/polym-pwpolicy" }
 anyhow = "1"
 argon2 = { version = "0.5", features = ["std"] }
 async-trait = "0.1"

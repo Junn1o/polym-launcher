@@ -6,7 +6,8 @@ mod logging;
 use std::sync::Arc;
 
 use polym_core::features::DefaultFeatures;
-use polym_core::flow::supervisor::{self, Deps};
+use polym_core::flow::supervisor::{Deps, Handle};
+use polym_core::invite::client::InviteClient;
 use polym_core::netbird::process::ProcessNetbirdCli;
 use polym_core::onboard::OnboardClient;
 use polym_core::site::Site;
@@ -32,15 +33,16 @@ fn main() {
             let deps = Deps {
                 cli: Arc::new(ProcessNetbirdCli::new(&site.domain)),
                 onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
+                invites: Arc::new(InviteClient::new(&site.api_base)),
                 features: Arc::new(DefaultFeatures),
                 site,
             };
-            let (tx, snapshot) = {
+            let handle = {
                 let _rt = tauri::async_runtime::handle().inner().enter();
-                supervisor::spawn(deps.clone())
+                Handle::start(deps)
             };
-            commands::forward_snapshots(app.handle().clone(), snapshot.clone());
-            app.manage(commands::Ctx { deps, tx, snapshot, log_dir: log_dir.clone() });
+            commands::forward_snapshots(app.handle().clone(), handle.subscribe());
+            app.manage(commands::Ctx { handle, log_dir: log_dir.clone() });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -49,6 +51,11 @@ fn main() {
             commands::login_reopen_browser,
             commands::register_open,
             commands::register_cancel,
+            commands::invite_lookup,
+            commands::password_check,
+            commands::invite_accept,
+            commands::pending_list,
+            commands::pending_approve,
             commands::retry,
             commands::diagnostics_copy,
         ])

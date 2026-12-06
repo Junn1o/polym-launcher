@@ -78,8 +78,8 @@ impl PasswordSetter for SudoWrapper {
     }
 }
 
-pub const MIN_PASSWORD: usize = 8;
-pub const MAX_PASSWORD: usize = 128;
+pub const MIN_PASSWORD: usize = polym_pwpolicy::MIN_LEN;
+pub const MAX_PASSWORD: usize = polym_pwpolicy::MAX_LEN;
 pub const MAX_EMAIL: usize = 254;
 
 fn weak(message: &str) -> ApiError {
@@ -88,23 +88,23 @@ fn weak(message: &str) -> ApiError {
 
 // data-model.md, new_password rule. Control characters are refused too: the wrapper reads one line from stdin.
 pub fn check_policy(password: &str) -> Result<(), ApiError> {
-    let len = password.chars().count();
-    if len < MIN_PASSWORD {
+    let r = polym_pwpolicy::evaluate(password, password);
+    if !r.min_len {
         return Err(weak("Mật khẩu cần ít nhất 8 ký tự"));
     }
-    if len > MAX_PASSWORD {
+    if !r.max_len {
         return Err(weak("Mật khẩu tối đa 128 ký tự"));
     }
-    if password.chars().any(char::is_control) {
+    if !r.no_control {
         return Err(weak("Mật khẩu không được chứa ký tự điều khiển hoặc xuống dòng"));
     }
-    if !password.chars().any(char::is_uppercase) {
+    if !r.upper {
         return Err(weak("Mật khẩu cần ít nhất 1 chữ hoa"));
     }
-    if !password.chars().any(|c| c.is_ascii_digit()) {
+    if !r.digit {
         return Err(weak("Mật khẩu cần ít nhất 1 chữ số"));
     }
-    if !password.chars().any(|c| !c.is_alphanumeric()) {
+    if !r.special {
         return Err(weak("Mật khẩu cần ít nhất 1 ký tự đặc biệt"));
     }
     Ok(())
