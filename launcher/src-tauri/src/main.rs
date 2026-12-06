@@ -5,7 +5,7 @@ mod logging;
 
 use std::sync::Arc;
 
-use polym_core::features::DefaultFeatures;
+use polym_core::features::FileFeatureSource;
 use polym_core::flow::supervisor::{Deps, Handle};
 use polym_core::invite::client::InviteClient;
 use polym_core::netbird::process::ProcessNetbirdCli;
@@ -34,7 +34,7 @@ fn main() {
                 cli: Arc::new(ProcessNetbirdCli::new(&site.domain)),
                 onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
                 invites: Arc::new(InviteClient::new(&site.api_base)),
-                features: Arc::new(DefaultFeatures),
+                features: Arc::new(FileFeatureSource::from_env()),
                 site,
             };
             let handle = {

@@ -147,14 +147,14 @@ implement.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T054 [P] [US3] Viết test `crates/polym-core/tests/features.rs` theo research R12: không đặt `POLYM_LAUNCHER_TOML` → `true`; file không tồn tại → `true`; file lỗi cú pháp → `true`; thiếu khoá → `true`; `approve_pending = false` → `false` (`data-model.md` `FeatureFlags.approve_pending`)
-- [ ] T055 [P] [US3] Bổ sung `crates/polym-core/tests/supervisor.rs`: `pending_approve` `origin=menu` khi `Connected` không gọi `up`/`down` và `AppState` giữ `Connected` (FR-029); `Snapshot.approve_menu` phản ánh `FeatureSource`
+- [X] T054 [P] [US3] Viết test `crates/polym-core/tests/features.rs` theo research R12: không đặt `POLYM_LAUNCHER_TOML` → `true`; file không tồn tại → `true`; file lỗi cú pháp → `true`; thiếu khoá → `true`; `approve_pending = false` → `false` (`data-model.md` `FeatureFlags.approve_pending`)
+- [X] T055 [P] [US3] Bổ sung `crates/polym-core/tests/supervisor.rs`: `pending_approve` `origin=menu` khi `Connected` không gọi `up`/`down` và `AppState` giữ `Connected` (FR-029); `Snapshot.approve_menu` phản ánh `FeatureSource`
 
 ### Implementation for User Story 3
 
-- [ ] T056 [US3] Implement `crates/polym-core/src/features.rs`: trait `FeatureSource`, `FileFeatureSource` đọc đường dẫn từ `POLYM_LAUNCHER_TOML` và gọi `polym_toolcfg::parse`, trả `data-model.md` `FeatureFlags.approve_pending` (mặc định `true`); để T054 xanh
-- [ ] T057 [US3] Truyền `FeatureSource` vào `Supervisor` (`crates/polym-core/src/flow/supervisor.rs`) để điền `Snapshot.approve_menu`; nhánh `origin=menu` không đụng kết nối; khởi tạo `FileFeatureSource` trong `launcher/src-tauri/src/main.rs`; để T055 xanh
-- [ ] T058 [US3] Cập nhật `launcher/src/screens/Home.svelte`: menu trái thêm "Duyệt TK" (icon Lucide) khi `approve_menu`, mở `Pending.svelte` với `origin="menu"`; sau duyệt chỉ báo "Đã duyệt"
+- [X] T056 [US3] Implement `crates/polym-core/src/features.rs`: trait `FeatureSource`, `FileFeatureSource` đọc đường dẫn từ `POLYM_LAUNCHER_TOML` và gọi `polym_toolcfg::parse`, trả `data-model.md` `FeatureFlags.approve_pending` (mặc định `true`); để T054 xanh
+- [X] T057 [US3] Truyền `FeatureSource` vào `Supervisor` (`crates/polym-core/src/flow/supervisor.rs`) để điền `Snapshot.approve_menu`; nhánh `origin=menu` không đụng kết nối; khởi tạo `FileFeatureSource` trong `launcher/src-tauri/src/main.rs`; để T055 xanh
+- [X] T058 [US3] Cập nhật `launcher/src/screens/Home.svelte`: menu trái thêm "Duyệt TK" (icon Lucide) khi `approve_menu`, mở `Pending.svelte` với `origin="menu"`; sau duyệt chỉ báo "Đã duyệt"
 
 **Checkpoint**: Cả ba story chạy độc lập
 

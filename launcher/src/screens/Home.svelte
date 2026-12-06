@@ -1,9 +1,15 @@
 <script lang="ts">
+  import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import House from "@lucide/svelte/icons/house";
   import type { Snapshot } from "../lib/ipc";
+  import Pending from "./Pending.svelte";
 
   let { snapshot }: { snapshot: Snapshot } = $props();
-  let page = $state<"home">("home");
+  let page = $state<"home" | "approve">("home");
+
+  $effect(() => {
+    if (!snapshot.approve_menu && page === "approve") page = "home";
+  });
 </script>
 
 <div class="panel">
@@ -11,9 +17,16 @@
     <button class:active={page === "home"} onclick={() => (page = "home")}>
       <House size={18} /> Trang chủ
     </button>
+    {#if snapshot.approve_menu}
+      <button class:active={page === "approve"} onclick={() => (page = "approve")}>
+        <BadgeCheck size={18} /> Duyệt TK
+      </button>
+    {/if}
   </nav>
   <main>
-    {#if snapshot.connected}
+    {#if page === "approve"}
+      <Pending origin="menu" />
+    {:else if snapshot.connected}
       <section class="card">
         <h1>Đã kết nối mạng công ty</h1>
         <p>Tên máy: <strong>{snapshot.connected.name || "không rõ"}</strong></p>
