@@ -67,5 +67,6 @@ thiểu 800×560, theme theo hệ thống.
 | `APPROVE_NOT_FOUND` | "Không tìm thấy tài khoản này. Có thể tài khoản đã bị xoá" | — (tự làm mới) |
 | `APPROVE_NOT_PENDING` | "Tài khoản này đã được duyệt" | — (tự làm mới) |
 | `APPROVED_STILL_PENDING` | "Đã duyệt nhưng chưa vào được mạng" | có |
+| `BUSY` | không hiện (nút đã khoá) | — |
 
 Dữ liệu đã nhập (mật khẩu) giữ nguyên khi bấm "Thử lại" trên màn đăng ký.

@@ -9,7 +9,7 @@ test; mọi thao tác ghi trên server (tạo lời mời, xoá user test) do ad
 - Rust stable (workspace edition 2024), Node 22+, npm.
 - Windows: WebView2 (có sẵn trên Win11), NetBird client 0.84.x đã cài.
 - Fedora: `webkit2gtk4.1-devel`, `libsoup3-devel`, `openssl-devel`, NetBird client từ repo chính thức.
-- `npm ci --prefix launcher`, `cargo install tauri-cli --version "^2" --locked`.
+- `npm ci --prefix launcher` (cài cả `@tauri-apps/cli`; không cần `cargo install tauri-cli`).
 
 ## 2. Kiểm tra tự động
 
@@ -39,7 +39,7 @@ Kỳ vọng: tất cả xanh. Các test bắt buộc (xem research R16):
 
 ```powershell
 $env:POLYM_DOMAIN = "vpn.junnio.online"
-cargo tauri dev --config launcher/src-tauri/tauri.conf.json
+npm --prefix launcher run tauri dev
 ```
 
 1. **Màn khởi động**: NetBird đã đăng xuất (`netbird down` rồi `netbird logout` nếu cần). Mở launcher →
@@ -77,12 +77,12 @@ cargo tauri dev --config launcher/src-tauri/tauri.conf.json
 ## 4. Đóng gói và ngưỡng nhẹ
 
 ```powershell
-cargo tauri build --config launcher/src-tauri/tauri.conf.json --bundles nsis
+npm --prefix launcher run tauri build -- --bundles nsis
 Get-Item target/release/bundle/nsis/*.exe | Select-Object Name, Length
 ```
 
 - Bộ cài ≤ 15 MB (CI cũng kiểm). Cài không bật UAC, vào `%LOCALAPPDATA%`.
 - Mở launcher, để ở màn đã kết nối 2 phút, đo RAM trong Task Manager (tổng tiến trình launcher +
   `msedgewebview2.exe` con của nó) ≤ 80 MB. Ghi số đo vào PR.
-- Fedora: `cargo tauri build --bundles rpm` trong container Fedora (CI). Chạy thử bước 3.1–3.3 nếu có máy
+- Fedora: `npm --prefix launcher run tauri build -- --bundles rpm` trong container Fedora (CI). Chạy thử bước 3.1–3.3 nếu có máy
   Fedora; nếu user thường không gọi được daemon NetBird thì ghi lại và ẩn chức năng theo constitution IX.

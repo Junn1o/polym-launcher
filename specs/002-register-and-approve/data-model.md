@@ -98,14 +98,14 @@ Trạng thái do `Supervisor` giữ; UI vẽ theo `Snapshot` của nó.
 | `NotInstalled` | "Máy chưa cài NetBird. Hãy liên hệ admin" | đỏ |
 | `Welcome { notice }` | Màn chào: "Đăng nhập", "Đăng ký bằng link mời"; `notice` ∈ {không, hết phiên, đăng nhập chưa xong} | xám |
 | `Register(RegisterStep)` | Màn đăng ký | xám |
-| `LoggingIn { login_url }` | "Hãy đăng nhập trong cửa sổ trình duyệt…", nút "Mở lại trình duyệt" | vàng |
+| `LoggingIn { login_url, email }` | "Hãy đăng nhập trong cửa sổ trình duyệt…", nút "Mở lại trình duyệt"; `email` chỉ có khi vừa đăng ký xong (`Invite.email`) | vàng |
 | `Connecting` | "Đang kết nối…" | vàng |
 | `Pending { approved_at }` | Màn "Duyệt tài khoản" (tự động) | vàng "Chờ duyệt" |
 | `Blocked` | "Tài khoản của bạn đã bị khoá. Hãy liên hệ admin" | đỏ |
 | `Connected { ip, name, peers_online }` | Panel chính tối thiểu | xanh |
 | `Error { code, retry }` | Màn lỗi chung | đỏ |
 
-`RegisterStep`: `Input` → `Checking` → `Form(Invite)` → `Submitting` → `Done(email)`.
+`RegisterStep`: `Editing` | `Done(email)`. Supervisor chỉ biết người dùng đang ở màn đăng ký hay đã tạo xong tài khoản. Các bước con (nhập mã, đang tra, đặt mật khẩu, đang gửi) là trạng thái cục bộ của `Register.svelte`, dựa trên kết quả của lệnh `invite_lookup` và `invite_accept`.
 
 ### Chuyển trạng thái chính
 
@@ -114,11 +114,13 @@ Starting ──locate fail──────────────────
 Starting ──status──► classify:
    Connected ──────────────────────────────────► Connected
    Connecting ─────────────────────────────────► Connecting
-   Idle/NeedsLogin ────────────────────────────► Welcome
+   Idle/NeedsLogin + management.error chứa pending approval ──► Pending
+   Idle/NeedsLogin + management.error chứa user is blocked ───► Blocked
+   Idle/NeedsLogin, không có chuỗi nào ─────────► Welcome (không gọi /pending)
    SessionExpired ─────────────────────────────► Welcome{hết phiên}
    (mgmt url sai) ──down; up──────────────────► LoggingIn
 Welcome ──"Đăng nhập"──up──────────────────────► LoggingIn
-Welcome ──"Đăng ký bằng link mời"──────────────► Register(Input)
+Welcome ──"Đăng ký bằng link mời"──────────────► Register(Editing)
 Register(Done) ──tự động sau 2 s──up───────────► LoggingIn
 LoggingIn/Connecting ──classify──►
    Connected ──────────────────────────────────► Connected
@@ -145,7 +147,9 @@ Mã ổn định, dùng trong UI, log và gói chẩn đoán. Câu tiếng Việ
 `NOT_INVITE`, `INVITE_EXPIRED`, `INVITE_INVALID`, `EMAIL_TAKEN`, `WEAK_PASSWORD`, `NO_NETWORK`,
 `SERVER_ERROR`, `NETBIRD_NOT_INSTALLED`, `NETBIRD_CLI_FAILED`, `LOGIN_TIMEOUT`, `LOGIN_FAILED`,
 `ACCOUNT_BLOCKED`, `ONBOARD_UNREACHABLE`, `APPROVE_NOT_FOUND`, `APPROVE_NOT_PENDING`,
-`APPROVED_STILL_PENDING`, `UPSTREAM_UNAVAILABLE`.
+`APPROVED_STILL_PENDING`, `UPSTREAM_UNAVAILABLE`, `BUSY`.
+
+`BUSY` chỉ dùng nội bộ: lệnh trùng khi lệnh trước chưa xong. Frontend không hiện câu nào cho mã này vì nút đã bị khoá.
 
 ## DiagnosticBundle
 

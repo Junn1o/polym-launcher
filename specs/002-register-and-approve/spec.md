@@ -55,7 +55,7 @@ Người dùng đăng nhập bằng Google lần đầu. Mạng công ty giữ t
 1. **Given** người dùng vừa đăng nhập Google và tài khoản đang chờ duyệt, **When** launcher phát hiện trạng thái chờ duyệt, **Then** launcher tự chuyển sang màn "Duyệt tài khoản" và thanh trạng thái hiện màu vàng "Chờ duyệt".
 2. **Given** có 3 tài khoản đang chờ, **When** màn duyệt mở, **Then** hiện 3 thẻ, mỗi thẻ có tên, email, biểu tượng Google hoặc Email, và thời gian tạo dạng tương đối ("tạo 3 phút trước"), sắp xếp mới nhất trước.
 3. **Given** người dùng bấm "Đây là tôi – Duyệt" trên thẻ của a@gmail.com, **When** hộp thoại hiện, **Then** nội dung là "Duyệt tài khoản a@gmail.com? Chỉ bấm nếu đây đúng là bạn." với hai nút "Duyệt" và "Huỷ".
-4. **Given** người dùng bấm "Duyệt" trong hộp thoại, **When** việc duyệt thành công, **Then** launcher hiện "Đã duyệt", tự kết nối lại mạng, và chuyển sang bước tiếp theo của wizard khi kết nối xong.
+4. **Given** người dùng bấm "Duyệt" trong hộp thoại, **When** việc duyệt thành công, **Then** launcher hiện "Đã duyệt", tự kết nối lại mạng, và chuyển sang panel chính khi kết nối xong.
 5. **Given** người dùng bấm "Huỷ", **When** hộp thoại đóng, **Then** không có gì thay đổi.
 6. **Given** đang ở màn duyệt, **When** người dùng bấm "Làm mới", **Then** danh sách được tải lại và thời gian tương đối được cập nhật.
 7. **Given** không có tài khoản nào đang chờ, **When** màn duyệt mở hoặc làm mới, **Then** hiện "Chưa thấy tài khoản của bạn. Hãy đăng nhập trước", kèm nút "Đăng nhập lại" và "Làm mới".
@@ -91,7 +91,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 - Kết nối lại báo tài khoản bị khoá (không phải chờ duyệt): hiện "Tài khoản của bạn đã bị khoá. Hãy liên hệ admin", không hiện màn duyệt.
 - Danh sách có hai thẻ cùng tên: email luôn hiện đầy đủ để phân biệt.
 - Danh sách dài (hàng chục thẻ): cuộn được; thẻ mới nhất vẫn ở đầu.
-- Người dùng đóng launcher giữa chừng: lần mở sau, state machine đưa về đúng màn theo trạng thái thật (chưa đăng nhập, chờ duyệt, hoặc đã kết nối).
+- Người dùng đóng launcher giữa chừng: lần mở sau, state machine đưa về đúng màn theo trạng thái thật (chưa đăng nhập, chờ duyệt, bị khoá, hoặc đã kết nối). Khi NetBird chỉ báo "chưa đăng nhập" mà không còn giữ thông báo chờ duyệt/bị khoá, launcher về màn chào; bấm "Đăng nhập" sẽ dẫn tới màn duyệt nếu tài khoản vẫn đang chờ. Lúc khởi động launcher không hỏi danh sách chờ duyệt, để máy chưa đăng nhập không bị đưa nhầm vào màn duyệt.
 - Link mời bị dán vào ô từ các ứng dụng chat có thêm ký tự ẩn hoặc dấu xuống dòng: được làm sạch trước khi tách mã.
 
 ## Requirements *(mandatory)*
@@ -100,7 +100,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 
 **Đăng ký bằng lời mời**
 
-- **FR-001**: Launcher MUST có lối vào "Đăng ký bằng link mời" ở màn chào (chưa đăng nhập) và ở bước Đăng nhập/Đăng ký của wizard lần đầu.
+- **FR-001**: Launcher MUST có lối vào "Đăng ký bằng link mời" ở màn chào (chưa đăng nhập).
 - **FR-002**: Launcher MUST nhận cả link mời đầy đủ lẫn mã mời trần, làm sạch khoảng trắng và ký tự ẩn, và tách được mã từ tham số `token` của link.
 - **FR-003**: Launcher MUST kiểm tra sơ bộ hình dạng mã (tiền tố và độ dài theo `docs/spikes.md` S1) và báo lỗi ngay mà không gửi yêu cầu khi sai hình dạng.
 - **FR-004**: Launcher MUST tra thông tin lời mời trực tiếp từ máy chủ NetBird (không cần đăng nhập, không qua gateway) và hiện email, tên, người mời, hạn dùng theo giờ địa phương.
@@ -165,6 +165,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 - Danh sách chờ duyệt và thao tác duyệt do gateway cung cấp qua đường công khai (`specs/001-polym-gateway-server`, User Story 1); feature này phụ thuộc gateway đã chạy.
 - Feature này là feature launcher đầu tiên: dựng khung launcher và phần tối thiểu của luồng kết nối NetBird (FR-030 tới FR-035). Máy người dùng đã được cài NetBird sẵn; cài NetBird qua helper nâng quyền, khoá máy chủ quản lý và tạo firewall rule thuộc feature riêng.
 - Nhận diện "chờ duyệt" dựa trên quy tắc S3; chuỗi lỗi chính xác khi chờ duyệt chưa được kiểm chứng thật và MUST được xác minh khi test E2E của feature này (việc còn mở trong `docs/spikes.md`).
+- Wizard lần đầu có thanh tiến độ (`docs/design.md` 5.1) không thuộc feature này; feature này dùng màn chào và panel chính tối thiểu. Wizard làm cùng feature ổ mạng (004), khi đã đủ các bước.
 - Launcher không tự điền mật khẩu vào trình duyệt; người dùng nhập lại email và mật khẩu vừa đặt trên trang đăng nhập.
 - Đăng ký Google không cần lời mời; tài khoản Google được tạo khi đăng nhập lần đầu và rơi vào trạng thái chờ duyệt.
 - Thời gian tự làm mới danh sách 15 giây và thời gian thử lại sau duyệt 30 giây là mặc định hợp lý cho vài chục người dùng.

@@ -21,6 +21,7 @@ Phát mỗi khi `AppState` đổi, và một lần ngay sau khi frontend gọi `
   "state": "Pending",
   "notice": null,
   "login_url": null,
+  "email": null,
   "connected": null,
   "error": null,
   "approve_menu": true,
@@ -32,6 +33,7 @@ Phát mỗi khi `AppState` đổi, và một lần ngay sau khi frontend gọi `
   `Blocked` | `Connected` | `Error`.
 - `notice` (chỉ `Welcome`): `null` | `"session_expired"` | `"login_incomplete"`.
 - `login_url` (chỉ `LoggingIn`): chuỗi hoặc `null`.
+- `email` (chỉ `LoggingIn`): email vừa đăng ký, hoặc `null` khi đăng nhập thường.
 - `connected` (chỉ `Connected`): `{ "ip": "100.89.1.2", "name": "may-cua-an", "peers_online": 12 }`.
 - `error` (chỉ `Error`): `{ "code": "LOGIN_TIMEOUT", "retryable": true }`.
 - `approve_menu`: giá trị cờ `approve_pending` (FR-028).
