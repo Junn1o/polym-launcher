@@ -9,6 +9,8 @@ on:
 jobs:
   rust:
     runs-on: ubuntu-latest
+    # The server runs Debian 12 (glibc 2.36); building on ubuntu-latest links against glibc 2.39.
+    container: rust:1-bookworm
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
