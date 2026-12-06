@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["gateway", "crates/polym-toolcfg"]
+members = ["gateway", "crates/polym-toolcfg", "crates/polym-pwpolicy", "crates/polym-core", "launcher/src-tauri"]
 
 [workspace.package]
 edition = "2024"
@@ -16,3 +16,11 @@ opt-level = 3
 [profile.release]
 lto = "thin"
 strip = true
+
+# Cargo only honours panic/lto/codegen-units at profile level, so the launcher build uses its own profile.
+[profile.release-launcher]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

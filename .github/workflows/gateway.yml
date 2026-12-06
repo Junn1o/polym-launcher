@@ -18,8 +18,8 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
+      - run: cargo clippy -p polym-gateway -p polym-toolcfg -p polym-pwpolicy --all-targets -- -D warnings
+      - run: cargo test -p polym-gateway -p polym-toolcfg -p polym-pwpolicy
       - run: cargo build --release -p polym-gateway --target x86_64-unknown-linux-gnu
       - uses: actions/upload-artifact@v4
         with:

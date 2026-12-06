@@ -10,3 +10,8 @@ target/
 *.swp
 Thumbs.db
 .DS_Store
+
+launcher/node_modules/
+launcher/dist/
+launcher/src-tauri/capabilities/main.json
+launcher/src-tauri/gen/
