@@ -1,117 +1,113 @@
-# Bàn giao phiên làm việc — 2026-12-06
+# Bàn giao phiên làm việc — 2026-12-06 (phiên 2)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- Nhánh: `001-polym-gateway-server`, working tree sạch, **chưa push** lên remote.
-- `specs/001-polym-gateway-server/tasks.md`: 72/75 task đã `[X]`. Còn T071, T072, T073 (xem §5).
-- `.specify/feature.json` trỏ tới `specs/001-polym-gateway-server`.
-- Không có `.specify/extensions.yml`, nên không có hook speckit nào phải chạy.
-- Kiểm tra cuối cùng (Windows, toolchain `windows-gnu`):
-  - `cargo test --workspace`: toàn bộ qua.
-  - `cargo clippy --workspace --all-targets -- -D warnings`: sạch.
-  - `cargo fmt --check`: sạch.
-  - bats: 20/21 qua trên local; test "second run changes nothing" fail vì NTFS không giữ `chmod` (2775 đọc lại 755). Trên Linux chưa chạy.
-  - `shellcheck`: **chưa từng chạy** (máy không có). CI sẽ chạy.
-
-### Lịch sử commit của 001
-
-| Commit | Nội dung |
-|---|---|
-| `19849fd`…`a81eec0` | spec, plan, research, contracts, tasks, các vòng analyze/clarify |
-| `0d9bf09` | Setup + Foundational: workspace, `polym-toolcfg`, config, secrets, errors, db, audit, client NetBird |
-| `d0cf7fd` | US1: onboard health, pending, approve |
-| `6cdb744` | US2: `server/install.sh`, lib, wrapper, cleanup, templates, bats |
-| `52d5f7a` | US3: recovery key enroll + reset mật khẩu (onboard và private) |
-| `35a16ae` | US4, US6–US8: `/me`, `/smb-credential`, `/peers`, `/presence`, `/peer-name`, `/release` |
-| `6c5025a` | US5: `polym-admin` (invite, list-pending, revoke-recovery, smb-rotate, validate-tools) |
-| `d5723d7` | Polish: test không lộ secret trong log, PAT thiếu/sai, perf, đồng bộ `docs/design.md` §4 |
+- Nhánh mặc định của repo là `master`. Repo không có nhánh `main`.
+- PR #1 (`001-polym-gateway-server`) đã merge vào `master`.
+- **PR #2** (`fix/samba-bind-all` → `master`) đang mở, chưa merge: https://github.com/Junn1o/polym-launcher/pull/2
+  - Gồm các bản sửa phát hiện khi cài 001 lên server thật lần đầu (xem §3).
+  - CI xanh tới commit `cd19e95`. Các commit sau chỉ sửa docs, nên không kích hoạt CI (workflow lọc theo path).
+- Nhánh `002-register-and-approve` đã có sẵn ở local, trùng `master` (`fdc9327`), chưa có commit riêng.
+- `.specify/feature.json` vẫn trỏ `specs/001-polym-gateway-server`. Phải đổi sang 002 trước khi chạy speckit cho 002.
+- Repo GitHub đã chuyển sang public.
 
 ## 2. Quy tắc bắt buộc (từ người dùng)
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
-- Tự commit sau mỗi bước/phase, tự tạo nhánh feature khi cần. **Hỏi trước khi push hoặc tạo PR.**
-- Commit và PR: không có `Co-Authored-By`, không ghi chú AI dưới bất kỳ hình thức nào. Comment trong code cũng vậy.
+- Tự commit sau mỗi bước, tự tạo nhánh feature khi cần. **Hỏi trước khi push hoặc tạo PR.** Không tự merge PR.
+- Commit và PR không có `Co-Authored-By`, không ghi chú AI dưới bất kỳ hình thức nào. Comment trong code cũng vậy.
 - Không đưa email người dùng vào request ra dịch vụ ngoài.
-- Không commit PAT, mật khẩu Samba, fixture có email thật.
-- **Server thật: chỉ đọc.** Mọi thay đổi trên server chỉ đi qua `server/install.sh` (có backup và rollback). Route Traefik của spike S6 **không** áp dụng tay.
-- PAT không bao giờ dán vào chat. Người dùng tự ghi thẳng vào `/etc/polym/pat`.
+- Không commit PAT, mật khẩu Samba, fixture có email thật. Không in mật khẩu Samba ra chat.
+- **Server thật:** mọi thay đổi hệ thống chỉ đi qua `server/install.sh`. Người dùng tự chạy lệnh `sudo`.
+- PAT không bao giờ dán vào chat. Người dùng tự ghi vào `/etc/polym/pat`.
 - Không thêm user `polym-gw` vào group `docker`.
 
-## 3. Bản đồ repo
+## 3. Việc đã làm trong phiên này (PR #2)
 
-```
-Cargo.toml              workspace (edition 2024)
-rustfmt.toml            max_width=110, use_small_heuristics="Max"
-crates/polym-toolcfg/   thư viện + validator file cấu hình công cụ (dùng chung với launcher sau này)
-gateway/                crate polym_gateway; bin polym-gateway (axum) và polym-admin (clap)
-  src/onboard/          API onboard (không cần VPN): health, pending, approve, password
-  src/private/          API private (qua wt0): me, password, recovery, smb, peers, presence, peer_name, release
-  src/admin/            lệnh polym-admin; AdminError Business/Usage/Upstream → exit 1/2/3
-  src/netbird*.rs       client NetBird management API (PAT đọc từ file mỗi lần)
-  src/recovery.rs       argon2id, semaphore 4 permit, chờ >10 s → 503
-  src/reset.rs          điều kiện reset + ghi audit
-  src/password.rs       chính sách mật khẩu + kiểm email
-  tests/                test tích hợp (wiremock giả NetBird); perf_private.rs là #[ignore]
-server/
-  install.sh            cài đặt idempotent; --dry-run --skip-traefik --skip-firewall --force-traefik
-                        --cleanup-days --inbox-days --bin-dir --rollback; biến POLYM_* ghi đè mặc định
-  lib/*.sh              từng bước: preflight, users_dirs, gateway, samba, firewall, traefik, cron(+verify)
-  sbin/                 polym-nb-passwd (wrapper sudo đổi mật khẩu NetBird), polym-share-cleanup
-  templates/            systemd, sudoers, Samba, nftables, Traefik, cron, gateway.toml.example
-  tests/                bats; stub chung server/tests/stubs/_stub dispatch theo tên lệnh; sandbox POLYM_ROOT
-.github/workflows/gateway.yml   CI: Rust + job server-scripts (debian:12, shellcheck + bats)
-docs/design.md          thiết kế tổng thể; docs/spikes.md kết quả spike S1–S6
-specs/001…008           spec từng feature; chỉ 001 đã có plan/tasks và đã implement
-```
+Cài 001 lên server thật (Debian 12, `junnio-homelab`) và sửa các lỗi gặp phải:
 
-Tài liệu nguồn cho 001: `specs/001-polym-gateway-server/{spec,plan,research,data-model,quickstart,tasks}.md` và `contracts/` (onboard-api, private-api, polym-admin-cli, server-install, netbird-upstream). Hiến chương: `.specify/memory/constitution.md` (v1.0.0, 10 nguyên tắc).
+| Vấn đề | Cách sửa |
+|---|---|
+| smbd chỉ nghe `127.0.0.1:445`, kể cả khi `wt0` đã có IP trước lúc smbd start. Giả định "do thứ tự khởi động" trong spike S5 là sai | Khối `[global]` polym đặt `bind interfaces only = no`. nftables chặn 139/445 ngoài `wt0`/`lo`. Người dùng chọn cách này thay vì bind theo IP |
+| Port 445 có thể lộ ra LAN trong lúc cài | Bước firewall chạy **trước** bước Samba (firewall là bước 6, samba là bước 7) |
+| Binary build trên ubuntu-latest đòi `GLIBC_2.39`, server có 2.36 | Job `rust` trong CI chạy trong container `rust:1-bookworm` |
+| shellcheck crash `commitBuffer: invalid argument` khi gặp tiếng Việt | Job `server-scripts` đặt `LANG=C.UTF-8`. Đã sửa SC2015, SC2034, SC2153 |
+| Bats "second run changes nothing" fail. Handoff cũ đổ cho NTFS, thực ra không phải | Stub `chown`/`stat` dùng `grep -F " $f"` nên khớp nhầm thư mục con. Đổi sang awk so khớp đúng đường dẫn. CI giờ 22/22 |
+| Host tự gọi `172.30.0.1:8091` bị timeout. Traefik vẫn gọi được, và host tự gọi `100.89.253.110:7000` vẫn được. Chưa rõ nguyên nhân (cần `sudo nft list ruleset`), người dùng quyết định không cần tìm | `step_verify` kiểm health qua `https://vpn.junnio.online/polym/onboard/health`. Khi `--skip-traefik` thì vẫn gọi thẳng `ONBOARD_ADDR` |
+| `install_file` ghi đè binary đang chạy, gặp `Text file busy` nhưng vẫn báo `[CHANGED]` | File thực thi được ghi ra `<dest>.polym-new` rồi `mv`. File thường vẫn dùng `cat` để giữ inode (Traefik bind-mount `traefik-dynamic.yaml`). Ghi lỗi thì `fail`. `rollback.sh` sửa theo cách tương tự |
+| Tên NetBird (`junnio-homelab.netbird.selfhosted`) không phân giải được trên Windows: `wt0` không có DNS, không có NRPT. Có thể do DNS management tắt, hoặc do Cloudflare WARP | `GET /smb-credential` trả thêm `"ip"` (= `server_wt0_ip`). Client map share bằng `ip`. Đã cập nhật contract và `docs/design.md` |
 
-## 4. Quyết định đã chốt khi implement (spec để mở)
+**Lưu ý:** các backup `/var/backups/polym/20261206-*` tạo trước commit `cd19e95` có `rollback.sh` kiểu cũ. Nếu dùng chúng, chạy `sudo systemctl stop polym-gateway` trước khi rollback.
 
-- `/peers` chỉ loại đúng peer đang gọi; các máy khác của cùng user vẫn được liệt kê.
-- `polym-admin invite` không ghi vào bảng `audit` (CHECK constraint không có action `invite`); chỉ log sự kiện `audit` qua tracing.
-- Chính sách mật khẩu từ chối ký tự điều khiển/xuống dòng → `WEAK_PASSWORD` (wrapper đọc mật khẩu từ một dòng stdin).
-- `rustfmt.toml` thêm `use_small_heuristics = "Max"` để khớp kiểu code sẵn có.
-- `revoke-recovery` ghi audit `recovery_revoke` với result `ok revoked=N`.
-- `smb-rotate` (R8): ghi `<file>.new` → `smbpasswd -s` → rename; smbpasswd lỗi thì xoá `.new`, giữ mật khẩu cũ, exit 3.
-- `fix_db_owner` (R17): khi `polym-admin` chạy bằng root, chown DB + `-wal`/`-shm` về `polym-gw`, mode 0600.
+## 4. Kết quả kiểm chứng trên server (T072 phần lớn)
+
+- `install.sh` chạy lần 2: mọi bước `[SKIP]` (SC-004 đạt).
+- Sau `sudo reboot`, các service tự lên: `polym-gateway`, `smbd`, `polym-nft`, `netbird` đều active. Health trả `200` (SC-008 đạt).
+- Health qua Traefik trả `200`, `/api/users` trả `401`.
+- Từ LAN, `192.168.1.52:445` và `:7000` bị chặn.
+- Qua VPN: `/me`, `/smb-credential` và `/peers` trả `200`.
+- `net use \\100.89.253.110\polym-tool` thành công. `polym-tool` và `polym-release` chỉ đọc, `polym-share` ghi được.
+- SMB `3.1.1`, phiên mã hóa `AES-128-GCM`, ký `AES-128-GMAC` (đọc bằng `smbstatus -b`). Windows báo `Signed=False` vì phiên đã mã hóa. Đã ghi vào `docs/spikes.md` S5.
 
 ## 5. Việc còn lại
 
-### Chặn bởi môi trường thật (không làm được trên máy dev)
+### 001
 
-- **T071** — cần PAT thật: lưu fixture `GET /api/users` đã ẩn email vào `gateway/tests/fixtures/users-0.84.0.json`, ghi `idp_id` thật vào `docs/spikes.md`, chỉnh `gateway/src/netbird/users.rs` nếu khác research R2.
-- **T072** — triển khai lên server theo `quickstart.md` mục 3–4: ping liên tục qua VPN trong lúc chạy `install.sh` (SC-005 ≤ 30 s gián đoạn), chạy reset thật qua unit systemd để xác nhận hardening R18, xác nhận smbd nghe trên `wt0`, ghi kết quả vào `docs/spikes.md`.
-- **T073** — spike S5 sau T072: `net use` từ Win11 và Win10 22H2/Win11 24H2 Home nếu có, `Get-SmbConnection | Select Dialect,Signed`, đo `python.exe -B -c "import …"` qua P2P và relay; ghi vào `docs/spikes.md` mục S5. S5 đang chặn spec 004 và 005.
+- **T071:** người dùng chạy `sudo polym-admin list-pending --json` hoặc curl `GET /api/users` bằng PAT. Ẩn email rồi lưu vào `gateway/tests/fixtures/users-0.84.0.json`, và ghi `idp_id` thật vào `docs/spikes.md`.
+- **T072**, các mục chưa làm:
+  - Đo SC-005: ping liên tục qua VPN trong lúc `install.sh` chạy.
+  - Test US1: đăng nhập Google bằng tài khoản test mới, rồi kiểm `pending` và `approve`.
+  - Test US3: recovery enroll và reset, cần user local test `polym-e2e`.
+  - US5 (`invite`, `smb-rotate`), US7 (`peer-name`), US8 (`release`).
+  - Chạy perf test trên server.
+  - Mục SC-009: log không lộ secret.
+- **T073 (S5):** đo `python.exe -B -c "import …"` qua P2P và qua relay. Test thêm Win10 22H2 và Win11 24H2 Home nếu có máy.
+- Merge PR #2 (người dùng tự merge). Sau đó đánh dấu `[X]` trong `tasks.md` cho các phần đã xong.
 
-### Điểm chưa xác minh (kiểm trong T071/T072)
+### 002 — bước tiếp theo
 
-- Giá trị `idp_id` thật của user local và Google.
-- Traefik có gắn `X-Forwarded-For` như giả định cho audit IP onboard không.
-- `docker exec` trong wrapper có chạy được dưới `ProtectSystem=strict` của unit không.
-- Kết quả `shellcheck` trên toàn bộ script.
+Người dùng đã gọi `/speckit-clarify` cho 002 nhưng bị dừng giữa chừng do context dài. Làm lại theo thứ tự:
 
-### Việc có thể làm ngay
+1. `git checkout 002-register-and-approve`. Nếu PR #2 đã merge thì `git merge origin/master` trước.
+2. Ghi `.specify/feature.json` thành `{"feature_directory": "specs/002-register-and-approve"}`, rồi commit.
+3. Chạy `/speckit-clarify` (tối đa 5 câu hỏi), sau đó `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`.
+4. Stack cho plan: Tauri 2 + Rust, Lucide, helper riêng `polym-helper` (requireAdministrator), NSIS per-user, RPM cho Fedora. **Chưa chốt SolidJS hay Svelte**, cần hỏi người dùng.
+5. Launcher map SMB bằng field `ip` của `/smb-credential`, không dùng `host`.
 
-1. Hỏi người dùng có push nhánh `001-polym-gateway-server` không, để CI chạy shellcheck + bats trên Linux. Sửa cảnh báo nếu có.
-2. Sau khi 001 ổn: tạo PR vào `main` (hỏi trước).
-3. Feature tiếp theo: chạy `/speckit-plan` cho `specs/002-register-and-approve` (launcher Tauri). Stack launcher đã nêu ở input của `/speckit-plan` 001: Tauri 2 + Rust, SolidJS hoặc Svelte, Lucide; helper riêng `polym-helper` (requireAdministrator); NSIS per-user, RPM Fedora.
+Bối cảnh: 001 chỉ là phần server. Launcher Windows (`.exe`) bắt đầu từ 002. Spec 002–008 lần lượt là đăng ký/duyệt, mật khẩu, ổ mạng, công cụ, P2P, đổi tên máy, tự cập nhật.
 
-## 6. Mẹo môi trường (Windows dev)
+## 6. Truy cập server
 
-- Shell chính PowerShell 5.1; Git Bash dùng được cho script POSIX.
-- Chạy bats local: cài `npm i bats@1.11.0` vào thư mục scratchpad rồi gọi
-  `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối tới server/tests>`.
-  `npx bats` hỏng vì đường dẫn Windows.
-- Bit thực thi của script đặt bằng `git update-index --chmod=+x <file>` (NTFS không giữ mode).
-- Perf test: `cargo test -p polym-gateway --test perf_private -- --ignored --nocapture` (lần đo gần nhất p95 ≈ 0.6 ms / 2000 request).
-- Skill `netbird-docs` tra API NetBird từ `docs/netbird-docs/`; NetBird management 0.84.0, dashboard v2.100.0.
+- Lệnh `ssh local` (192.168.1.52:2456, user `junnio`) dùng được qua agent của Windows OpenSSH: `/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes local '<lệnh>'`. `ssh` của Git Bash không thấy agent.
+- `sudo` trên server đòi mật khẩu, nên Claude chỉ chạy được lệnh không cần root. Lệnh `sudo` do người dùng tự chạy rồi dán kết quả.
+- Server đã cài và đăng nhập `gh`. Dùng nó để:
+  - đọc log CI: `gh api repos/Junn1o/polym-launcher/actions/jobs/<id>/logs`
+  - tải artifact: `gh run download <run> -n polym-gateway-linux-x86_64 -D server/bin`
+  - tạo PR: `gh pr create --body-file -`
 
-## 7. Bẫy đã gặp
+  Máy dev Windows không có `gh`.
+- Repo trên server nằm ở `/disk/polym-launcher`, đang ở nhánh `fix/samba-bind-all`. `server/bin/` chứa binary tải từ CI (untracked). Sau khi tải phải `chmod 0755`, vì artifact zip không giữ bit thực thi.
+- Trạng thái CI xem được qua API public, không cần token: `curl https://api.github.com/repos/Junn1o/polym-launcher/actions/runs?branch=<b>`.
+- NetBird client trên máy dev là 0.84.1, đã `netbird up` (IP `100.89.0.35`). Máy dev ở cùng LAN với server.
 
-- `tmpfile` gọi trong `$(...)` làm mất mảng dọn dẹp → dùng một `TMP_DIR` duy nhất.
-- Hàm bash kết thúc bằng `[ -f x ] && …` trả mã khác 0 dưới `set -e` → dùng `if`.
-- `tr </dev/urandom | head` dính SIGPIPE với `pipefail` → đọc input hữu hạn `head -c 1024 /dev/urandom`.
-- wiremock trả 404 khi không mock khớp; test PAT sai phải mount mock 401 với priority cao.
+## 7. Mẹo môi trường (Windows dev)
+
+- Shell chính là PowerShell 5.1. Git Bash dùng được cho script POSIX.
+- Chạy bats local: `npm i bats@1.11.0` vào scratchpad, rồi `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối tới server/tests>`. Lệnh này chạy rất chậm (hơn 5 phút), nên chạy nền hoặc lọc bằng `-f`. Trên NTFS, mode (2775/0600/750) không giữ được, nên test 6 vẫn fail ở local. CI Linux mới là chuẩn.
+- Máy dev không có shellcheck. Việc tải binary shellcheck bị chặn bởi quyền, nên chạy shellcheck qua CI.
+- Bit thực thi của script đặt bằng `git update-index --chmod=+x <file>`.
+- Perf test: `cargo test -p polym-gateway --test perf_private -- --ignored --nocapture`.
+- Skill `netbird-docs` tra cứu API NetBird.
+- Khi test SMB trên Windows, lỗi `1219` là do còn phiên cũ. Chạy `net use \\100.89.253.110\<share> /delete /y` trước. `Get-SmbConnection` cần PowerShell Admin.
+
+## 8. Bẫy đã gặp
+
+- `tmpfile` gọi trong `$(...)` làm mất mảng dọn dẹp, nên dùng một `TMP_DIR` duy nhất.
+- Hàm bash kết thúc bằng `[ -f x ] && …` trả mã khác 0 dưới `set -e`, nên dùng `if`.
+- Hàm gọi trong `if install_file …` không còn chịu `set -e`. Lệnh ghi file bên trong phải tự `|| fail`.
+- `tr </dev/urandom | head` dính SIGPIPE khi bật `pipefail`. Đọc input hữu hạn bằng `head -c 1024 /dev/urandom`.
+- wiremock trả 404 khi không có mock nào khớp. Test PAT sai phải mount mock 401 với priority cao.
+- Stub trong bats: so khớp đường dẫn phải chính xác, không dùng `grep -F` theo tiền tố.
+- `stat` bị stub trong bats. Lấy inode bằng `ls -i`.
