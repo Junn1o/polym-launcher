@@ -1,0 +1,228 @@
+mod support;
+
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
+use polym_core::error::LauncherError;
+use polym_core::flow::state::{Notice, Tone};
+use polym_core::flow::supervisor::Command;
+use support::*;
+
+const S: Duration = Duration::from_secs(1);
+
+#[tokio::test(start_paused = true)]
+async fn startup_not_installed() {
+    let cli = FakeCli::new("idle");
+    cli.installed.store(false, Ordering::SeqCst);
+    let mut h = start(cli, FakeOnboard::new());
+    let s = h.wait_state(S, "NotInstalled").await;
+    assert_eq!(s.error, Some(LauncherError::NetbirdNotInstalled));
+    assert_eq!(s.status_bar.tone, Tone::Error);
+}
+
+#[tokio::test(start_paused = true)]
+async fn startup_idle_goes_to_welcome() {
+    let mut h = start(FakeCli::new("idle"), FakeOnboard::with_one());
+    let s = h.wait_state(S, "Welcome").await;
+    assert_eq!(s.notice, None);
+    assert_eq!(s.status_bar.tone, Tone::Neutral);
+    // Startup must not ask the pending list, or a fresh machine could land on someone else's card.
+    assert_eq!(h.onboard.pending_calls.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn startup_session_expired() {
+    let mut h = start(FakeCli::new("sessionexpired"), FakeOnboard::new());
+    let s = h.wait_state(S, "Welcome").await;
+    assert_eq!(s.notice, Some(Notice::SessionExpired));
+}
+
+#[tokio::test(start_paused = true)]
+async fn startup_connected() {
+    let mut h = start(FakeCli::new("connected"), FakeOnboard::new());
+    let s = h.wait_state(S, "Connected").await;
+    let c = s.connected.unwrap();
+    assert_eq!((c.ip.as_str(), c.name.as_str(), c.peers_online), ("100.89.12.34", "may-cua-an", 12));
+    assert_eq!(s.status_bar.tone, Tone::Ok);
+    assert_eq!(s.status_bar.text, "Đã kết nối · may-cua-an · 12 máy online");
+}
+
+#[tokio::test(start_paused = true)]
+async fn startup_reads_pending_and_blocked_from_management_error() {
+    let mut h = start(FakeCli::new("mgmt-error-pending"), FakeOnboard::new());
+    let s = h.wait_state(S, "Pending").await;
+    assert_eq!(s.status_bar.text, "Chờ duyệt");
+    assert_eq!(h.onboard.pending_calls.load(Ordering::SeqCst), 0);
+
+    let mut h = start(FakeCli::new("mgmt-error-blocked"), FakeOnboard::new());
+    let s = h.wait_state(S, "Blocked").await;
+    assert_eq!(s.error, Some(LauncherError::AccountBlocked));
+}
+
+#[tokio::test(start_paused = true)]
+async fn startup_with_wrong_management_url_runs_down_then_up() {
+    let cli = FakeCli::new("wrong-mgmt-url");
+    cli.plan(UpPlan::connects());
+    let mut h = start(cli, FakeOnboard::new());
+    h.wait_state(S, "LoggingIn").await;
+    assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 1);
+    assert_eq!(h.cli.ups(), 1);
+    h.wait_state(20 * S, "Connected").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn login_flow_shows_url_then_connects() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::connects());
+    let mut h = start(cli, FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    let s = h.wait_for(S, |s| s.state == "LoggingIn" && s.login_url.is_some()).await;
+    assert_eq!(s.login_url.as_deref(), Some("https://vpn.junnio.online/oauth2/auth?x=1"));
+    assert_eq!(s.email, None);
+    h.wait_state(20 * S, "Connected").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn login_start_twice_runs_one_up() {
+    let cli = FakeCli::new("idle");
+    let mut h = start(cli, FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.send(Command::LoginStart);
+    h.wait_state(S, "LoggingIn").await;
+    tokio::time::sleep(S).await;
+    assert_eq!(h.cli.ups(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn poll_sees_connected_while_up_still_runs() {
+    let cli = FakeCli::new("idle");
+    let mut h = start(cli, FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(S, "LoggingIn").await;
+    h.cli.set_status("connecting");
+    h.wait_state(3 * S, "Connecting").await;
+    h.cli.set_status("connected");
+    h.wait_state(3 * S, "Connected").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn pending_from_up_output() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::pending());
+    let mut h = start(cli, FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(20 * S, "Pending").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn blocked_from_up_output() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::fails("Error: user is blocked", "needslogin"));
+    let mut h = start(cli, FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(20 * S, "Blocked").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn ambiguous_with_pending_list_goes_to_pending() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::fails("Error: login failed", "needslogin"));
+    let mut h = start(cli, FakeOnboard::with_one());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(20 * S, "Pending").await;
+    assert_eq!(h.onboard.pending_calls.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn ambiguous_with_empty_list_goes_back_to_welcome() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::fails("Error: login failed", "needslogin"));
+    let mut h = start(cli, FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    let s = h.wait_for(20 * S, |s| s.state == "Welcome" && s.notice.is_some()).await;
+    assert_eq!(s.notice, Some(Notice::LoginIncomplete));
+}
+
+#[tokio::test(start_paused = true)]
+async fn ambiguous_with_onboard_error() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::fails("Error: login failed", "needslogin"));
+    let onboard = FakeOnboard::new();
+    *onboard.list.lock().unwrap() = Err(LauncherError::NoNetwork);
+    let mut h = start(cli, onboard);
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    let s = h.wait_state(20 * S, "Error").await;
+    assert_eq!(s.error, Some(LauncherError::OnboardUnreachable));
+    *h.onboard.list.lock().unwrap() = Ok(vec![account("u1", "a@gmail.com")]);
+    h.send(Command::Retry);
+    h.wait_state(S, "Pending").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn login_failed_status() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::fails("", "loginfailed"));
+    let mut h = start(cli, FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    let s = h.wait_state(20 * S, "Error").await;
+    assert_eq!(s.error, Some(LauncherError::LoginFailed));
+}
+
+#[tokio::test(start_paused = true)]
+async fn login_times_out_after_five_minutes() {
+    let mut h = start(FakeCli::new("idle"), FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(S, "LoggingIn").await;
+    tokio::time::sleep(Duration::from_secs(4 * 60)).await;
+    assert_eq!(h.now().state, "LoggingIn");
+    let s = h.wait_state(2 * 60 * S, "Error").await;
+    assert_eq!(s.error, Some(LauncherError::LoginTimeout));
+    h.cli.plan(UpPlan::connects());
+    h.send(Command::Retry);
+    h.wait_state(20 * S, "Connected").await;
+    assert_eq!(h.cli.ups(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn restart_login_kills_and_runs_again() {
+    let mut h = start(FakeCli::new("idle"), FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(S, "LoggingIn").await;
+    h.cli.plan(UpPlan::connects());
+    h.send(Command::RestartLogin);
+    h.wait_state(20 * S, "Connected").await;
+    assert_eq!(h.cli.ups(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn reopening_the_launcher_lands_on_the_real_state() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::connects());
+    let mut h = start(cli.clone(), FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(20 * S, "Connected").await;
+    drop(h);
+    let mut again = start(cli, FakeOnboard::new());
+    again.wait_state(S, "Connected").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn approve_menu_reflects_feature_source() {
+    let mut h = start_with(FakeCli::new("idle"), FakeOnboard::new(), false);
+    let s = h.wait_state(S, "Welcome").await;
+    assert!(!s.approve_menu);
+    let mut h = start_with(FakeCli::new("idle"), FakeOnboard::new(), true);
+    assert!(h.wait_state(S, "Welcome").await.approve_menu);
+}
