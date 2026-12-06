@@ -157,3 +157,17 @@ setup() {
     [[ "$output" != *"nbp_fake_pat"* ]]
     ! grep -q "nbp_fake_pat" "$STUB_STATE/calls.log"
 }
+
+@test "a new gateway binary replaces the installed one by rename, not in place" {
+    run_install
+    [ "$status" -eq 0 ]
+    dest="$POLYM_ROOT/usr/local/bin/polym-gateway"
+    old_inode="$(ls -i "$dest" | awk '{print $1}')"
+    printf '#!/bin/sh\necho v2\n' >"$POLYM_BIN_DIR/polym-gateway"
+    new_backup_dir
+    run_install
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    cmp -s "$POLYM_BIN_DIR/polym-gateway" "$dest"
+    [ "$(ls -i "$dest" | awk '{print $1}')" != "$old_inode" ]
+    [ ! -e "$dest.polym-new" ]
+}
