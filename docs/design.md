@@ -293,35 +293,39 @@ START
 
 ## 4. Hợp đồng API của polym-gateway
 
+Hợp đồng chi tiết (thứ tự kiểm tra, mã lỗi, ví dụ) nằm ở `specs/001-polym-gateway-server/contracts/`. Mục này
+là bản tóm tắt. Mọi lỗi có dạng `{"error": {"code", "message"}}`.
+
 ### 4.1 Onboard (public qua Traefik, tiền tố `/polym/onboard`)
 | Method | Path | Body | Trả về |
 |---|---|---|---|
 | GET | `/health` | | `{ok, version, upstream, vpn_ip}` |
 | GET | `/pending` | | `[{id,name,email,idp,registered_at_estimate}]` |
-| POST | `/approve` | `{user_id}` | `{ok}`. Chỉ chấp nhận user đang `pending_approval` |
-| POST | `/password/reset` | `{email, device_id, recovery_key, new_password}` | `{ok}`, hoặc lỗi `INVALID_KEY`, `ADMIN_RESET_FORBIDDEN`, `NOT_LOCAL_USER`, `WEAK_PASSWORD` |
+| POST | `/approve` | `{user_id}` | `{ok}`. Chỉ chấp nhận user đang `pending_approval`; lỗi `NOT_FOUND`, `NOT_PENDING` (409) |
+| POST | `/password/reset` | `{email, device_id, recovery_key, new_password}` | `{ok}`, hoặc lỗi `BAD_REQUEST`, `WEAK_PASSWORD`, `INVALID_KEY` (401), `ADMIN_RESET_FORBIDDEN`, `NOT_LOCAL_USER`, `UPSTREAM_UNAVAILABLE` (503, kể cả khi chờ lượt kiểm tra key quá 10 giây) |
 
 Không có endpoint invite: spike S1 xác nhận launcher gọi thẳng management mà không cần PAT.
 
 ### 4.2 Private (chỉ trên IP NetBird của server, cổng 7000)
-Danh tính lấy từ IP nguồn → `GET /api/peers` → peer → user (cache 60 giây).
+Danh tính lấy từ IP nguồn → `GET /api/peers` → peer → user (cache 60 giây). IP không thuộc peer nào thì mọi
+endpoint trả 403 `UNKNOWN_PEER`.
 
 | Method | Path | Mô tả |
 |---|---|---|
 | GET | `/me` | `{user_id, email, name, role, idp, peer_id, peer_name, ip}` |
-| POST | `/recovery/enroll` | `{device_id}` → `{recovery_key}` |
-| POST | `/password/reset` | `{new_password}` |
-| GET | `/smb-credential` | `{host, user, password}` |
-| GET | `/peers` | Danh bạ online cho P2P |
-| POST | `/presence` | `{receiving: bool}` |
-| PUT | `/peer-name` | `{name}` |
-| GET | `/release`, `/release/{file}` | Manifest và file cập nhật |
+| POST | `/recovery/enroll` | `{device_id}` → `{recovery_key}` (`Cache-Control: no-store`). Từ chối owner/admin và user không phải local |
+| POST | `/password/reset` | `{new_password}` → `{ok}`. Lỗi như onboard, bỏ bước key |
+| GET | `/smb-credential` | `{host, user, password}` (`Cache-Control: no-store`) |
+| GET | `/peers` | `[{peer_id, peer_name, user_name, email, ip, receiving}]`: peer online có user, trừ máy gọi |
+| POST | `/presence` | `{receiving: bool}` → `{ok}`. Hết hạn sau 90 giây |
+| PUT | `/peer-name` | `{name}` → `{ok, name}`. Tên chuyển chữ thường; trùng thì 409 `NAME_TAKEN` |
+| GET | `/release`, `/release/{file}` | Manifest và file cập nhật (hỗ trợ `Range`, `HEAD`); tên file chứa `/`, `\`, `..` thì 400 |
 
 ### 4.3 Thành phần server
-- `/etc/polym/gateway.toml`: domain (`vpn.junnio.online`), đường dẫn PAT (`/etc/polym/pat`, 0600), mật khẩu Samba, địa chỉ listen (onboard `172.30.0.1:8091`, private `<IP wt0>:7000`), tên container `netbird-server`.
+- `/etc/polym/gateway.toml`: domain (`vpn.junnio.online`), đường dẫn PAT (`/etc/polym/pat`, 0640 root:polym-gw), mật khẩu Samba, địa chỉ listen (onboard `172.30.0.1:8091`, private `<IP wt0>:7000`), `trusted_proxy` (IP Traefik), tên container `netbird-server`. `server/install.sh` cập nhật `private_listen`, `server_wt0_ip`, `trusted_proxy` mỗi lần chạy.
 - `/usr/local/sbin/polym-nb-passwd`: đọc email (argv, regex email) và mật khẩu (stdin), rồi `docker exec -i netbird-server … admin user change-password …`.
 - `/etc/sudoers.d/polym`: `polym-gw ALL=(root) NOPASSWD: /usr/local/sbin/polym-nb-passwd`.
-- `polym-admin` (CLI, cùng binary): `invite`, `list-pending`, `revoke-recovery <email>`, `smb-rotate`.
+- `polym-admin` (binary riêng, cùng crate): `invite`, `list-pending`, `revoke-recovery <email>`, `smb-rotate`, `validate-tools`. Exit code 0/1/2/3 theo `contracts/polym-admin-cli.md`.
 - PAT thuộc một **service user** NetBird tên `polym-gateway`, role admin. Service user này chưa tồn tại (spike S2), phải tạo trước khi chạy gateway.
 
 ---

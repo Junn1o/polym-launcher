@@ -237,14 +237,14 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 ## Phase 11: Polish & Cross-Cutting Concerns
 
-- [ ] T068 [P] Test `gateway/tests/no_secrets_in_logs.rs`: chạy các luồng reset, enroll, smb-credential, invite với tracing capture; khẳng định không có mật khẩu, key, PAT, smb-password trong log (SC-009)
-- [ ] T069 [P] Xử lý edge case PAT thiếu/sai: gateway vẫn khởi động, health `upstream:"error"`, log nêu nguyên nhân không lộ nội dung (spec Edge Cases) trong `gateway/src/main.rs` và `gateway/src/secrets.rs`
-- [ ] T070 [P] Thêm job bats `server/tests` và shellcheck vào `.github/workflows/gateway.yml`; build release binary `x86_64-unknown-linux-gnu` làm artifact
+- [X] T068 [P] Test `gateway/tests/no_secrets_in_logs.rs`: chạy các luồng reset, enroll, smb-credential, invite với tracing capture; khẳng định không có mật khẩu, key, PAT, smb-password trong log (SC-009)
+- [X] T069 [P] Xử lý edge case PAT thiếu/sai: gateway vẫn khởi động, health `upstream:"error"`, log nêu nguyên nhân không lộ nội dung (spec Edge Cases) trong `gateway/src/main.rs` và `gateway/src/secrets.rs`
+- [X] T070 [P] Thêm job bats `server/tests` và shellcheck vào `.github/workflows/gateway.yml`; build release binary `x86_64-unknown-linux-gnu` làm artifact
 - [ ] T071 Khi đã có PAT thật: lưu fixture `GET /api/users` đã ẩn email vào `gateway/tests/fixtures/users-0.84.0.json`, ghi giá trị `idp_id` thật (local/google) vào `docs/spikes.md` và điều chỉnh `gateway/src/netbird/users.rs` nếu khác research R2
 - [ ] T072 Triển khai lên server thật theo `specs/001-polym-gateway-server/quickstart.md` mục 3–4; trong lúc chạy `install.sh`, ping liên tục một peer qua VPN và ghi thời gian gián đoạn dài nhất (SC-005 ≤ 30 s); chạy reset thật qua unit systemd để xác nhận hardening R18; ghi kết quả (gồm smbd nghe trên `wt0`) vào `docs/spikes.md`
 - [ ] T073 Chạy spike S5 sau T072: `net use` từ Win11 (máy dev) và Win10 22H2 / Win11 24H2 Home nếu có, kiểm `Get-SmbConnection | Select Dialect,Signed`, đo thời gian `python.exe -B -c "import …"` qua P2P và qua relay; ghi vào `docs/spikes.md` mục S5
-- [ ] T074 [P] Cập nhật `docs/design.md` mục 4 nếu hợp đồng thay đổi so với `contracts/` (ví dụ `NAME_TAKEN`)
-- [ ] T075 [P] Viết load test `gateway/tests/perf_private.rs` (`#[ignore]`, chạy tay): 50 client giả gọi song song `GET /me` và `GET /peers` với mock NetBird; p95 < 1 s (SC-007); chạy lại trên server thật trong T072
+- [X] T074 [P] Cập nhật `docs/design.md` mục 4 nếu hợp đồng thay đổi so với `contracts/` (ví dụ `NAME_TAKEN`)
+- [X] T075 [P] Viết load test `gateway/tests/perf_private.rs` (`#[ignore]`, chạy tay): 50 client giả gọi song song `GET /me` và `GET /peers` với mock NetBird; p95 < 1 s (SC-007); chạy lại trên server thật trong T072
 
 ---
 
