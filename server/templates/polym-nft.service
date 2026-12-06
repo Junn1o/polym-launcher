@@ -1,0 +1,13 @@
+[Unit]
+Description=Polym firewall rules (nftables table inet polym)
+After=network-pre.target
+Before=polym-gateway.service smbd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/polym.nft
+ExecStop=/usr/sbin/nft delete table inet polym
+
+[Install]
+WantedBy=multi-user.target

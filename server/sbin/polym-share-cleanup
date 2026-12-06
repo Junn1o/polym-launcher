@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Daily share cleanup (FR-055, research R19). Writes no temp files so it still runs on a full disk.
+set -uo pipefail
+
+CONF="${POLYM_CLEANUP_CONF:-/etc/default/polym-cleanup}"
+SHARE="${POLYM_SHARE_DIR:-/disk/polym/share}"
+
+read_days() {
+    local key="$1" def="$2" v
+    v="$(sed -n -E "s/^${key}=([0-9]+)[[:space:]]*$/\1/p" "$CONF" 2>/dev/null | tail -n1)"
+    if [ -n "$v" ] && [ "$v" -ge 1 ] && [ "$v" -le 365 ]; then
+        printf '%s' "$v"
+    else
+        [ -n "$v" ] && echo "polym-share-cleanup: $key=$v ngoài khoảng 1-365, dùng $def" >&2
+        printf '%s' "$def"
+    fi
+}
+
+CLEANUP_DAYS="$(read_days CLEANUP_DAYS 7)"
+INBOX_DAYS="$(read_days INBOX_DAYS 30)"
+
+[ -d "$SHARE" ] || exit 0
+INBOX="$SHARE/_inbox"
+
+find "$SHARE" -mindepth 1 -type f -not -path "$INBOX/*" -mtime "+$CLEANUP_DAYS" -delete
+find "$SHARE" -mindepth 1 -type d -empty -not -path "$INBOX" -not -path "$INBOX/*" -delete
+
+if [ -d "$INBOX" ]; then
+    find "$INBOX" -mindepth 2 -type f -mtime "+$INBOX_DAYS" -delete
+    find "$INBOX" -mindepth 2 -type d -empty -delete
+fi
+exit 0

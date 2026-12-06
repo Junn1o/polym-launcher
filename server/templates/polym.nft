@@ -1,0 +1,13 @@
+#!/usr/sbin/nft -f
+# Managed by server/install.sh. Own table only; never flushes other rules (research R10).
+table inet polym
+delete table inet polym
+
+table inet polym {
+    chain input {
+        type filter hook input priority filter - 1; policy accept;
+        tcp dport __ONBOARD_PORT__ meta nfproto ipv4 ip saddr != __PROXY_NET__ drop
+        tcp dport __ONBOARD_PORT__ meta nfproto ipv6 drop
+        tcp dport { 139, 445, __PRIVATE_PORT__ } iifname != { "__VPN_IF__", "lo" } drop
+    }
+}

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Sole privileged entry point for password changes (FR-033). Password arrives on stdin only.
+set -euo pipefail
+umask 077
+
+readonly CONTAINER="netbird-server"
+readonly EMAIL_RE='^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
+
+if [ "$#" -ne 1 ] || [ "${#1}" -gt 254 ] || ! [[ "$1" =~ $EMAIL_RE ]]; then
+    echo "polym-nb-passwd: email không hợp lệ" >&2
+    exit 2
+fi
+
+exec timeout 30 docker exec -i "$CONTAINER" /go/bin/netbird-server --config /etc/netbird/config.yaml \
+    admin user change-password --email "$1" --password-file -

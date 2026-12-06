@@ -1,2 +1,12 @@
 README.md
 docs\netbird-docs
+target/
+*.rs.bk
+.env*
+.idea/
+.vscode/
+*.log
+*.tmp
+*.swp
+Thumbs.db
+.DS_Store

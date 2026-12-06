@@ -1,0 +1,53 @@
+[package]
+name = "polym-gateway"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+name = "polym_gateway"
+path = "src/lib.rs"
+
+[[bin]]
+name = "polym-gateway"
+path = "src/main.rs"
+
+[[bin]]
+name = "polym-admin"
+path = "src/bin/polym-admin.rs"
+
+[dependencies]
+polym-toolcfg = { path = "../crates/polym-toolcfg" }
+anyhow = "1"
+argon2 = { version = "0.5", features = ["std"] }
+async-trait = "0.1"
+axum = { version = "0.8", features = ["macros"] }
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+dashmap = "6"
+getrandom = "0.3"
+if-addrs = "0.14"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+socket2 = { version = "0.6", features = ["all"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
+tokio = { version = "1", features = ["full"] }
+toml = "0.9"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs", "limit", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+zeroize = "1"
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.30", features = ["user", "fs"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tempfile = "3"
+tokio = { version = "1", features = ["full", "test-util"] }
+wiremock = "0.6"

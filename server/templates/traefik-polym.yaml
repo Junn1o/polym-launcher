@@ -1,0 +1,16 @@
+# BEGIN polym (managed by server/install.sh; edits here are detected and block the next run)
+http:
+  routers:
+    polym-onboard:
+      rule: "Host(`__DOMAIN__`) && PathPrefix(`/polym/onboard/`)"
+      entryPoints: [websecure]
+      service: polym-gateway
+      tls:
+        certResolver: letsencrypt
+      priority: 200
+  services:
+    polym-gateway:
+      loadBalancer:
+        servers:
+          - url: "http://__ONBOARD_ADDR__"
+# END polym

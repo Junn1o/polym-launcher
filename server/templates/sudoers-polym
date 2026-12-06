@@ -1,0 +1,3 @@
+# Managed by server/install.sh. polym-gw may only run the password wrapper.
+Defaults:polym-gw !requiretty
+polym-gw ALL=(root) NOPASSWD: /usr/local/sbin/polym-nb-passwd

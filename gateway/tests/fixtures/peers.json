@@ -1,0 +1,23 @@
+[
+  { "id": "p-server", "name": "polym-server", "ip": "100.89.253.110", "user_id": "", "connected": true,
+    "dns_label": "polym-server.netbird.selfhosted", "ssh_enabled": false, "login_expiration_enabled": false,
+    "inactivity_expiration_enabled": false, "approval_required": false },
+  { "id": "p-alice", "name": "may-alice", "ip": "100.89.0.2", "user_id": "u-alice", "connected": true,
+    "dns_label": "may-alice.netbird.selfhosted", "ssh_enabled": true, "login_expiration_enabled": true,
+    "inactivity_expiration_enabled": false, "approval_required": false },
+  { "id": "p-bob", "name": "May-Bob", "ip": "100.89.0.3", "user_id": "u-bob", "connected": true,
+    "dns_label": "may-bob.netbird.selfhosted", "ssh_enabled": false, "login_expiration_enabled": true,
+    "inactivity_expiration_enabled": true },
+  { "id": "p-admin", "name": "may-admin", "ip": "100.89.0.4", "user_id": "u-admin", "connected": true,
+    "dns_label": "may-admin.netbird.selfhosted", "ssh_enabled": false, "login_expiration_enabled": false,
+    "inactivity_expiration_enabled": false },
+  { "id": "p-erin", "name": "may-erin", "ip": "100.89.0.5", "user_id": "u-erin", "connected": false,
+    "dns_label": "may-erin.netbird.selfhosted", "ssh_enabled": false, "login_expiration_enabled": false,
+    "inactivity_expiration_enabled": false },
+  { "id": "p-setupkey", "name": "kiosk", "ip": "100.89.0.9", "connected": true,
+    "dns_label": "kiosk.netbird.selfhosted", "ssh_enabled": false, "login_expiration_enabled": false,
+    "inactivity_expiration_enabled": false },
+  { "id": "p-owner", "name": "may-owner", "ip": "100.89.0.6", "user_id": "u-owner", "connected": true,
+    "dns_label": "may-owner.netbird.selfhosted", "ssh_enabled": false, "login_expiration_enabled": false,
+    "inactivity_expiration_enabled": false }
+]

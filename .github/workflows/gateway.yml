@@ -1,0 +1,38 @@
+name: gateway
+
+on:
+  push:
+    paths: ["gateway/**", "crates/**", "server/**", "Cargo.*", ".github/workflows/gateway.yml"]
+  pull_request:
+    paths: ["gateway/**", "crates/**", "server/**", "Cargo.*", ".github/workflows/gateway.yml"]
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo build --release -p polym-gateway --target x86_64-unknown-linux-gnu
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polym-gateway-linux-x86_64
+          path: |
+            target/x86_64-unknown-linux-gnu/release/polym-gateway
+            target/x86_64-unknown-linux-gnu/release/polym-admin
+
+  server-scripts:
+    runs-on: ubuntu-latest
+    container: debian:12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck and bats
+        run: apt-get update && apt-get install -y shellcheck bats gawk
+      - run: shellcheck -x server/install.sh server/lib/*.sh server/sbin/* server/tests/stubs/_stub
+      - run: bats server/tests
+
