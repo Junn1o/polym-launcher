@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use polym_core::error::LauncherError;
 use polym_core::flow::state::{Notice, Tone};
-use polym_core::flow::supervisor::Command;
+use polym_core::flow::supervisor::{ApproveOrigin, Command};
 use support::*;
 
 const S: Duration = Duration::from_secs(1);
@@ -301,4 +301,110 @@ async fn accept_checks_input_and_policy_before_any_request() {
     assert_eq!(h.invites.accept_calls.load(Ordering::SeqCst), 0);
     assert_eq!(h.handle.invite_lookup("nbi_short").await.unwrap_err(), LauncherError::NotInvite);
     assert_eq!(h.invites.lookup_calls.load(Ordering::SeqCst), 0);
+}
+
+async fn at_pending(h: &mut Harness) {
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(20 * S, "Pending").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn approve_auto_reconnects() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::pending());
+    let mut h = start(cli, FakeOnboard::with_one());
+    at_pending(&mut h).await;
+    h.cli.plan(UpPlan::connects());
+    h.handle.pending_approve("u1", ApproveOrigin::Auto).await.unwrap();
+    h.wait_state(S, "LoggingIn").await;
+    h.wait_state(20 * S, "Connected").await;
+    assert_eq!(h.cli.ups(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn approve_retries_while_still_pending_within_30_seconds() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::pending());
+    let mut h = start(cli, FakeOnboard::with_one());
+    at_pending(&mut h).await;
+    let mut quick_pending = UpPlan::pending();
+    quick_pending.after = Duration::from_secs(1);
+    h.cli.plan(quick_pending);
+    let mut quick_connect = UpPlan::connects();
+    quick_connect.after = Duration::from_secs(1);
+    h.cli.plan(quick_connect);
+    h.handle.pending_approve("u1", ApproveOrigin::Auto).await.unwrap();
+    h.wait_state(20 * S, "Connected").await;
+    assert_eq!(h.cli.ups(), 3);
+}
+
+#[tokio::test(start_paused = true)]
+async fn approve_gives_up_after_30_seconds() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::pending());
+    let mut h = start(cli, FakeOnboard::with_one());
+    at_pending(&mut h).await;
+    for _ in 0..20 {
+        let mut p = UpPlan::pending();
+        p.after = Duration::from_secs(1);
+        h.cli.plan(p);
+    }
+    h.handle.pending_approve("u1", ApproveOrigin::Auto).await.unwrap();
+    let s = h.wait_state(60 * S, "Error").await;
+    assert_eq!(s.error, Some(LauncherError::ApprovedStillPending));
+    let ups = h.cli.ups();
+    assert!((5..=8).contains(&ups), "{ups} lần up");
+    assert_ne!(h.now().state, "Pending");
+}
+
+#[tokio::test(start_paused = true)]
+async fn approve_not_pending_is_treated_as_approved() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::pending());
+    let mut h = start(cli, FakeOnboard::with_one());
+    at_pending(&mut h).await;
+    *h.onboard.approve_result.lock().unwrap() = Err(LauncherError::ApproveNotPending);
+    h.cli.plan(UpPlan::connects());
+    let e = h.handle.pending_approve("u1", ApproveOrigin::Auto).await.unwrap_err();
+    assert_eq!(e, LauncherError::ApproveNotPending);
+    h.wait_state(20 * S, "Connected").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn approve_not_found_stays_pending() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::pending());
+    let mut h = start(cli, FakeOnboard::with_one());
+    at_pending(&mut h).await;
+    *h.onboard.approve_result.lock().unwrap() = Err(LauncherError::ApproveNotFound);
+    let e = h.handle.pending_approve("u1", ApproveOrigin::Auto).await.unwrap_err();
+    assert_eq!(e, LauncherError::ApproveNotFound);
+    tokio::time::sleep(3 * S).await;
+    assert_eq!(h.now().state, "Pending");
+    assert_eq!(h.cli.ups(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn login_again_from_pending() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::pending());
+    let mut h = start(cli, FakeOnboard::with_one());
+    at_pending(&mut h).await;
+    h.cli.plan(UpPlan::connects());
+    h.send(Command::LoginStart);
+    h.wait_state(S, "LoggingIn").await;
+    h.wait_state(20 * S, "Connected").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn approve_from_menu_while_connected_keeps_the_connection() {
+    let mut h = start(FakeCli::new("connected"), FakeOnboard::with_one());
+    h.wait_state(S, "Connected").await;
+    h.handle.pending_approve("u1", ApproveOrigin::Menu).await.unwrap();
+    tokio::time::sleep(5 * S).await;
+    assert_eq!(h.now().state, "Connected");
+    assert_eq!(h.cli.ups(), 0);
+    assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(h.onboard.approve_calls.load(Ordering::SeqCst), 1);
 }

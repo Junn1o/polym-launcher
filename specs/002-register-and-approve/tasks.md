@@ -121,19 +121,19 @@ implement.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T044 [P] [US2] Bổ sung `crates/polym-core/tests/onboard_client.rs` cho `POST /approve` theo `contracts/onboard-client.md` §`POST /approve`: body `{"user_id"}`; 200; 409 `NOT_PENDING` → `APPROVE_NOT_PENDING`; 404 → `APPROVE_NOT_FOUND`; 503; lỗi mạng
-- [ ] T045 [P] [US2] Bổ sung `crates/polym-core/tests/supervisor.rs` theo research R9: duyệt `origin=auto` thành công → chạy lại `up`; `up` vẫn `Pending` → chờ 5 s rồi thử lại, hết 30 s → `Error{APPROVED_STILL_PENDING}`; `Pending` rồi `Connected` trong 30 s → `Connected`; `APPROVE_NOT_PENDING` xử lý như thành công; `APPROVE_NOT_FOUND` giữ `Pending`; "Đăng nhập lại" từ `Pending` chạy `up`
-- [ ] T046 [P] [US2] Viết `launcher/tests/time.test.ts` (bổ sung) và `launcher/tests/idp.test.ts`: `relativeVi(iso, now)` ra "tạo 3 phút trước", "tạo 2 giờ trước", "tạo vừa xong"; `idp` `google`/`local`/`other` → nhãn Google/Email/Khác (`data-model.md` `PendingAccount.idp`)
+- [X] T044 [P] [US2] Bổ sung `crates/polym-core/tests/onboard_client.rs` cho `POST /approve` theo `contracts/onboard-client.md` §`POST /approve`: body `{"user_id"}`; 200; 409 `NOT_PENDING` → `APPROVE_NOT_PENDING`; 404 → `APPROVE_NOT_FOUND`; 503; lỗi mạng
+- [X] T045 [P] [US2] Bổ sung `crates/polym-core/tests/supervisor.rs` theo research R9: duyệt `origin=auto` thành công → chạy lại `up`; `up` vẫn `Pending` → chờ 5 s rồi thử lại, hết 30 s → `Error{APPROVED_STILL_PENDING}`; `Pending` rồi `Connected` trong 30 s → `Connected`; `APPROVE_NOT_PENDING` xử lý như thành công; `APPROVE_NOT_FOUND` giữ `Pending`; "Đăng nhập lại" từ `Pending` chạy `up`
+- [X] T046 [P] [US2] Viết `launcher/tests/time.test.ts` (bổ sung) và `launcher/tests/idp.test.ts`: `relativeVi(iso, now)` ra "tạo 3 phút trước", "tạo 2 giờ trước", "tạo vừa xong"; `idp` `google`/`local`/`other` → nhãn Google/Email/Khác (`data-model.md` `PendingAccount.idp`)
 
 ### Implementation for User Story 2
 
-- [ ] T047 [US2] Thêm `OnboardClient::approve(user_id)` vào `crates/polym-core/src/onboard.rs` (`data-model.md` `PendingAccount.id`) để T044 xanh
-- [ ] T048 [US2] Mở rộng `crates/polym-core/src/flow/supervisor.rs`: lệnh approve với `origin`, trường `approved_at` của `Pending`, vòng retry 5 s trong 30 s sau duyệt, nhánh `APPROVE_NOT_PENDING`/`APPROVE_NOT_FOUND` theo research R9; để T045 xanh
-- [ ] T049 [US2] Thêm lệnh `pending_list`, `pending_approve` vào `launcher/src-tauri/src/commands.rs` theo `contracts/tauri-ipc.md` §Lệnh; log bước tải danh sách và duyệt kèm kết quả (FR-042)
-- [ ] T050 [P] [US2] Implement `launcher/src/lib/time.ts` hàm `relativeVi` (dùng `Intl.RelativeTimeFormat("vi")`) cho `data-model.md` `PendingAccount.registered_at_estimate`, và `launcher/src/lib/idp.ts` (icon Lucide + nhãn) để T046 xanh
-- [ ] T051 [P] [US2] Implement `launcher/src/components/PendingCard.svelte` (tên hoặc email làm tiêu đề khi `name` rỗng, email đầy đủ, icon + nhãn nguồn, "tạo X phút trước", nút "Đây là tôi – Duyệt" có trạng thái khoá) và `launcher/src/components/ConfirmDialog.svelte` (câu "Duyệt tài khoản <email>? Chỉ bấm nếu đây đúng là bạn.", nút "Duyệt", "Huỷ") theo `contracts/ui-screens.md`
-- [ ] T052 [US2] Implement `launcher/src/screens/Pending.svelte` nhận prop `origin` (`auto`|`menu`): tải danh sách khi mở; nút "Làm mới"; tự làm mới 15 s và tính lại thời gian tương đối 30 s, huỷ timer khi rời màn; danh sách cuộn được, giữ thứ tự gateway; khoá mọi nút duyệt khi đang gửi; trạng thái trống với "Đăng nhập lại" (gọi `login_start`) và "Làm mới"; thông báo "Đã duyệt", "Tài khoản này đã được duyệt", `APPROVE_NOT_FOUND` rồi tự làm mới; lỗi dùng `ErrorPanel`
-- [ ] T053 [US2] Nối `Pending` (origin `auto`) vào `launcher/src/App.svelte` cho `Snapshot.state == "Pending"`, thanh trạng thái vàng "Chờ duyệt" (FR-041)
+- [X] T047 [US2] Thêm `OnboardClient::approve(user_id)` vào `crates/polym-core/src/onboard.rs` (`data-model.md` `PendingAccount.id`) để T044 xanh
+- [X] T048 [US2] Mở rộng `crates/polym-core/src/flow/supervisor.rs`: lệnh approve với `origin`, trường `approved_at` của `Pending`, vòng retry 5 s trong 30 s sau duyệt, nhánh `APPROVE_NOT_PENDING`/`APPROVE_NOT_FOUND` theo research R9; để T045 xanh
+- [X] T049 [US2] Thêm lệnh `pending_list`, `pending_approve` vào `launcher/src-tauri/src/commands.rs` theo `contracts/tauri-ipc.md` §Lệnh; log bước tải danh sách và duyệt kèm kết quả (FR-042)
+- [X] T050 [P] [US2] Implement `launcher/src/lib/time.ts` hàm `relativeVi` (dùng `Intl.RelativeTimeFormat("vi")`) cho `data-model.md` `PendingAccount.registered_at_estimate`, và `launcher/src/lib/idp.ts` (icon Lucide + nhãn) để T046 xanh
+- [X] T051 [P] [US2] Implement `launcher/src/components/PendingCard.svelte` (tên hoặc email làm tiêu đề khi `name` rỗng, email đầy đủ, icon + nhãn nguồn, "tạo X phút trước", nút "Đây là tôi – Duyệt" có trạng thái khoá) và `launcher/src/components/ConfirmDialog.svelte` (câu "Duyệt tài khoản <email>? Chỉ bấm nếu đây đúng là bạn.", nút "Duyệt", "Huỷ") theo `contracts/ui-screens.md`
+- [X] T052 [US2] Implement `launcher/src/screens/Pending.svelte` nhận prop `origin` (`auto`|`menu`): tải danh sách khi mở; nút "Làm mới"; tự làm mới 15 s và tính lại thời gian tương đối 30 s, huỷ timer khi rời màn; danh sách cuộn được, giữ thứ tự gateway; khoá mọi nút duyệt khi đang gửi; trạng thái trống với "Đăng nhập lại" (gọi `login_start`) và "Làm mới"; thông báo "Đã duyệt", "Tài khoản này đã được duyệt", `APPROVE_NOT_FOUND` rồi tự làm mới; lỗi dùng `ErrorPanel`
+- [X] T053 [US2] Nối `Pending` (origin `auto`) vào `launcher/src/App.svelte` cho `Snapshot.state == "Pending"`, thanh trạng thái vàng "Chờ duyệt" (FR-041)
 
 **Checkpoint**: US1 và US2 đều chạy độc lập; Google pending tự duyệt được trên server thật
 

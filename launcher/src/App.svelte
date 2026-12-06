@@ -9,6 +9,7 @@
   import Home from "./screens/Home.svelte";
   import LoggingIn from "./screens/LoggingIn.svelte";
   import NotInstalled from "./screens/NotInstalled.svelte";
+  import Pending from "./screens/Pending.svelte";
   import Register from "./screens/Register.svelte";
   import Welcome from "./screens/Welcome.svelte";
 
@@ -37,6 +38,8 @@
     <LoggingIn {snapshot} />
   {:else if snapshot.state === "Connecting"}
     <Connecting />
+  {:else if snapshot.state === "Pending"}
+    <Pending origin="auto" />
   {:else if snapshot.state === "Blocked"}
     <Blocked />
   {:else if snapshot.state === "Connected"}

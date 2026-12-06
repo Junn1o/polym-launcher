@@ -13,3 +13,18 @@ describe("formatLocal", () => {
     expect(formatLocal("không phải ngày")).toBe("không phải ngày");
   });
 });
+
+import { relativeVi } from "../src/lib/time";
+
+describe("relativeVi", () => {
+  const now = new Date("2026-12-06T07:00:00Z");
+  it("formats minutes, hours and days", () => {
+    expect(relativeVi("2026-12-06T06:59:30Z", now)).toBe("tạo vừa xong");
+    expect(relativeVi("2026-12-06T06:57:00Z", now)).toBe("tạo 3 phút trước");
+    expect(relativeVi("2026-12-06T05:00:00Z", now)).toBe("tạo 2 giờ trước");
+    expect(relativeVi("2026-12-04T07:00:00Z", now)).toBe("tạo 2 ngày trước");
+  });
+  it("is empty for bad input", () => {
+    expect(relativeVi("x", now)).toBe("");
+  });
+});
