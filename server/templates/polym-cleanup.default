@@ -1,0 +1,4 @@
+# Days before files are removed from the share (1-365).
+CLEANUP_DAYS=__CLEANUP_DAYS__
+# Days before files in _inbox/<user>/ are removed (1-365).
+INBOX_DAYS=__INBOX_DAYS__

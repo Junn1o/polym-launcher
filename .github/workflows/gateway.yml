@@ -28,9 +28,11 @@ jobs:
 
   server-scripts:
     runs-on: ubuntu-latest
+    container: debian:12
     steps:
       - uses: actions/checkout@v4
       - name: Install shellcheck and bats
-        run: sudo apt-get update && sudo apt-get install -y shellcheck bats
-      - run: shellcheck server/install.sh server/lib/*.sh server/sbin/*
+        run: apt-get update && apt-get install -y shellcheck bats gawk
+      - run: shellcheck -x server/install.sh server/lib/*.sh server/sbin/* server/tests/stubs/_stub
       - run: bats server/tests
+

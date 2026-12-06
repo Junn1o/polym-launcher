@@ -1,0 +1,4 @@
+# Managed by server/install.sh (FR-055). Thresholds: /etc/default/polym-cleanup
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 3 * * * root /usr/local/sbin/polym-share-cleanup

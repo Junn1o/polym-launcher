@@ -1,0 +1,28 @@
+[Unit]
+Description=Polym gateway (onboard + private API)
+After=network-online.target docker.service netbird.service
+Wants=network-online.target docker.service netbird.service
+
+[Service]
+Type=simple
+User=polym-gw
+Group=polym-gw
+ExecStart=/usr/local/bin/polym-gateway --config /etc/polym/gateway.toml
+Restart=always
+RestartSec=5
+Environment=RUST_LOG=info
+
+# Research R18: sudo is setuid, so NoNewPrivileges must stay off for the password wrapper.
+NoNewPrivileges=no
+ProtectSystem=strict
+ReadWritePaths=/var/lib/polym -/run/sudo
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

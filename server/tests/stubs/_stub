@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# One stub for every external command used by install.sh; dispatches on the name it is called by.
+# State lives in $STUB_STATE; every call is appended to $STUB_STATE/calls.log.
+set -u
+name="$(basename "$0")"
+S="${STUB_STATE:?}"
+mkdir -p "$S"
+printf '%s %s\n' "$name" "$*" >>"$S/calls.log"
+WT0="${STUB_WT0_IP:-100.89.253.110}"
+
+real() {
+    local cmd="$1"
+    shift
+    PATH="$STUB_REAL_PATH" command "$cmd" "$@"
+}
+
+case "$name" in
+    getent)
+        grep -qx "$2" "$S/$1" 2>/dev/null
+        ;;
+    groupadd)
+        echo "${*: -1}" >>"$S/group"
+        ;;
+    useradd)
+        echo "${*: -1}" >>"$S/passwd"
+        ;;
+    pdbedit)
+        grep -qx polym "$S/smbusers" 2>/dev/null
+        ;;
+    smbpasswd)
+        cat >"$S/smbpasswd.stdin"
+        echo polym >>"$S/smbusers"
+        echo x >>"$S/smbpasswd.count"
+        ;;
+    chown)
+        spec="$1"
+        shift
+        for f in "$@"; do
+            f="$(real readlink -f "$f")"
+            grep -v -F " $f" "$S/owners" 2>/dev/null >"$S/owners.tmp" || true
+            echo "$spec $f" >>"$S/owners.tmp"
+            mv "$S/owners.tmp" "$S/owners"
+        done
+        ;;
+    stat)
+        fmt=""
+        while [ "$#" -gt 1 ]; do
+            case "$1" in -c) fmt="$2"; shift 2 ;; *) shift ;; esac
+        done
+        f="$(real readlink -f "$1")"
+        [ -e "$f" ] || exit 1
+        og="$(grep -F " $f" "$S/owners" 2>/dev/null | tail -n1 | cut -d' ' -f1)"
+        [ -n "$og" ] || og="$(real stat -c '%U:%G' "$f")"
+        out="${fmt//%U/${og%%:*}}"
+        out="${out//%G/${og#*:}}"
+        out="${out//%a/$(real stat -c '%a' "$f")}"
+        printf '%s\n' "$out"
+        ;;
+    systemctl)
+        case "$1" in
+            is-active) [ -e "$S/active-${*: -1}" ] ;;
+            start | restart)
+                touch "$S/active-$2"
+                [ "$2" = polym-nft.service ] && touch "$S/nft-loaded"
+                [ "$2" = smbd.service ] && touch "$S/smbd-on-wt0"
+                exit 0
+                ;;
+            list-unit-files) echo "netbird.service enabled enabled" ;;
+            *) exit 0 ;;
+        esac
+        ;;
+    ss)
+        echo "LISTEN 0 50 127.0.0.1:445 0.0.0.0:*"
+        [ -e "$S/smbd-on-wt0" ] && echo "LISTEN 0 50 ${WT0}:445 0.0.0.0:*"
+        exit 0
+        ;;
+    testparm | visudo)
+        exit 0
+        ;;
+    nft)
+        case "$*" in
+            "list table inet polym") [ -e "$S/nft-loaded" ] ;;
+            *) exit 0 ;;
+        esac
+        ;;
+    netbird)
+        echo "Management: Connected"
+        echo "Signal: Connected"
+        ;;
+    ip)
+        echo "5: wt0    inet ${WT0}/16 brd 100.89.255.255 scope global wt0"
+        ;;
+    docker)
+        case "$1" in
+            logs) echo "2026-12-06T00:00:00Z INFO management server version ${STUB_NB_VERSION:-0.84.0}" ;;
+            inspect)
+                case "$*" in
+                    *IPAMConfig*) echo "{172.30.0.10  [] []}" ;;
+                    *IPAddress*) echo "${STUB_TRAEFIK_IP:-172.30.0.10}" ;;
+                    *Args*) echo "--entrypoints.websecure.address=:443 --certificatesresolvers.letsencrypt.acme.tlschallenge=true" ;;
+                esac
+                ;;
+            exec)
+                printf '%s\n' "$*" >"$S/docker-exec.args"
+                cat >"$S/docker-exec.stdin"
+                ;;
+        esac
+        ;;
+    curl)
+        url="${*: -1}"
+        hdr=0
+        case " $* " in *" -H "*) hdr=1 ;; esac
+        case "$url" in
+            */api/users) if [ "$hdr" = 1 ]; then printf '%s' "${STUB_PAT_CODE:-200}"; else printf 401; fi ;;
+            */polym/onboard/health) printf 200 ;;
+            */me) printf 403 ;;
+            https://*/) printf 200 ;;
+            *) printf 000 ;;
+        esac
+        ;;
+    *)
+        echo "stub: unknown command $name" >&2
+        exit 127
+        ;;
+esac
