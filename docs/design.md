@@ -3,6 +3,7 @@
 > Đây là input cho spec-kit trong Claude Code: `/speckit.constitution` → `/speckit.specify` (từng feature) → `/speckit.plan` → `/speckit.tasks`.
 > Khi build, **mọi chi tiết API NetBird phải đối chiếu bằng skill `/netbird-docs`** có trong thư mục project. Nếu docs trong project khác với tài liệu này thì **docs trong project thắng**.
 > Bối cảnh: NetBird **self-hosted**, chạy bằng Docker trên Debian, dùng embedded IdP (Dex) và Traefik mặc định. File share nằm cùng server. Client chủ yếu Windows 10/11, chủ server dùng Fedora.
+> Kết quả spike S1–S6 (version thật, lệnh, endpoint, bằng chứng) nằm ở `docs/spikes.md`. Tài liệu này đã cập nhật theo các kết luận đó.
 
 ---
 
@@ -65,7 +66,8 @@
 │        ┌───────────▼────────┐    │ REST API (PAT)                         │
 │        │ polym-gateway      │────┘                                        │
 │        │ (systemd, Rust)    │── sudo ─► polym-nb-passwd (wrapper          │
-│        │ :8090 onboard      │           docker exec … admin CLI)          │
+│        │ 172.30.0.1:8091    │           docker exec … admin CLI)          │
+│        │   onboard          │                                             │
 │        │ :7000 private(wt0) │                                             │
 │        │ SQLite             │                                             │
 │        └────────────────────┘                                             │
@@ -89,31 +91,33 @@
 ```
 
 ### 2.1 Cài đặt phương án A (Traefik)
-1. Gateway nghe onboard ở `172.17.0.1:8090` (IP bridge Docker) hoặc ở IP mà container Traefik gọi tới được.
-2. `docker-compose.yml`, service traefik:
-   ```yaml
-   extra_hosts:
-     - "host.docker.internal:host-gateway"
-   ```
-3. Thêm vào file cấu hình động (thường là `traefik-dynamic.yaml`):
+Cấu hình thật (spike S6): Traefik 3.6.25, container `netbird-traefik`, entryPoint `websecure`, certResolver `letsencrypt`, file provider `/etc/traefik/dynamic.yaml` mount từ `/home/junnio/netbird/traefik-dynamic.yaml`. Traefik nằm trong network `netbird_netbird` (`172.30.0.0/24`, gateway `172.30.0.1`). Domain `vpn.junnio.online`.
+
+1. Gateway nghe onboard ở **`172.30.0.1:8091`** (gateway của network `netbird_netbird`). Container Traefik gọi thẳng IP này, không cần `extra_hosts`, không sửa `docker-compose.yml`. Cổng 8090 đã bị `filebrowser` dùng.
+2. Thêm vào `traefik-dynamic.yaml`, giữ nguyên khối `tcp.serversTransports.pp-v2` đang có:
    ```yaml
    http:
      routers:
        polym-onboard:
-         rule: "Host(`<NETBIRD_DOMAIN>`) && PathPrefix(`/polym/onboard/`)"
-         entryPoints: [<entrypoint 443 hiện có>]
+         rule: "Host(`vpn.junnio.online`) && PathPrefix(`/polym/onboard/`)"
+         entryPoints: [websecure]
          service: polym-gateway
-         tls: { certResolver: <resolver hiện có> }
-         priority: 100
+         tls:
+           certResolver: letsencrypt
+         priority: 200
      services:
        polym-gateway:
          loadBalancer:
-           servers: [{ url: "http://host.docker.internal:8090" }]
+           servers:
+             - url: "http://172.30.0.1:8091"
    ```
-4. Chạy `docker compose up -d`. Kiểm tra: `curl https://<domain>/polym/onboard/health` phải trả `200`.
-5. Firewall host: cổng 8090 chỉ nhận kết nối từ subnet Docker. Cổng 445 và 7000 chỉ nhận trên `wt0`.
+3. File dynamic được bind-mount **một file**: phải ghi đè tại chỗ (`cat new.yaml > traefik-dynamic.yaml`), không dùng cách ghi file mới rồi rename. Nếu Traefik không nhận thay đổi thì chạy `docker compose -f /home/junnio/netbird/docker-compose.yml up -d traefik`.
+4. Kiểm tra: `curl https://vpn.junnio.online/polym/onboard/health` phải trả `200`, dashboard và `/api` vẫn bình thường.
+5. Rollback: ghi đè lại từ backup `/home/junnio/polym-backup/traefik-20261206/traefik-dynamic.yaml`.
+6. Firewall host (hiện `nftables`/`ufw`/`firewalld` đều tắt): cổng 8091 chỉ nhận từ `172.30.0.0/24`. Cổng 445 và 7000 chỉ nhận trên `wt0`.
+7. Unit systemd của gateway: `After=docker.service`, `Requires=docker.service`, `Restart=on-failure`, vì địa chỉ `172.30.0.1` chỉ tồn tại khi network Docker đã lên.
 
-> Claude Code phải đọc cấu hình Traefik thật trên server (tên entryPoint, certResolver, đường dẫn file dynamic) và backup trước khi sửa. Nếu server dùng Nginx hoặc Caddy thay vì Traefik thì giữ nguyên ý tưởng, chỉ đổi cú pháp.
+> Luôn backup trước khi sửa cấu hình Traefik. Nếu server đổi sang Nginx hoặc Caddy thì giữ nguyên ý tưởng, chỉ đổi cú pháp.
 
 ---
 
@@ -124,8 +128,9 @@
 START
  ├─ NetBird chưa cài ──────────────► [S_INSTALL]  tải + helper cài (UAC)
  ├─ management URL sai ────────────► netbird down → netbird up --management-url https://<domain>:443
- ├─ status: NeedsLogin ────────────► [S_WELCOME]  "Đăng nhập" | "Đăng ký bằng link mời"
- ├─ status: pending approval ──────► [S_PENDING]  danh sách chờ duyệt (onboard API)
+ ├─ status: Idle | NeedsLogin ─────► [S_WELCOME]  "Đăng nhập" | "Đăng ký bằng link mời"
+ ├─ pending approval (xem 3.2) ────► [S_PENDING]  danh sách chờ duyệt (onboard API)
+ ├─ user is blocked ───────────────► [S_ERROR]    "Tài khoản bị khoá"
  ├─ status: Connected
  │    ├─ gateway private không gọi được ─► [S_ERROR] "Không tới được máy chủ Polym"
  │    ├─ lưu/cập nhật khoá khôi phục (lần đầu)
@@ -143,7 +148,20 @@ START
    - "Tài khoản đang chờ duyệt" → chuyển sang `S_PENDING`
    - "Đã kết nối ✓": hiện IP NetBird, tên peer, số máy online
    - Lỗi: hết thời gian, sai server, không có mạng, login thất bại → thông báo cụ thể
-3. **Spike S3**: xác định chính xác cách `netbird up` và `netbird status --json` báo trạng thái pending/blocked (chuỗi lỗi hoặc field) để map đúng. Tra `/netbird-docs` và test thật.
+3. **Map trạng thái (spike S3, client 0.84.1).** `daemonStatus` chỉ có `Idle`, `Connecting`, `Connected`, `NeedsLogin`, `LoginFailed`, `SessionExpired`. Khi user pending hoặc blocked, management trả `PermissionDenied` và client chuyển về `NeedsLogin`, nên `status --json` **không** phân biệt được. Field cần đọc: `daemonStatus`, `management.url`, `management.connected`, `management.error`, `netbirdIp`, `fqdn`, `peers.connected`, `peers.total`.
+
+   | Tín hiệu | State |
+   |---|---|
+   | `daemonStatus=Connected` | `Connected` |
+   | `Connecting` | "Đang kết nối…" |
+   | `Idle` hoặc `NeedsLogin`, chưa chạy `up` | `S_WELCOME` |
+   | stderr của `netbird up` hoặc `management.error` chứa `pending approval` | `S_PENDING` |
+   | stderr chứa `user is blocked` | `S_ERROR` "Tài khoản bị khoá" |
+   | `NeedsLogin` ngay sau khi đăng nhập trình duyệt xong, không có chuỗi rõ ràng | gọi `GET /polym/onboard/pending`: có user mới thì `S_PENDING`, không có thì `S_WELCOME` |
+   | `LoginFailed` | `S_ERROR` |
+   | `SessionExpired` | `S_WELCOME` kèm thông báo hết phiên |
+
+   Match chuỗi con, không phân biệt hoa thường. Luôn giữ nhánh fallback gọi `/pending`. Chuỗi lỗi chính xác mà `netbird up` in ra khi pending **chưa xác minh**, phải test E2E với tài khoản pending thật và thêm vào test parser.
 4. Fedora: dùng đúng các lệnh trên. Cài NetBird bằng repo chính thức qua `pkexec`.
 
 ### 3.3 Cài NetBird (Windows)
@@ -157,7 +175,7 @@ START
 2. Launcher, màn "Đăng ký": user dán link hoặc token. Launcher tách token và gọi `GET /api/users/invites/{token}` trên management để hiện email, tên, hạn dùng.
 3. User nhập mật khẩu 2 lần. UI kiểm tra policy (≥ 8 ký tự, có chữ hoa, số, ký tự đặc biệt) theo thời gian thực, sau đó gọi `POST /api/users/invites/{token}/accept`.
 4. Thành công thì chuyển sang 3.2 (tự `netbird up`).
-5. **Spike S1**: xác nhận 2 endpoint invite gọi được **không cần PAT** trên version server hiện tại. Nếu cần PAT, chuyển 2 lời gọi này qua `polym-gateway /polym/onboard/invite/*` (gateway proxy kèm PAT).
+5. **Spike S1: không cần PAT.** Launcher gọi thẳng `https://vpn.junnio.online/api/users/invites/{token}` và `/accept`, không gửi header `Authorization`. Token có dạng `nbi_` + 36 ký tự (có checksum). Link mời có dạng `https://vpn.junnio.online/invite?token=<token>`. Token sai trả `422` kèm `message` (`invalid invite token: …`).
 
 ### 3.5 Duyệt tài khoản pending (D8)
 - Server: bật *Require user approval* trong Settings của NetBird.
@@ -165,7 +183,7 @@ START
 - UI: danh sách thẻ, mỗi thẻ có nút **"Đây là tôi – Duyệt"**. Bấm thì hiện hộp xác nhận: "Duyệt tài khoản a@gmail.com? Chỉ bấm nếu đây đúng là bạn."
 - Xác nhận thì gọi `POST /polym/onboard/approve {user_id}`. Gateway gọi `POST /api/users/{id}/approve`, rồi launcher tự chạy lại 3.2.
 - Nếu danh sách trống, hiện "Chưa thấy tài khoản của bạn. Hãy đăng nhập trước", kèm nút "Đăng nhập lại" và "Làm mới".
-- **Spike S2**: kiểm tra version management và dashboard có hỗ trợ user approval trên self-hosted không. Tài liệu ghi màn chờ duyệt cần dashboard ≥ v2.93.0, management ≥ v0.80.0. Nếu thấp hơn thì nâng cấp trước.
+- **Spike S2: đã đủ điều kiện.** Management 0.84.0 và dashboard v2.100.0 (yêu cầu ≥ v0.80.0 và ≥ v2.93.0). `user_approval_required` đã bật. User Google SSO trên server này cũng vào trạng thái pending (đã thấy trong log). User pending có `pending_approval = true` và `blocked = true`.
 
 ### 3.6 Đổi và reset mật khẩu (D9)
 **Khoá khôi phục**
@@ -179,7 +197,12 @@ START
 | Đang kết nối | private `POST /password/reset {new_password}` | IP nguồn → peer → user |
 | Mất kết nối | onboard `POST /polym/onboard/password/reset {email, device_id, recovery_key, new_password}` | Hash key khớp với user của email |
 | Cả hai trường hợp | | user phải là local (không phải Google). Role ∉ {owner, admin}, nếu vi phạm trả 403 `ADMIN_RESET_FORBIDDEN`. Mật khẩu phải đúng policy |
-- Hợp lệ thì gateway chạy `sudo /usr/local/sbin/polym-nb-passwd <email>`, truyền mật khẩu qua stdin. Wrapper này gọi admin CLI `change-password` trong container `netbird-server` (cú pháp chính xác xem **spike S4** và `/netbird-docs`).
+- Hợp lệ thì gateway chạy `sudo /usr/local/sbin/polym-nb-passwd <email>`, truyền mật khẩu qua stdin. Wrapper chạy admin CLI (spike S4, đã xác minh trên server 0.84.0):
+  ```bash
+  docker exec -i netbird-server /go/bin/netbird-server --config /etc/netbird/config.yaml \
+    admin user change-password --email "$EMAIL" --password-file -
+  ```
+  Không dùng `--password` (lộ trong process list). Lệnh xoá session local đang active, user phải đăng nhập lại. Sau khi nâng cấp image, server phải start một lần trước khi dùng CLI.
 - Xong thì launcher thông báo "Đã đổi mật khẩu" và chạy lại 3.2.
 - Máy chưa có key và đang mất kết nối: hiện "Không thể tự đặt lại trên máy này. Hãy liên hệ admin."
 - Tài khoản Google: ẩn chức năng này, hiện "Mật khẩu do Google quản lý".
@@ -219,6 +242,10 @@ START
     read only = yes
   ```
   Admin ghi vào `release` và `tool` trực tiếp trên server (SSH/SFTP), không ghi qua SMB.
+- Hiện trạng Samba trên server (spike S5): Samba 4.17.12 đã cài và đang chạy, với share cũ `[polym]` (`/srv/polym-share`, `@polym-admins`). Launcher chỉ dùng 3 share theo thiết kế ở trên. Script cài đặt phải:
+  - sửa `[global]` thành `map to guest = never` và thêm `wide links = no` (hiện là `Bad User` và `Yes`);
+  - đảm bảo smbd listen trên IP của `wt0`. Hiện smbd chỉ listen `127.0.0.1:445`, vì khởi động trước khi `wt0` có IP mà `bind interfaces only = yes`. Cách xử lý: drop-in systemd cho `smbd` với `After=netbird.service` và `Wants=netbird.service`, kèm kiểm tra sau cài bằng `ss -ltn | grep 100.`;
+  - không đụng share `[polym]` cũ.
 - `share/`: cron xoá file cũ hơn N ngày (mặc định 7). Có cấu trúc `share/_inbox/<user-slug>/` dùng cho fallback P2P.
 - NetBird ACL: group user → peer `polym-server` cho TCP 445 và 7000. Nếu policy mặc định "All" vẫn bật thì không cần thêm.
 
@@ -273,7 +300,8 @@ START
 | GET | `/pending` | | `[{id,name,email,idp,created_at}]` |
 | POST | `/approve` | `{user_id}` | `{ok}`. Chỉ chấp nhận user đang `pending_approval` |
 | POST | `/password/reset` | `{email, device_id, recovery_key, new_password}` | `{ok}`, hoặc lỗi `INVALID_KEY`, `ADMIN_RESET_FORBIDDEN`, `NOT_LOCAL_USER`, `WEAK_PASSWORD` |
-| GET/POST | `/invite/{token}`, `/invite/{token}/accept` | | *Chỉ dùng nếu spike S1 cho thấy cần PAT* |
+
+Không có endpoint invite: spike S1 xác nhận launcher gọi thẳng management mà không cần PAT.
 
 ### 4.2 Private (chỉ trên IP NetBird của server, cổng 7000)
 Danh tính lấy từ IP nguồn → `GET /api/peers` → peer → user (cache 60 giây).
@@ -290,11 +318,11 @@ Danh tính lấy từ IP nguồn → `GET /api/peers` → peer → user (cache 6
 | GET | `/release`, `/release/{file}` | Manifest và file cập nhật |
 
 ### 4.3 Thành phần server
-- `/etc/polym/gateway.toml`: domain, đường dẫn PAT (`/etc/polym/pat`, 0600), mật khẩu Samba, địa chỉ listen, tên container `netbird-server`.
+- `/etc/polym/gateway.toml`: domain (`vpn.junnio.online`), đường dẫn PAT (`/etc/polym/pat`, 0600), mật khẩu Samba, địa chỉ listen (onboard `172.30.0.1:8091`, private `<IP wt0>:7000`), tên container `netbird-server`.
 - `/usr/local/sbin/polym-nb-passwd`: đọc email (argv, regex email) và mật khẩu (stdin), rồi `docker exec -i netbird-server … admin user change-password …`.
 - `/etc/sudoers.d/polym`: `polym-gw ALL=(root) NOPASSWD: /usr/local/sbin/polym-nb-passwd`.
 - `polym-admin` (CLI, cùng binary): `invite`, `list-pending`, `revoke-recovery <email>`, `smb-rotate`.
-- PAT thuộc một **service user** NetBird tên `polym-gateway`, role admin.
+- PAT thuộc một **service user** NetBird tên `polym-gateway`, role admin. Service user này chưa tồn tại (spike S2), phải tạo trước khi chạy gateway.
 
 ---
 
@@ -473,13 +501,13 @@ Stack:
 - Đóng gói: NSIS per-user (Windows), RPM (Fedora). CI: GitHub Actions windows-latest + fedora container.
 - Cấu trúc repo: /launcher (tauri), /helper, /gateway, /server (scripts, config mẫu), /docs.
 
-Spike trước khi code (tra /netbird-docs và test trên server thật):
-S1: Endpoint invite get/accept có cần PAT không.
-S2: Version management/dashboard có hỗ trợ user approval trên self-hosted không. Bật setting.
-S3: Cách netbird up/status --json báo NeedsLogin/pending/blocked/Connected.
-S4: Cú pháp admin CLI change-password trong container netbird-server hiện tại.
-S5: SMB3 + signing qua NetBird từ Win10 22H2, Win11 24H2 Home/Pro. Tốc độ chạy Python trực tiếp qua relay so với P2P.
-S6: Cấu hình Traefik thật (entryPoint, certResolver, file dynamic) và route /polym/onboard.
+Spike (kết quả chi tiết ở docs/spikes.md, dùng làm nguồn research cho plan):
+S1: Xong. Invite get/accept không cần PAT, launcher gọi thẳng management.
+S2: Xong. Management 0.84.0, dashboard v2.100.0, user approval đã bật. Chưa có service user polym-gateway.
+S3: Xong một phần. Pending/blocked hiện ra là NeedsLogin trong status --json; nhận biết qua lỗi của netbird up hoặc fallback /pending. Còn mở: chuỗi lỗi thật khi pending, test trong 001/002.
+S4: Xong. admin user change-password --email … --password-file - trong container netbird-server.
+S5: Còn mở, chặn 004 và 005. Làm trong 000 sau khi smbd listen được trên wt0. Cần Win10 22H2 và Win11 24H2 Home/Pro, đo Python qua relay so với P2P.
+S6: Xong. websecure, letsencrypt, traefik-dynamic.yaml (mount một file), onboard ở 172.30.0.1:8091. Đã backup, chưa áp dụng route.
 ```
 
 ---
@@ -489,7 +517,7 @@ S6: Cấu hình Traefik thật (entryPoint, certResolver, file dynamic) và rout
 | # | Cần | Dùng cho |
 |---|---|---|
 | 1 | SSH vào Debian bằng user có sudo | Cài Samba, gateway, route Traefik, wrapper, kiểm tra version |
-| 2 | Thư mục cài NetBird (nơi có `docker-compose.yml`) và domain NetBird | Spike S2, S4, S6 |
+| 2 | ~~Thư mục cài NetBird và domain NetBird~~ Đã có: `/home/junnio/netbird`, `vpn.junnio.online` | Spike S2, S4, S6 |
 | 3 | Tạo service user `polym-gateway` (role admin) trong Dashboard và lấy PAT, **đặt thẳng vào `/etc/polym/pat` trên server**, không dán vào chat | Gateway gọi API |
 | 4 | Google connector đã cấu hình trong Dashboard (nếu chưa có) | Đăng nhập Google |
 | 5 | DNS domain của mạng NetBird và tên peer của server | Map ổ, zone Intranet |

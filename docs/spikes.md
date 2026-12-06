@@ -233,10 +233,19 @@ Lưu ý cho gateway và firewall:
 
 ---
 
-## Việc cần cập nhật trong `docs/design.md`
+## Quyết định sau spike (2026-12-06)
 
-- 2.1 và 4.3: onboard listen ở `172.30.0.1:8091` (không phải `172.17.0.1:8090`). Bỏ bước thêm `extra_hosts`. Ghi rõ cách ghi đè tại chỗ file dynamic.
-- 3.4 và 4.1: bỏ proxy invite, launcher gọi thẳng `/api/users/invites/{token}[/accept]`.
-- 3.1 và 3.2: dùng bảng map trạng thái ở S3, có fallback `/pending`.
-- 3.7: xử lý Samba có sẵn (share `[polym]`, `map to guest`, `wide links`, lỗi bind `wt0`).
-- 4.3: tạo service user `polym-gateway` (hiện chưa có).
+- Samba: dùng 3 share theo thiết kế (`polym-share`, `polym-release`, `polym-tool` dưới `/disk/polym`, user `polym`). Không đụng share `[polym]` cũ.
+- Onboard listen ở `172.30.0.1:8091`. Giữ nguyên `filebrowser` ở cổng 8090.
+
+Đã cập nhật vào `docs/design.md`: mục 2 (sơ đồ), 2.1, 3.1, 3.2, 3.4, 3.5, 3.6, 3.7, 4.1, 4.3, 6.3, 7.
+
+## Việc còn mở
+
+| Việc | Làm ở feature |
+|---|---|
+| S3: chuỗi lỗi thật của `netbird up` và `management.error` khi pending | `001-netbird-bootstrap-connect` / `002-register-and-approve` |
+| S1: test `GET`/`accept` với token invite thật (200, token hết hạn) | `002-register-and-approve` |
+| S5: sửa smbd bind `wt0`, test SMB3 + signing trên Win10 22H2 / Win11 24H2, đo Python relay so với P2P | `000-gateway-server` (chặn `004`, `005`) |
+| S6: áp dụng route Traefik | `000-gateway-server`, sau khi gateway chạy |
+| Tạo service user `polym-gateway` + PAT vào `/etc/polym/pat` | trước `000-gateway-server` (admin làm) |
