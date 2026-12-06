@@ -92,6 +92,8 @@ async fn error_from(resp: reqwest::Response, token: &InviteToken, step: &str) ->
 impl Invites for InviteClient {
     async fn lookup(&self, token: &InviteToken) -> Result<Invite, LauncherError> {
         let resp = self.http.get(self.url(token, "")).send().await.map_err(|e| {
+            // The request URL carries the full token, so it never goes into the log.
+            let e = e.without_url();
             tracing::warn!(token = %token, error = %e, "không tra được lời mời");
             LauncherError::from_reqwest(&e)
         })?;
@@ -111,6 +113,7 @@ impl Invites for InviteClient {
     async fn accept(&self, token: &InviteToken, password: &Secret) -> Result<(), LauncherError> {
         let body = serde_json::json!({ "password": password.expose() });
         let resp = self.http.post(self.url(token, "/accept")).json(&body).send().await.map_err(|e| {
+            let e = e.without_url();
             tracing::warn!(token = %token, error = %e, "không gửi được yêu cầu tạo tài khoản");
             LauncherError::from_reqwest(&e)
         })?;

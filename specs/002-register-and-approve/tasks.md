@@ -162,9 +162,9 @@ implement.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T059 [P] Viết test `crates/polym-core/tests/redaction.rs` (SC-006): chạy luồng đăng ký (mock) với mật khẩu mẫu và mã mời mẫu, luồng duyệt, và một lỗi; ghi log qua subscriber vào file tạm; quét file log và `DiagnosticBundle` không chứa mật khẩu mẫu và không chứa mã mời đầy đủ
-- [ ] T060 [P] Rà `launcher/src` để mọi màn lỗi dùng `ErrorPanel` (FR-040) và mọi câu hiển thị khớp `contracts/ui-screens.md`; không còn chuỗi tiếng Anh hay lỗi thô
-- [ ] T061 Chạy `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`; sửa đến khi sạch
+- [X] T059 [P] Viết test `crates/polym-core/tests/redaction.rs` (SC-006): chạy luồng đăng ký (mock) với mật khẩu mẫu và mã mời mẫu, luồng duyệt, và một lỗi; ghi log qua subscriber vào file tạm; quét file log và `DiagnosticBundle` không chứa mật khẩu mẫu và không chứa mã mời đầy đủ
+- [X] T060 [P] Rà `launcher/src` để mọi màn lỗi dùng `ErrorPanel` (FR-040) và mọi câu hiển thị khớp `contracts/ui-screens.md`; không còn chuỗi tiếng Anh hay lỗi thô
+- [X] T061 Chạy `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`; sửa đến khi sạch
 - [ ] T062 Build bộ cài `npm --prefix launcher run tauri build -- --bundles nsis`, kiểm ≤ 15 MB, cài không UAC vào `%LOCALAPPDATA%`; đo RAM theo plan.md ghi chú nguyên tắc I (tổng private working set của `polym-launcher.exe` và các tiến trình WebView2 con, màn đã kết nối, sau 2 phút không thao tác) bằng quickstart 4; ghi số đo vào PR. Cổng chặn: tổng > 80 MB thì không mở PR, báo chủ dự án
 - [ ] T063 E2E trên server thật theo `quickstart.md` mục 3 (cần admin tạo lời mời và tài khoản Google test; chạy trên server thật vì constitution còn TODO(STAGING_SERVER), ghi rõ điều này trong PR): đo và ghi SC-001 (< 3 phút), SC-002 (< 2 phút), SC-005 (< 3 giây); lưu fixture thật `crates/polym-core/tests/fixtures/invite-0.84.0-*.json`, `up-0.84.1-pending.txt`, `status-0.84.1-pending.json`, `up-0.84.1-blocked.txt`; chỉnh `crates/polym-core/src/invite/client.rs` và `contracts/netbird-upstream.md` nếu mã lỗi thật khác; kiểm bộ ký tự mã mời (research R4)
 - [ ] T064 Ghi kết quả E2E vào `docs/spikes.md` (đóng việc còn mở S1 và S3 cho feature 002), cập nhật `docs/design.md` 3.2 nếu chuỗi lỗi thật khác, cập nhật `docs/handoff.md` cho trạng thái mới
