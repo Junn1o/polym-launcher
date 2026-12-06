@@ -4,11 +4,12 @@ Frontend (Svelte) không gọi mạng và không chạy tiến trình. Mọi hà
 của lệnh luôn có dạng:
 
 ```json
-{ "code": "INVITE_EXPIRED", "retryable": false }
+{ "code": "INVITE_EXPIRED" }
 ```
 
-`code` thuộc danh sách `LauncherError` (data-model). Câu tiếng Việt do frontend tra theo `code`
-(`ui-screens.md`), không lấy từ core.
+`code` thuộc danh sách `LauncherError` (data-model). Câu tiếng Việt, nút chính và hành động của "Thử lại"
+do frontend tra theo `code` (`ui-screens.md` §Câu lỗi theo mã), không lấy từ core. Mọi lỗi hiện cho
+người dùng đều có "Thử lại".
 
 ## Sự kiện
 
@@ -35,7 +36,7 @@ Phát mỗi khi `AppState` đổi, và một lần ngay sau khi frontend gọi `
 - `login_url` (chỉ `LoggingIn`): chuỗi hoặc `null`.
 - `email` (chỉ `LoggingIn`): email vừa đăng ký, hoặc `null` khi đăng nhập thường.
 - `connected` (chỉ `Connected`): `{ "ip": "100.89.1.2", "name": "may-cua-an", "peers_online": 12 }`.
-- `error` (chỉ `Error`): `{ "code": "LOGIN_TIMEOUT", "retryable": true }`.
+- `error` (chỉ `Error`): `{ "code": "LOGIN_TIMEOUT" }`.
 - `approve_menu`: giá trị cờ `approve_pending` (FR-028).
 - `status_bar.tone`: `ok` (xanh) | `warning` (vàng) | `error` (đỏ) | `neutral` (xám).
 
@@ -62,6 +63,7 @@ Phát mỗi khi `AppState` đổi, và một lần ngay sau khi frontend gọi `
 ## Capabilities
 
 - Cửa sổ `main` chỉ được gọi các lệnh trên, `core:event:default`, `opener:allow-open-url` với scope
-  `https://{domain}/*`, `clipboard-manager:allow-write-text`.
+  `https://{domain}/*`, `clipboard-manager:allow-write-text`. `{domain}` lấy từ `POLYM_DOMAIN` lúc build: `build.rs`
+  sinh `capabilities/main.json` từ mẫu `main.json.in`, nên đổi domain chỉ cần build lại.
 - CSP: `default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self'
   'unsafe-inline'`.

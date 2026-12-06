@@ -82,7 +82,14 @@ Get-Item target/release/bundle/nsis/*.exe | Select-Object Name, Length
 ```
 
 - Bộ cài ≤ 15 MB (CI cũng kiểm). Cài không bật UAC, vào `%LOCALAPPDATA%`.
-- Mở launcher, để ở màn đã kết nối 2 phút, đo RAM trong Task Manager (tổng tiến trình launcher +
-  `msedgewebview2.exe` con của nó) ≤ 80 MB. Ghi số đo vào PR.
+- Mở launcher, để ở màn đã kết nối 2 phút không thao tác, rồi đo tổng private working set của
+  `polym-launcher.exe` và các `msedgewebview2.exe` con của nó:
+  ```powershell
+  $root = Get-Process polym-launcher
+  $kids = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'msedgewebview2.exe' }
+  $ids = @($root.Id); do { $n = $ids.Count; $ids += $kids | Where-Object { $ids -contains $_.ParentProcessId -and $ids -notcontains $_.ProcessId } | ForEach-Object ProcessId } while ($ids.Count -ne $n)
+  (Get-Process -Id $ids | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB
+  ```
+  Kỳ vọng ≤ 80 MB (cổng chặn, plan.md ghi chú nguyên tắc I). Ghi số đo vào PR.
 - Fedora: `npm --prefix launcher run tauri build -- --bundles rpm` trong container Fedora (CI). Chạy thử bước 3.1–3.3 nếu có máy
   Fedora; nếu user thường không gọi được daemon NetBird thì ghi lại và ẩn chức năng theo constitution IX.

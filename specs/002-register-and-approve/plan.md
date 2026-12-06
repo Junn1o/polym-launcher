@@ -76,8 +76,10 @@ hình khi gõ; poll status 1,5 s.
 | CI | Thêm workflow launcher: `windows-latest` (build NSIS, đo kích thước) và container Fedora (build RPM), cùng `cargo test` | PASS |
 
 Ghi chú nguyên tắc I: constitution không nói rõ ngưỡng 80 MB có tính các tiến trình `msedgewebview2.exe`
-hay không. Quickstart đo cả hai con số (riêng `polym-launcher.exe`, và tổng kể cả WebView2) và ghi vào PR.
-Nếu tổng vượt 80 MB, cần chủ dự án chốt cách hiểu (sửa constitution bản PATCH), không tự nới.
+hay không. Feature này áp cách hiểu chặt: **tổng** RAM (private working set) của `polym-launcher.exe` và
+mọi tiến trình WebView2 con của nó, đo ở màn đã kết nối sau 2 phút không thao tác. T062 là cổng chặn: vượt
+80 MB thì không mở PR, mà dừng lại báo chủ dự án. Chỉ chủ dự án mới đổi cách hiểu, bằng một bản sửa
+constitution qua `/speckit-constitution`.
 
 Không có vi phạm. Complexity Tracking để trống.
 
@@ -159,7 +161,7 @@ launcher/
 └── src-tauri/
     ├── Cargo.toml                 # crate polym-launcher
     ├── tauri.conf.json            # NSIS currentUser, CSP, cửa sổ 960×640 min 800×560
-    ├── capabilities/main.json
+    ├── capabilities/main.json.in  # mẫu; build.rs sinh main.json theo POLYM_DOMAIN
     ├── icons/
     └── src/
         ├── main.rs

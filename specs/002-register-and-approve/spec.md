@@ -108,7 +108,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 - **FR-006**: Launcher MUST chỉ cho bấm "Tạo tài khoản" khi mọi điều kiện đạt, và khoá nút trong lúc chờ kết quả.
 - **FR-007**: Launcher MUST gửi chấp nhận lời mời kèm mật khẩu trực tiếp tới máy chủ NetBird; mật khẩu MUST NOT được lưu xuống đĩa, ghi vào log, hay đưa vào "Copy thông tin gửi admin".
 - **FR-008**: Launcher MUST dịch mọi lỗi tra/chấp nhận lời mời thành thông báo tiếng Việt cụ thể: hết hạn, không hợp lệ/đã dùng, email đã có tài khoản, mật khẩu không đạt, không có mạng, máy chủ lỗi.
-- **FR-009**: Sau khi tạo tài khoản thành công, launcher MUST tự bắt đầu luồng kết nối mạng (feature kết nối NetBird) và hiện email cần dùng để đăng nhập trong trình duyệt.
+- **FR-009**: Sau khi tạo tài khoản thành công, launcher MUST tự bắt đầu luồng kết nối mạng (FR-032–FR-034) và hiện email cần dùng để đăng nhập trong trình duyệt.
 
 **Duyệt tài khoản đang chờ**
 
@@ -135,7 +135,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 **Chung**
 
 - **FR-040**: Mọi lỗi MUST có một câu giải thích, nút "Thử lại", và "Copy thông tin gửi admin" (mã lỗi, version, 50 dòng log cuối, không chứa mật khẩu hay mã mời đầy đủ).
-- **FR-041**: Thanh trạng thái MUST hiện vàng "Chờ duyệt" khi ở màn duyệt tự động, xanh khi đã kết nối, đỏ khi lỗi.
+- **FR-041**: Thanh trạng thái MUST hiện vàng "Chờ duyệt" khi ở màn duyệt tự động, xanh khi đã kết nối, đỏ khi lỗi, vàng khi đang chờ đăng nhập hoặc đang kết nối, xám khi chưa đăng nhập.
 - **FR-042**: Log MUST ghi các bước (tra lời mời, tạo tài khoản, tải danh sách, duyệt) với kết quả và mã lỗi; mã mời chỉ ghi dạng rút gọn (vài ký tự đầu).
 
 ### Key Entities
