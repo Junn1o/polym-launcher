@@ -128,3 +128,164 @@ async fn password_reset_contract() {
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert_eq!(r.code(), "BAD_REQUEST");
 }
+
+fn put_name(name: &str) -> axum::http::Request<axum::body::Body> {
+    post_json("PUT", "/peer-name", &json!({ "name": name }))
+}
+
+#[tokio::test]
+async fn every_private_endpoint_rejects_unknown_peers() {
+    let env = TestEnv::new().await;
+    let reqs = vec![
+        support::get("/me"),
+        support::get("/smb-credential"),
+        support::get("/peers"),
+        support::get("/release"),
+        support::get("/release/setup.exe"),
+        post_json("POST", "/presence", &json!({ "receiving": true })),
+        post_json("POST", "/recovery/enroll", &json!({ "device_id": DEV })),
+        post_json("POST", "/password/reset", &json!({ "new_password": "Abcdef1!" })),
+        put_name("may-la"),
+    ];
+    for req in reqs {
+        let uri = req.uri().to_string();
+        let r = call(&env.private(), STRANGER, req).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{uri}");
+        assert_eq!(r.code(), "UNKNOWN_PEER", "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn me_describes_the_calling_user_and_peer() {
+    let env = TestEnv::new().await;
+    let r = call(&env.private(), ALICE, support::get("/me")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(
+        r.json(),
+        json!({ "user_id": "u-alice", "email": "alice@example.test", "name": "Alice", "role": "user",
+                "idp": "local", "peer_id": "p-alice", "peer_name": "may-alice", "ip": "100.89.0.2" })
+    );
+    let r = call(&env.private(), BOB, support::get("/me")).await;
+    assert_eq!(r.json()["idp"], "google");
+    let r = call(&env.private(), ERIN, support::get("/me")).await;
+    assert_eq!(r.json()["idp"], "other");
+}
+
+#[tokio::test]
+async fn smb_credential_reads_the_file_on_every_request() {
+    let env = TestEnv::new().await;
+    let r = call(&env.private(), ALICE, support::get("/smb-credential")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.headers.get("cache-control").unwrap(), "no-store");
+    assert_eq!(
+        r.json(),
+        json!({ "host": "polym-server.netbird.selfhosted", "user": "polym", "password": support::SMB_PASSWORD })
+    );
+
+    std::fs::write(env.dir.path().join("smb-password"), "Rotated-Pass-456\n").unwrap();
+    let r = call(&env.private(), ALICE, support::get("/smb-credential")).await;
+    assert_eq!(r.json()["password"], "Rotated-Pass-456");
+}
+
+fn peer_ids(v: &serde_json::Value) -> Vec<String> {
+    let mut ids: Vec<String> =
+        v.as_array().unwrap().iter().map(|p| p["peer_id"].as_str().unwrap().into()).collect();
+    ids.sort();
+    ids
+}
+
+#[tokio::test]
+async fn peers_lists_online_user_peers_except_the_caller() {
+    let env = TestEnv::new().await;
+    let r = call(&env.private(), ALICE, support::get("/peers")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    let list = r.json();
+    assert_eq!(peer_ids(&list), vec!["p-admin", "p-bob", "p-owner"]);
+    let bob = list.as_array().unwrap().iter().find(|p| p["peer_id"] == "p-bob").unwrap();
+    assert_eq!(
+        bob,
+        &json!({ "peer_id": "p-bob", "peer_name": "May-Bob", "user_name": "Bob", "email": "bob@gmail.test",
+                 "ip": "100.89.0.3", "receiving": false })
+    );
+}
+
+fn receiving(list: &serde_json::Value, peer: &str) -> bool {
+    list.as_array().unwrap().iter().find(|p| p["peer_id"] == peer).unwrap()["receiving"].as_bool().unwrap()
+}
+
+#[tokio::test]
+async fn presence_sets_receiving_and_expires_after_90s() {
+    let env = TestEnv::new().await;
+    let presence = |on: bool| post_json("POST", "/presence", &json!({ "receiving": on }));
+    let r = call(&env.private(), BOB, presence(true)).await;
+    assert_eq!(r.json(), json!({ "ok": true }));
+    call(&env.private(), ADMIN, presence(true)).await;
+    let list = call(&env.private(), ALICE, support::get("/peers")).await.json();
+    assert!(receiving(&list, "p-bob"));
+    assert!(receiving(&list, "p-admin"));
+
+    call(&env.private(), ADMIN, presence(false)).await;
+    let list = call(&env.private(), ALICE, support::get("/peers")).await.json();
+    assert!(!receiving(&list, "p-admin"));
+
+    tokio::time::pause();
+    tokio::time::advance(std::time::Duration::from_secs(91)).await;
+    let list = call(&env.private(), ALICE, support::get("/peers")).await.json();
+    assert!(!receiving(&list, "p-bob"));
+
+    let r = call(&env.private(), BOB, post_json("POST", "/presence", &json!({ "receiving": "yes" }))).await;
+    assert_eq!(r.code(), "BAD_REQUEST");
+}
+
+#[tokio::test]
+async fn peer_name_keeps_flags_and_rejects_duplicates() {
+    let env = TestEnv::new().await;
+    support::mock_netbird::mount_peer_update_ok(&env.server).await;
+
+    let r = call(&env.private(), ALICE, put_name("May-Ke-Toan")).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.json());
+    assert_eq!(r.json(), json!({ "ok": true, "name": "may-ke-toan" }));
+
+    let puts: Vec<_> = env
+        .server
+        .received_requests()
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|r| r.method.as_str() == "PUT")
+        .collect();
+    assert_eq!(puts.len(), 1);
+    assert_eq!(puts[0].url.path(), "/api/peers/p-alice");
+    let sent: serde_json::Value = serde_json::from_slice(&puts[0].body).unwrap();
+    let fixture = support::mock_netbird::peers_fixture();
+    let orig = fixture.as_array().unwrap().iter().find(|p| p["id"] == "p-alice").unwrap();
+    assert_eq!(sent["name"], "may-ke-toan");
+    for flag in ["ssh_enabled", "login_expiration_enabled", "inactivity_expiration_enabled"] {
+        assert_eq!(sent[flag], orig.get(flag).cloned().unwrap_or(json!(false)), "{flag}");
+    }
+    assert_eq!(sent.get("approval_required"), orig.get("approval_required"));
+
+    let r = call(&env.private(), ALICE, put_name("MAY-BOB")).await;
+    assert_eq!(r.status, StatusCode::CONFLICT);
+    assert_eq!(r.code(), "NAME_TAKEN");
+
+    let r = call(&env.private(), ALICE, put_name("may-alice")).await;
+    assert_eq!(r.status, StatusCode::OK);
+
+    for bad in ["", "-x", "x-", "máy-an", "a b", &"a".repeat(64)] {
+        let r = call(&env.private(), ALICE, put_name(bad)).await;
+        assert_eq!(r.code(), "BAD_REQUEST", "{bad}");
+    }
+
+    let rows = env.audit_rows().await;
+    let results: Vec<_> = rows.iter().filter(|r| r.0 == "peer_rename").map(|r| r.3.as_str()).collect();
+    assert_eq!(results, vec!["ok", "NAME_TAKEN", "ok"]);
+}
+
+#[tokio::test]
+async fn peer_name_upstream_failure_is_503() {
+    let env = TestEnv::new().await;
+    let r = call(&env.private(), ALICE, put_name("may-moi")).await;
+    assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(r.code(), "UPSTREAM_UNAVAILABLE");
+}

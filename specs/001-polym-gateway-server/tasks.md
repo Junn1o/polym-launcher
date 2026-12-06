@@ -145,13 +145,13 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T050 [P] [US4] Contract test trong `gateway/tests/contract_private.rs` cho `GET /me`, `GET /smb-credential` (header `Cache-Control: no-store`), `UNKNOWN_PEER` cho mọi endpoint private khi IP lạ
+- [X] T050 [P] [US4] Contract test trong `gateway/tests/contract_private.rs` cho `GET /me`, `GET /smb-credential` (header `Cache-Control: no-store`), `UNKNOWN_PEER` cho mọi endpoint private khi IP lạ
 
 ### Implementation for User Story 4
 
-- [ ] T051 [P] [US4] Implement `gateway/src/private/me.rs` (`GET /me`) theo `contracts/private-api.md`
-- [ ] T052 [P] [US4] Implement `gateway/src/private/smb.rs` (`GET /smb-credential`): `host` = `data-model.md` `Peer.dns_label` của peer có `server_wt0_ip`, `user` = `smb_user`, `password` đọc file mỗi request (research R8)
-- [ ] T053 [US4] Đăng ký route `/me`, `/smb-credential` trong `gateway/src/private/mod.rs`
+- [X] T051 [P] [US4] Implement `gateway/src/private/me.rs` (`GET /me`) theo `contracts/private-api.md`
+- [X] T052 [P] [US4] Implement `gateway/src/private/smb.rs` (`GET /smb-credential`): `host` = `data-model.md` `Peer.dns_label` của peer có `server_wt0_ip`, `user` = `smb_user`, `password` đọc file mỗi request (research R8)
+- [X] T053 [US4] Đăng ký route `/me`, `/smb-credential` trong `gateway/src/private/mod.rs`
 
 **Checkpoint**: Launcher (feature 004) có đủ API để map ổ
 
@@ -188,12 +188,12 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T061 [P] [US6] Contract test trong `gateway/tests/contract_private.rs` cho `POST /presence` và `GET /peers` (chỉ peer `connected` có user, trừ chính người gọi, hết hạn 90 s bằng clock giả)
+- [X] T061 [P] [US6] Contract test trong `gateway/tests/contract_private.rs` cho `POST /presence` và `GET /peers` (chỉ peer `connected` có user, trừ chính người gọi, hết hạn 90 s bằng clock giả)
 
 ### Implementation for User Story 6
 
-- [ ] T062 [P] [US6] Implement `gateway/src/presence.rs` theo `data-model.md` `Presence` (hết hạn 90 s, dọn sau 10 phút, clock tiêm được để test)
-- [ ] T063 [US6] Implement `gateway/src/private/peers.rs` (`GET /peers`, `POST /presence`) và đăng ký route
+- [X] T062 [P] [US6] Implement `gateway/src/presence.rs` theo `data-model.md` `Presence` (hết hạn 90 s, dọn sau 10 phút, clock tiêm được để test)
+- [X] T063 [US6] Implement `gateway/src/private/peers.rs` (`GET /peers`, `POST /presence`) và đăng ký route
 
 **Checkpoint**: Feature 006 có danh bạ
 
@@ -207,11 +207,11 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 ### Tests for User Story 7 ⚠️
 
-- [ ] T064 [P] [US7] Contract test trong `gateway/tests/contract_private.rs` cho `PUT /peer-name`: tên hợp lệ/không hợp lệ theo `data-model.md` §Quy tắc kiểm tra `name`; `NAME_TAKEN` không phân biệt hoa thường; body gửi lên mock `PUT /api/peers/{id}` giữ nguyên `ssh_enabled`, `login_expiration_enabled`, `inactivity_expiration_enabled`, `approval_required`
+- [X] T064 [P] [US7] Contract test trong `gateway/tests/contract_private.rs` cho `PUT /peer-name`: tên hợp lệ/không hợp lệ theo `data-model.md` §Quy tắc kiểm tra `name`; `NAME_TAKEN` không phân biệt hoa thường; body gửi lên mock `PUT /api/peers/{id}` giữ nguyên `ssh_enabled`, `login_expiration_enabled`, `inactivity_expiration_enabled`, `approval_required`
 
 ### Implementation for User Story 7
 
-- [ ] T065 [US7] Implement `gateway/src/private/peer_name.rs` theo research R4, validate theo `data-model.md` §Quy tắc kiểm tra `name` (GET peer → kiểm trùng trong cache identity làm mới → PUT với cờ cũ → xoá cache → audit `peer_rename`) và đăng ký route
+- [X] T065 [US7] Implement `gateway/src/private/peer_name.rs` theo research R4, validate theo `data-model.md` §Quy tắc kiểm tra `name` (GET peer → kiểm trùng trong cache identity làm mới → PUT với cờ cũ → xoá cache → audit `peer_rename`) và đăng ký route
 
 **Checkpoint**: Feature 007 có API đổi tên
 
@@ -225,11 +225,11 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 ### Tests for User Story 8 ⚠️
 
-- [ ] T066 [P] [US8] Contract test `gateway/tests/contract_release.rs`: manifest 200/404, `Range: bytes=0-99` → 206 đúng 100 byte, `HEAD`, tên có `/`, `\`, `..`, `%2e%2e` → 400, file không tồn tại → 404
+- [X] T066 [P] [US8] Contract test `gateway/tests/contract_release.rs`: manifest 200/404, `Range: bytes=0-99` → 206 đúng 100 byte, `HEAD`, tên có `/`, `\`, `..`, `%2e%2e` → 400, file không tồn tại → 404
 
 ### Implementation for User Story 8
 
-- [ ] T067 [US8] Implement `gateway/src/private/release.rs` dùng `tower_http::services::ServeDir` gốc `release_dir` cộng kiểm tra tên file trước khi chuyển tiếp (research R12) và đăng ký route
+- [X] T067 [US8] Implement `gateway/src/private/release.rs` dùng `tower_http::services::ServeDir` gốc `release_dir` cộng kiểm tra tên file trước khi chuyển tiếp (research R12) và đăng ký route
 
 **Checkpoint**: Feature 008 có nguồn cập nhật
 
