@@ -38,9 +38,12 @@ Thứ tự kiểm tra giống onboard, chỉ bỏ bước key.
 
 200:
 ```json
-{ "host": "polym-server.<nb-dns-domain>", "user": "polym", "password": "…" }
+{ "host": "polym-server.<nb-dns-domain>", "ip": "100.89.253.110", "user": "polym", "password": "…" }
 ```
 - `host` lấy từ `dns_label` của peer có IP `server_wt0_ip`.
+- `ip` là `server_wt0_ip`. Client map share bằng `ip`: tên `host` chỉ phân giải được khi DNS của NetBird bật
+  trên client (tắt bằng `--disable-dns`, hoặc bị phần mềm như Cloudflare WARP ghi đè). Kiểm thực tế
+  2026-12-06: Win11 không phân giải được `host`, map bằng `ip` thành công.
 - `password` đọc từ file mỗi request.
 - Response có header `Cache-Control: no-store`.
 

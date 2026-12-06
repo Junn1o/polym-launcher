@@ -179,7 +179,12 @@ async fn smb_credential_reads_the_file_on_every_request() {
     assert_eq!(r.headers.get("cache-control").unwrap(), "no-store");
     assert_eq!(
         r.json(),
-        json!({ "host": "polym-server.netbird.selfhosted", "user": "polym", "password": support::SMB_PASSWORD })
+        json!({
+            "host": "polym-server.netbird.selfhosted",
+            "ip": "100.89.253.110",
+            "user": "polym",
+            "password": support::SMB_PASSWORD,
+        })
     );
 
     std::fs::write(env.dir.path().join("smb-password"), "Rotated-Pass-456\n").unwrap();

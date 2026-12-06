@@ -210,7 +210,7 @@ START
 **Đổi mật khẩu khi còn nhớ mật khẩu cũ**: dùng chung form reset ở trên (khi đang kết nối). Không bắt nhập mật khẩu cũ, vì IP peer đã đủ để chứng minh danh tính.
 
 ### 3.7 Ổ mạng (D10)
-- Lấy credential qua private `GET /smb-credential`, trả về `{host, user:"polym", password}`. Lưu bằng `cmdkey /add:<host> /user:polym /pass:<pw>`.
+- Lấy credential qua private `GET /smb-credential`, trả về `{host, ip, user:"polym", password}`. Map share bằng `ip` (DNS NetBird có thể tắt trên client). Lưu bằng `cmdkey /add:<ip> /user:polym /pass:<pw>`.
 - `<host>` là tên DNS NetBird của peer server, ví dụ `polym-server.<nb-dns-domain>`.
 - Map ở user context (không elevated):
   `net use P: \\<host>\polym-share /persistent:yes`, `R:` → `polym-release`, `T:` → `polym-tool`. Ký tự ổ có thể đổi trong Cài đặt.
@@ -314,7 +314,7 @@ endpoint trả 403 `UNKNOWN_PEER`.
 | GET | `/me` | `{user_id, email, name, role, idp, peer_id, peer_name, ip}` |
 | POST | `/recovery/enroll` | `{device_id}` → `{recovery_key}` (`Cache-Control: no-store`). Từ chối owner/admin và user không phải local |
 | POST | `/password/reset` | `{new_password}` → `{ok}`. Lỗi như onboard, bỏ bước key |
-| GET | `/smb-credential` | `{host, user, password}` (`Cache-Control: no-store`) |
+| GET | `/smb-credential` | `{host, ip, user, password}` (`Cache-Control: no-store`) |
 | GET | `/peers` | `[{peer_id, peer_name, user_name, email, ip, receiving}]`: peer online có user, trừ máy gọi |
 | POST | `/presence` | `{receiving: bool}` → `{ok}`. Hết hạn sau 90 giây |
 | PUT | `/peer-name` | `{name}` → `{ok, name}`. Tên chuyển chữ thường; trùng thì 409 `NAME_TAKEN` |
