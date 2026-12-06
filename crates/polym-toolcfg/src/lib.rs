@@ -194,7 +194,10 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
             "exe" => Some(ToolKind::Exe),
             "bat" => Some(ToolKind::Bat),
             other => {
-                err(t.kind.span(), format!("tool \"{id}\": kind \"{other}\" không hợp lệ (python | exe | bat)"));
+                err(
+                    t.kind.span(),
+                    format!("tool \"{id}\": kind \"{other}\" không hợp lệ (python | exe | bat)"),
+                );
                 None
             }
         };
@@ -217,7 +220,10 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
         if let Some(icon) = &t.icon {
             let v = icon.get_ref();
             if !v.starts_with("lucide:") && !is_safe_relative(v) {
-                err(icon.span(), format!("tool \"{id}\": icon phải là lucide:<tên> hoặc đường dẫn trong ổ tool"));
+                err(
+                    icon.span(),
+                    format!("tool \"{id}\": icon phải là lucide:<tên> hoặc đường dẫn trong ổ tool"),
+                );
             }
         }
 
@@ -256,16 +262,16 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
             announcement: raw.ui.announcement.clone().unwrap_or_default(),
             home_pinned: raw.ui.home_pinned.clone(),
         },
-        features: raw
-            .features
-            .iter()
-            .filter_map(|(k, v)| v.as_bool().map(|b| (k.clone(), b)))
-            .collect(),
+        features: raw.features.iter().filter_map(|(k, v)| v.as_bool().map(|b| (k.clone(), b))).collect(),
         runtimes: raw.runtimes.iter().map(|(k, v)| (k.clone(), v.get_ref().clone())).collect(),
         categories: raw
             .category
             .iter()
-            .map(|c| Category { id: c.id.get_ref().clone(), name: c.name.clone(), order: c.order.unwrap_or(0) })
+            .map(|c| Category {
+                id: c.id.get_ref().clone(),
+                name: c.name.clone(),
+                order: c.order.unwrap_or(0),
+            })
             .collect(),
         tools,
     })

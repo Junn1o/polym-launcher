@@ -122,16 +122,16 @@ cầu kiểm SC-003, SC-006, SC-009 bằng bộ test. Contract test viết trư�
 
 ### Tests for User Story 3 (TEST-FIRST, constitution X) ⚠️
 
-- [ ] T043 [P] [US3] Viết `gateway/tests/password_reset.rs` trước implementation: ma trận role (`owner`/`admin`/`user`) × idp (`local`/`google`/`other`) × key (đúng/sai/thiếu device/email lạ) × policy (đạt/yếu) cho cả đường onboard và private; kỳ vọng mã lỗi theo `contracts/onboard-api.md` và thứ tự kiểm tra tại đó; wrapper được thay bằng stub ghi nhận stdin; xác nhận `INVALID_KEY` cho email lạ và key sai có thời gian xử lý tương đương (± 50 ms); 6 request đồng thời → tối đa 4 lần verify chạy cùng lúc; permit bị giữ quá 10 s → 503 `UPSTREAM_UNAVAILABLE`
-- [ ] T044 [P] [US3] Contract test `gateway/tests/contract_private.rs` phần `POST /recovery/enroll` và `POST /password/reset` theo `contracts/private-api.md`
+- [X] T043 [P] [US3] Viết `gateway/tests/password_reset.rs` trước implementation: ma trận role (`owner`/`admin`/`user`) × idp (`local`/`google`/`other`) × key (đúng/sai/thiếu device/email lạ) × policy (đạt/yếu) cho cả đường onboard và private; kỳ vọng mã lỗi theo `contracts/onboard-api.md` và thứ tự kiểm tra tại đó; wrapper được thay bằng stub ghi nhận stdin; xác nhận `INVALID_KEY` cho email lạ và key sai có thời gian xử lý tương đương (± 50 ms); 6 request đồng thời → tối đa 4 lần verify chạy cùng lúc; permit bị giữ quá 10 s → 503 `UPSTREAM_UNAVAILABLE`
+- [X] T044 [P] [US3] Contract test `gateway/tests/contract_private.rs` phần `POST /recovery/enroll` và `POST /password/reset` theo `contracts/private-api.md`
 
 ### Implementation for User Story 3
 
-- [ ] T045 [P] [US3] Implement `gateway/src/password.rs`: policy theo `data-model.md` §Quy tắc kiểm tra `new_password`; gọi `sudo -n /usr/local/sbin/polym-nb-passwd <email>` với mật khẩu qua stdin, timeout 30 s, map lỗi sang `UPSTREAM_UNAVAILABLE`, không log stdin
-- [ ] T046 [P] [US3] Implement `gateway/src/recovery.rs`: sinh key 32 byte base64url (`data-model.md` §Quy tắc kiểm tra `recovery_key`), băm argon2id tham số research R6 vào `data-model.md` `recovery.key_hash`, UPSERT theo `recovery.user_id` + `recovery.device_id` (`data-model.md` §Quy tắc kiểm tra `device_id`), verify với thời gian đồng đều (hash giả khi không có dòng), semaphore 4 permit bao mọi hash/verify trong `spawn_blocking` (research R6), `revoke_by_email` theo `recovery.email`
-- [ ] T047 [US3] Implement `gateway/src/reset.rs`: luồng kiểm tra chung (định dạng → policy → [key] → role → idp → wrapper) dùng cho cả hai đường; ghi audit `password_reset_onboard`/`password_reset_private`
-- [ ] T048 [US3] Implement `gateway/src/onboard/password.rs` (`POST /polym/onboard/password/reset`, validate `data-model.md` §Quy tắc kiểm tra `email`, `device_id`, `recovery_key`, `new_password`; chờ permit quá 10 s → `UPSTREAM_UNAVAILABLE`) và đăng ký route
-- [ ] T049 [US3] Implement `gateway/src/private/recovery.rs` (`POST /recovery/enroll`, từ chối owner/admin/không-local) và `gateway/src/private/password.rs` (`POST /password/reset`); đăng ký route trong `gateway/src/private/mod.rs`
+- [X] T045 [P] [US3] Implement `gateway/src/password.rs`: policy theo `data-model.md` §Quy tắc kiểm tra `new_password`; gọi `sudo -n /usr/local/sbin/polym-nb-passwd <email>` với mật khẩu qua stdin, timeout 30 s, map lỗi sang `UPSTREAM_UNAVAILABLE`, không log stdin
+- [X] T046 [P] [US3] Implement `gateway/src/recovery.rs`: sinh key 32 byte base64url (`data-model.md` §Quy tắc kiểm tra `recovery_key`), băm argon2id tham số research R6 vào `data-model.md` `recovery.key_hash`, UPSERT theo `recovery.user_id` + `recovery.device_id` (`data-model.md` §Quy tắc kiểm tra `device_id`), verify với thời gian đồng đều (hash giả khi không có dòng), semaphore 4 permit bao mọi hash/verify trong `spawn_blocking` (research R6), `revoke_by_email` theo `recovery.email`
+- [X] T047 [US3] Implement `gateway/src/reset.rs`: luồng kiểm tra chung (định dạng → policy → [key] → role → idp → wrapper) dùng cho cả hai đường; ghi audit `password_reset_onboard`/`password_reset_private`
+- [X] T048 [US3] Implement `gateway/src/onboard/password.rs` (`POST /polym/onboard/password/reset`, validate `data-model.md` §Quy tắc kiểm tra `email`, `device_id`, `recovery_key`, `new_password`; chờ permit quá 10 s → `UPSTREAM_UNAVAILABLE`) và đăng ký route
+- [X] T049 [US3] Implement `gateway/src/private/recovery.rs` (`POST /recovery/enroll`, từ chối owner/admin/không-local) và `gateway/src/private/password.rs` (`POST /password/reset`); đăng ký route trong `gateway/src/private/mod.rs`
 
 **Checkpoint**: T043, T044 xanh; reset thật trên server với user test (quickstart US3)
 

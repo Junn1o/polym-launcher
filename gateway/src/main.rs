@@ -41,6 +41,7 @@ async fn main() -> anyhow::Result<()> {
             }
         });
     }
+    tokio::task::spawn_blocking(polym_gateway::recovery::warm_up);
     net::spawn_vpn_ip_monitor(state.config.server_wt0_ip, state.vpn_ip_mismatch.clone());
 
     let onboard = net::bind(state.config.onboard_listen).context("bind onboard")?;

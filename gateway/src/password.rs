@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 
-use crate::error::ApiError;
+use crate::error::{ApiError, ErrorCode};
 use crate::secrets::Redacted;
 
 pub const WRAPPER_PATH: &str = "/usr/local/sbin/polym-nb-passwd";
@@ -78,10 +78,70 @@ impl PasswordSetter for SudoWrapper {
     }
 }
 
-pub fn check_policy(_password: &str) -> Result<(), ApiError> {
+pub const MIN_PASSWORD: usize = 8;
+pub const MAX_PASSWORD: usize = 128;
+pub const MAX_EMAIL: usize = 254;
+
+fn weak(message: &str) -> ApiError {
+    ApiError::new(ErrorCode::WeakPassword, message)
+}
+
+// data-model.md, new_password rule. Control characters are refused too: the wrapper reads one line from stdin.
+pub fn check_policy(password: &str) -> Result<(), ApiError> {
+    let len = password.chars().count();
+    if len < MIN_PASSWORD {
+        return Err(weak("Mật khẩu cần ít nhất 8 ký tự"));
+    }
+    if len > MAX_PASSWORD {
+        return Err(weak("Mật khẩu tối đa 128 ký tự"));
+    }
+    if password.chars().any(char::is_control) {
+        return Err(weak("Mật khẩu không được chứa ký tự điều khiển hoặc xuống dòng"));
+    }
+    if !password.chars().any(char::is_uppercase) {
+        return Err(weak("Mật khẩu cần ít nhất 1 chữ hoa"));
+    }
+    if !password.chars().any(|c| c.is_ascii_digit()) {
+        return Err(weak("Mật khẩu cần ít nhất 1 chữ số"));
+    }
+    if !password.chars().any(|c| !c.is_alphanumeric()) {
+        return Err(weak("Mật khẩu cần ít nhất 1 ký tự đặc biệt"));
+    }
     Ok(())
 }
 
-pub fn valid_email(_email: &str) -> bool {
-    true
+// Same pattern as the wrapper (research R7): ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$
+pub fn valid_email(email: &str) -> bool {
+    if email.len() > MAX_EMAIL {
+        return false;
+    }
+    let Some((local, domain)) = email.split_once('@') else {
+        return false;
+    };
+    let Some((host, tld)) = domain.rsplit_once('.') else {
+        return false;
+    };
+    let local_ok =
+        !local.is_empty() && local.bytes().all(|b| b.is_ascii_alphanumeric() || b"._%+-".contains(&b));
+    let host_ok = !host.is_empty() && host.bytes().all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b));
+    let tld_ok = tld.len() >= 2 && tld.bytes().all(|b| b.is_ascii_alphabetic());
+    local_ok && host_ok && tld_ok
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn email_pattern() {
+        for ok in ["an@cty.vn", "a.b+c_d%e-f@sub.example-x.com", "A1@B.CO"] {
+            assert!(valid_email(ok), "{ok}");
+        }
+        for bad in
+            ["", "a@b", "an@cty", "an@@cty.vn", "a b@c.vn", "x;y@a.vn", "an@cty.v1", "@cty.vn", "an@.vn"]
+        {
+            assert!(!valid_email(bad), "{bad}");
+        }
+        assert!(!valid_email(&format!("{}@cty.vn", "a".repeat(250))));
+    }
 }

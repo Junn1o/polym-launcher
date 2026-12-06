@@ -35,7 +35,12 @@ impl Deref for AppState {
 }
 
 impl AppState {
-    pub fn new(config: Config, db: SqlitePool, setter: Arc<dyn PasswordSetter>, recovery: Recovery) -> anyhow::Result<Self> {
+    pub fn new(
+        config: Config,
+        db: SqlitePool,
+        setter: Arc<dyn PasswordSetter>,
+        recovery: Recovery,
+    ) -> anyhow::Result<Self> {
         let netbird = Arc::new(NetbirdClient::new(&config.netbird_api, config.pat_file.clone())?);
         Ok(Self(Arc::new(Inner {
             identity: IdentityCache::new(netbird.clone()),

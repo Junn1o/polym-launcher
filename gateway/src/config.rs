@@ -26,7 +26,8 @@ pub struct Config {
 
 impl Config {
     pub fn load(path: &Path) -> anyhow::Result<Self> {
-        let src = std::fs::read_to_string(path).with_context(|| format!("không đọc được {}", path.display()))?;
+        let src =
+            std::fs::read_to_string(path).with_context(|| format!("không đọc được {}", path.display()))?;
         Self::parse(&src).with_context(|| format!("cấu hình {} không hợp lệ", path.display()))
     }
 

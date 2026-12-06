@@ -13,5 +13,6 @@ pub mod pending;
 pub mod presence;
 pub mod private;
 pub mod recovery;
+pub mod reset;
 pub mod secrets;
 pub mod state;

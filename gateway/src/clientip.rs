@@ -9,11 +9,7 @@ use crate::identity::Caller;
 use crate::state::AppState;
 
 fn socket_ip(parts: &Parts) -> Result<IpAddr, ApiError> {
-    parts
-        .extensions
-        .get::<ConnectInfo<SocketAddr>>()
-        .map(|c| c.0.ip())
-        .ok_or_else(ApiError::internal)
+    parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip()).ok_or_else(ApiError::internal)
 }
 
 // Research R15: Traefik appends the real client address as the last X-Forwarded-For entry;

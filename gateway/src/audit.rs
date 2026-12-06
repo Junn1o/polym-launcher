@@ -45,14 +45,16 @@ pub async fn record(
         result,
         "audit"
     );
-    let r = sqlx::query("INSERT INTO audit (at, action, target_user_id, source_ip, result) VALUES (?, ?, ?, ?, ?)")
-        .bind(now_rfc3339())
-        .bind(action.as_str())
-        .bind(target_user_id)
-        .bind(ip)
-        .bind(result)
-        .execute(pool)
-        .await;
+    let r = sqlx::query(
+        "INSERT INTO audit (at, action, target_user_id, source_ip, result) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(now_rfc3339())
+    .bind(action.as_str())
+    .bind(target_user_id)
+    .bind(ip)
+    .bind(result)
+    .execute(pool)
+    .await;
     if let Err(e) = r {
         tracing::warn!(error = %e, action = action.as_str(), "không ghi được audit vào DB");
     }

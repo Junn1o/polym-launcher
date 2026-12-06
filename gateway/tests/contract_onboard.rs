@@ -76,7 +76,8 @@ async fn pending_lists_only_pending_humans_newest_first() {
 async fn pending_seen_rows_cleaned_when_user_no_longer_pending() {
     let env = TestEnv::new().await;
     call(&env.onboard(), LAN, get("/polym/onboard/pending")).await;
-    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM pending_seen").fetch_one(&env.state.db).await.unwrap();
+    let n: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM pending_seen").fetch_one(&env.state.db).await.unwrap();
     assert_eq!(n, 1);
 
     env.server.reset().await;
@@ -87,7 +88,8 @@ async fn pending_seen_rows_cleaned_when_user_no_longer_pending() {
     env.state.identity.invalidate().await;
 
     call(&env.onboard(), LAN, get("/polym/onboard/pending")).await;
-    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM pending_seen").fetch_one(&env.state.db).await.unwrap();
+    let n: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM pending_seen").fetch_one(&env.state.db).await.unwrap();
     assert_eq!(n, 0);
 }
 
@@ -124,7 +126,12 @@ async fn forwarded_header_from_untrusted_peer_ignored() {
 async fn approve_active_user_is_not_pending() {
     let env = TestEnv::new().await;
     mock_netbird::mount_approve_ok(&env.server).await;
-    let r = call(&env.onboard(), LAN, post_json("POST", "/polym/onboard/approve", &json!({"user_id": "u-alice"}))).await;
+    let r = call(
+        &env.onboard(),
+        LAN,
+        post_json("POST", "/polym/onboard/approve", &json!({"user_id": "u-alice"})),
+    )
+    .await;
     assert_eq!(r.status, StatusCode::CONFLICT);
     assert_eq!(r.code(), "NOT_PENDING");
 }
@@ -132,7 +139,12 @@ async fn approve_active_user_is_not_pending() {
 #[tokio::test]
 async fn approve_unknown_user_is_not_found() {
     let env = TestEnv::new().await;
-    let r = call(&env.onboard(), LAN, post_json("POST", "/polym/onboard/approve", &json!({"user_id": "u-nobody"}))).await;
+    let r = call(
+        &env.onboard(),
+        LAN,
+        post_json("POST", "/polym/onboard/approve", &json!({"user_id": "u-nobody"})),
+    )
+    .await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
     assert_eq!(r.code(), "NOT_FOUND");
 }
@@ -141,7 +153,12 @@ async fn approve_unknown_user_is_not_found() {
 async fn approve_when_netbird_down_is_503() {
     let env = TestEnv::new().await;
     mock_netbird::mount_all_fail(&env.server).await;
-    let r = call(&env.onboard(), LAN, post_json("POST", "/polym/onboard/approve", &json!({"user_id": "u-carol"}))).await;
+    let r = call(
+        &env.onboard(),
+        LAN,
+        post_json("POST", "/polym/onboard/approve", &json!({"user_id": "u-carol"})),
+    )
+    .await;
     assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(r.code(), "UPSTREAM_UNAVAILABLE");
 }
@@ -153,7 +170,8 @@ async fn approve_rejects_bad_and_oversized_bodies() {
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert_eq!(r.code(), "BAD_REQUEST");
 
-    let r = call(&env.onboard(), LAN, post_json("POST", "/polym/onboard/approve", &json!({"user_id": ""}))).await;
+    let r =
+        call(&env.onboard(), LAN, post_json("POST", "/polym/onboard/approve", &json!({"user_id": ""}))).await;
     assert_eq!(r.code(), "BAD_REQUEST");
 
     let big = json!({"user_id": "x".repeat(17 * 1024)});
@@ -242,7 +260,12 @@ async fn approve_netbird_4xx_for_already_active_maps_to_not_pending() {
         .mount(&server)
         .await;
     let env = TestEnv::with_server(server, Default::default()).await;
-    let r = call(&env.onboard(), LAN, post_json("POST", "/polym/onboard/approve", &json!({"user_id": "u-carol"}))).await;
+    let r = call(
+        &env.onboard(),
+        LAN,
+        post_json("POST", "/polym/onboard/approve", &json!({"user_id": "u-carol"})),
+    )
+    .await;
     assert_eq!(r.status, StatusCode::CONFLICT);
     assert_eq!(r.code(), "NOT_PENDING");
 }
@@ -250,7 +273,9 @@ async fn approve_netbird_4xx_for_already_active_maps_to_not_pending() {
 #[tokio::test]
 async fn onboard_has_no_invite_endpoints() {
     let env = TestEnv::new().await;
-    for uri in ["/polym/onboard/invite", "/polym/onboard/invites/nbi_abc", "/polym/onboard/invites/nbi_abc/accept"] {
+    for uri in
+        ["/polym/onboard/invite", "/polym/onboard/invites/nbi_abc", "/polym/onboard/invites/nbi_abc/accept"]
+    {
         let r = call(&env.onboard(), LAN, get(uri)).await;
         assert_eq!(r.status, StatusCode::NOT_FOUND, "{uri}");
         let r = call(&env.onboard(), LAN, post_json("POST", uri, &Value::Null)).await;

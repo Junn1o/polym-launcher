@@ -1,5 +1,6 @@
 mod approve;
 mod health;
+mod password;
 mod pending;
 
 use axum::Router;
@@ -12,4 +13,5 @@ pub fn routes() -> Router<AppState> {
         .route("/health", get(health::health))
         .route("/pending", get(pending::list))
         .route("/approve", post(approve::approve))
+        .route("/password/reset", post(password::reset))
 }

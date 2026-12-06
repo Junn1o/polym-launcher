@@ -57,7 +57,8 @@ pub fn read_secret(path: &Path) -> Result<Redacted, SecretError> {
         _ => SecretError::Io { path: path.to_owned(), source: e },
     })?;
     check_mode(path, &meta)?;
-    let mut raw = std::fs::read_to_string(path).map_err(|e| SecretError::Io { path: path.to_owned(), source: e })?;
+    let mut raw =
+        std::fs::read_to_string(path).map_err(|e| SecretError::Io { path: path.to_owned(), source: e })?;
     let value = Redacted::new(raw.trim_end_matches(['\r', '\n']));
     raw.zeroize();
     if value.expose().is_empty() {

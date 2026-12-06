@@ -44,7 +44,8 @@ pub async fn approve(
         return Err(ApiError::bad_request("user_id không hợp lệ"));
     }
 
-    let lock = state.approve_locks.entry(user_id.clone()).or_insert_with(|| Arc::new(Default::default())).clone();
+    let lock =
+        state.approve_locks.entry(user_id.clone()).or_insert_with(|| Arc::new(Default::default())).clone();
     let result = {
         let _held = lock.lock().await;
         do_approve(&state, &user_id).await

@@ -81,10 +81,7 @@ pub async fn mount_invite_ok(server: &MockServer) {
 
 pub async fn mount_all_fail(server: &MockServer) {
     server.reset().await;
-    Mock::given(path_regex(".*"))
-        .respond_with(ResponseTemplate::new(502))
-        .mount(server)
-        .await;
+    Mock::given(path_regex(".*")).respond_with(ResponseTemplate::new(502)).mount(server).await;
 }
 
 pub fn with_pending(users: &mut Value, id: &str, pending: bool) {

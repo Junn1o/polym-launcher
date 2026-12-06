@@ -78,9 +78,14 @@ fn duplicate_tool_id_rejected() {
 
 #[test]
 fn duplicate_category_id_rejected() {
-    let src = VALID.replace("id = \"util\"", "id = \"design\"").replace("category = \"util\"", "category = \"design\"");
+    let src = VALID
+        .replace("id = \"util\"", "id = \"design\"")
+        .replace("category = \"util\"", "category = \"design\"");
     let e = errs(&src);
-    assert!(e.iter().any(|(l, m)| *l == line_of(&src, "name = \"Tiện ích\"") - 1 && m.contains("trùng")), "{e:?}");
+    assert!(
+        e.iter().any(|(l, m)| *l == line_of(&src, "name = \"Tiện ích\"") - 1 && m.contains("trùng")),
+        "{e:?}"
+    );
 }
 
 #[test]
@@ -144,6 +149,8 @@ fn bad_accent_is_not_error() {
 
 #[test]
 fn multiple_errors_reported_together() {
-    let src = VALID.replace("kind = \"bat\"", "kind = \"ps1\"").replace("category = \"design\"", "category = \"nope\"");
+    let src = VALID
+        .replace("kind = \"bat\"", "kind = \"ps1\"")
+        .replace("category = \"design\"", "category = \"nope\"");
     assert!(errs(&src).len() >= 2);
 }
