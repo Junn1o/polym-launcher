@@ -41,8 +41,8 @@ http_code() {
 
 step_verify() {
     [ "$DRY_RUN" = 1 ] && return 0
-    local code i
-    for i in $(seq 1 10); do
+    local code
+    for _ in $(seq 1 10); do
         code="$(http_code "http://$ONBOARD_ADDR/polym/onboard/health")"
         [ "$code" = 200 ] && break
         sleep 1

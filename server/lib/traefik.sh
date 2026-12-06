@@ -27,8 +27,8 @@ https_code() {
 }
 
 traefik_checks_pass() {
-    local i health api dash
-    for i in $(seq 1 15); do
+    local health api dash
+    for _ in $(seq 1 15); do
         health="$(https_code /polym/onboard/health)"
         api="$(https_code /api/users)"
         dash="$(https_code /)"

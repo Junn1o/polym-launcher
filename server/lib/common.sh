@@ -167,7 +167,9 @@ EOF
 do_rollback() {
     local dir="$1"
     dir="$ROOT${dir#"$ROOT"}"
-    [ -f "$dir/manifest" ] && [ -x "$dir/rollback.sh" ] || die_prereq "không thấy bản backup hợp lệ ở $dir"
+    if [ ! -f "$dir/manifest" ] || [ ! -x "$dir/rollback.sh" ]; then
+        die_prereq "không thấy bản backup hợp lệ ở $dir"
+    fi
     if [ -s "$dir/SHA256SUMS" ]; then
         (cd "$dir/files" && sha256sum --quiet -c ../SHA256SUMS) || die_prereq "bản backup bị thay đổi (SHA256 không khớp)"
     fi

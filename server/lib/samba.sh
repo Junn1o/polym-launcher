@@ -76,8 +76,7 @@ step_samba() {
         systemctl daemon-reload
         systemctl restart smbd.service
     fi
-    local i
-    for i in $(seq 1 15); do
+    for _ in $(seq 1 15); do
         smb_listening && break
         sleep 1
     done
