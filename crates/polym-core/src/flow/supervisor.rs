@@ -252,7 +252,8 @@ impl Supervisor {
             None => {
                 self.up = None;
                 self.up_started = None;
-                let outcome = UpOutcome { login_url: None, exit: UpExit::Failed(None), output_tail: String::new() };
+                let outcome =
+                    UpOutcome { login_url: None, exit: UpExit::Failed(None), output_tail: String::new() };
                 self.on_up_exit(outcome).await;
             }
         }

@@ -18,9 +18,11 @@ use polym_core::site::Site;
 use tokio::sync::{mpsc, oneshot, watch};
 
 pub fn status(name: &str) -> NetbirdStatus {
-    let raw =
-        std::fs::read_to_string(format!("{}/tests/fixtures/status-0.84.1-{name}.json", env!("CARGO_MANIFEST_DIR")))
-            .unwrap();
+    let raw = std::fs::read_to_string(format!(
+        "{}/tests/fixtures/status-0.84.1-{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
     parse_status(&raw).unwrap()
 }
 
@@ -111,7 +113,11 @@ impl NetbirdCli for FakeCli {
             let Some(plan) = plan else {
                 let _ = kill_rx.await;
                 let _ = tx
-                    .send(UpEvent::Exited(UpOutcome { login_url: None, exit: UpExit::Killed, output_tail: String::new() }))
+                    .send(UpEvent::Exited(UpOutcome {
+                        login_url: None,
+                        exit: UpExit::Killed,
+                        output_tail: String::new(),
+                    }))
                     .await;
                 return;
             };

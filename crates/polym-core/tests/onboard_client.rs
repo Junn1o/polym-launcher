@@ -62,9 +62,10 @@ async fn pending_errors() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/polym/onboard/pending"))
-        .respond_with(ResponseTemplate::new(503).set_body_json(
-            json!({"error":{"code":"UPSTREAM_UNAVAILABLE","message":"x"}}),
-        ))
+        .respond_with(
+            ResponseTemplate::new(503)
+                .set_body_json(json!({"error":{"code":"UPSTREAM_UNAVAILABLE","message":"x"}})),
+        )
         .mount(&server)
         .await;
     assert_eq!(client(&server).await.pending().await.unwrap_err(), LauncherError::UpstreamUnavailable);
@@ -72,7 +73,9 @@ async fn pending_errors() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/polym/onboard/pending"))
-        .respond_with(ResponseTemplate::new(500).set_body_json(json!({"error":{"code":"INTERNAL","message":""}})))
+        .respond_with(
+            ResponseTemplate::new(500).set_body_json(json!({"error":{"code":"INTERNAL","message":""}})),
+        )
         .mount(&server)
         .await;
     assert_eq!(client(&server).await.pending().await.unwrap_err(), LauncherError::ServerError);

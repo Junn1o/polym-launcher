@@ -86,11 +86,7 @@ impl LauncherError {
     }
 
     pub fn from_reqwest(e: &reqwest::Error) -> Self {
-        if e.is_connect() || e.is_timeout() || e.is_request() {
-            Self::NoNetwork
-        } else {
-            Self::ServerError
-        }
+        if e.is_connect() || e.is_timeout() || e.is_request() { Self::NoNetwork } else { Self::ServerError }
     }
 }
 

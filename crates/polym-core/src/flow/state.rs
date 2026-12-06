@@ -120,7 +120,11 @@ impl Snapshot {
                 s.status_bar = bar(Tone::Error, "Tài khoản bị khoá");
             }
             AppState::Connected(c) => {
-                s.connected = Some(ConnectedView { ip: c.ip.clone(), name: c.name.clone(), peers_online: c.peers_online });
+                s.connected = Some(ConnectedView {
+                    ip: c.ip.clone(),
+                    name: c.name.clone(),
+                    peers_online: c.peers_online,
+                });
                 let text = if c.name.is_empty() {
                     format!("Đã kết nối · {} máy online", c.peers_online)
                 } else {

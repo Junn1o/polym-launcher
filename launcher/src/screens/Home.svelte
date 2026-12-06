@@ -1,0 +1,62 @@
+<script lang="ts">
+  import House from "@lucide/svelte/icons/house";
+  import type { Snapshot } from "../lib/ipc";
+
+  let { snapshot }: { snapshot: Snapshot } = $props();
+  let page = $state<"home">("home");
+</script>
+
+<div class="panel">
+  <nav>
+    <button class:active={page === "home"} onclick={() => (page = "home")}>
+      <House size={18} /> Trang chủ
+    </button>
+  </nav>
+  <main>
+    {#if snapshot.connected}
+      <section class="card">
+        <h1>Đã kết nối mạng công ty</h1>
+        <p>Tên máy: <strong>{snapshot.connected.name || "không rõ"}</strong></p>
+        <p>Địa chỉ trong mạng: <strong>{snapshot.connected.ip || "không rõ"}</strong></p>
+        <p class="muted">{snapshot.connected.peers_online} máy đang online</p>
+      </section>
+    {/if}
+  </main>
+</div>
+
+<style>
+  .panel {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    min-height: calc(100vh - 49px);
+  }
+  nav {
+    border-right: 1px solid var(--border);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  nav button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    background: none;
+    text-align: left;
+  }
+  nav button.active {
+    background: var(--neutral-bg);
+    font-weight: 600;
+  }
+  main {
+    padding: 24px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    max-width: 520px;
+  }
+</style>
