@@ -26,6 +26,8 @@ setup() {
     conf="$POLYM_ROOT/etc/samba/smb.conf"
     grep -q "map to guest = never" "$conf"
     grep -q "wide links = no" "$conf"
+    last_bind="$(grep 'bind interfaces only' "$conf" | tail -n1 | tr -d ' ')"
+    [ "$last_bind" = "bindinterfacesonly=no" ]
     [ "$(tail -n1 "$conf")" = "include = /etc/samba/polym.conf" ]
     block_line="$(grep -n 'BEGIN polym global' "$conf" | cut -d: -f1)"
     share_line="$(grep -n '^\[polym\]' "$conf" | cut -d: -f1)"
@@ -102,7 +104,7 @@ setup() {
     sed -i 's|^release_dir = .*|release_dir = "/srv/custom-release"|' "$conf"
 
     export STUB_WT0_IP=100.89.253.111 STUB_TRAEFIK_IP=172.30.0.11
-    rm -f "$STUB_STATE/smbd-on-wt0"
+    rm -f "$STUB_STATE/smbd-listening"
     new_backup_dir
     run_install
     [ "$status" -eq 0 ] || { echo "$output"; false; }
@@ -154,4 +156,18 @@ setup() {
     [ "$status" -eq 0 ]
     [[ "$output" != *"nbp_fake_pat"* ]]
     ! grep -q "nbp_fake_pat" "$STUB_STATE/calls.log"
+}
+
+@test "a new gateway binary replaces the installed one by rename, not in place" {
+    run_install
+    [ "$status" -eq 0 ]
+    dest="$POLYM_ROOT/usr/local/bin/polym-gateway"
+    old_inode="$(ls -i "$dest" | awk '{print $1}')"
+    printf '#!/bin/sh\necho v2\n' >"$POLYM_BIN_DIR/polym-gateway"
+    new_backup_dir
+    run_install
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    cmp -s "$POLYM_BIN_DIR/polym-gateway" "$dest"
+    [ "$(ls -i "$dest" | awk '{print $1}')" != "$old_inode" ]
+    [ ! -e "$dest.polym-new" ]
 }

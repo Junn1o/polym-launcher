@@ -1,10 +1,14 @@
 # shellcheck shell=bash
-# Step 6: Polym shares, [global] hardening block, smbd ordering after NetBird (FR-051, FR-052, research R9).
+# Step 7: Polym shares, [global] hardening block, smbd ordering after NetBird (FR-051, FR-052, research R9).
 
 GLOBAL_BEGIN="# BEGIN polym global"
 GLOBAL_END="# END polym global"
 
 NETBIRD_UNIT="netbird.service"
+
+smb_listening() {
+    ss -ltn | grep -qE '(0\.0\.0\.0|\*|\[::\]):445 '
+}
 
 # Rebuild smb.conf: drop any old polym global block, insert the fresh one at the end of [global]
 # (later values win in Samba), and make sure the include line is the last line.
@@ -68,15 +72,14 @@ step_samba() {
 
     [ "$DRY_RUN" = 1 ] && return 0
     testparm -s "$smbconf" >/dev/null 2>&1 || fail "testparm báo lỗi cấu hình Samba"
-    if [ "$changed_any" = 1 ] || ! ss -ltn | grep -q "${WT0_IP}:445"; then
+    if [ "$changed_any" = 1 ] || ! smb_listening; then
         systemctl daemon-reload
         systemctl restart smbd.service
     fi
-    local i
-    for i in $(seq 1 15); do
-        ss -ltn | grep -q "${WT0_IP}:445" && break
+    for _ in $(seq 1 15); do
+        smb_listening && break
         sleep 1
     done
-    ss -ltn | grep -q "${WT0_IP}:445" || fail "smbd không nghe trên ${WT0_IP}:445"
-    ok "smbd nghe trên ${WT0_IP}:445"
+    smb_listening || fail "smbd không nghe trên :445"
+    ok "smbd nghe trên :445 (mọi interface, nftables giới hạn ở ${VPN_IF}/lo)"
 }

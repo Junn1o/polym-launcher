@@ -46,7 +46,7 @@ sudo ./server/install.sh              # chạy lần 2: mọi bước phải là
 | US2 | `curl -s -o /dev/null -w '%{http_code}' https://vpn.junnio.online/api/users` | `401` (route NetBird còn nguyên) |
 | US2 | Từ máy LAN ngoài VPN: `nc -zv 192.168.1.52 445`, `nc -zv 192.168.1.52 7000`, `nc -zv 172.30.0.1 8091` | đều bị từ chối hoặc timeout |
 | US2 | Từ máy trong VPN: `net use T: \\<host>\polym-tool`, sau đó thử ghi vào `T:` | đọc được, ghi bị từ chối; ghi vào `polym-share` thì được |
-| US2 | `ss -ltn \| grep 100.89.253.110:445` | có dòng LISTEN |
+| US2 | `ss -ltn \| grep ':445'` | có `0.0.0.0:445` (LAN bị nftables chặn, xem dòng `nc` ở trên) |
 | US2 | Lấp đầy `share` bằng `fallocate` tới khi đĩa đầy, chạy `sudo /usr/local/sbin/polym-share-cleanup`, gọi health | Script chạy hết, exit 0; health `200`. Xoá file thử sau đó |
 | US2 | `sudo reboot`, chờ 2 phút, gọi lại health | `200` (SC-008) |
 | SC-005 | Từ máy trong VPN chạy `ping -t <peer khác>` trong suốt lúc `install.sh` chạy | Gián đoạn dài nhất ≤ 30 s |

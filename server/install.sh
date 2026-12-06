@@ -84,8 +84,9 @@ step_users
 step_dirs
 step_gateway
 step_wrapper
-step_samba
+# Firewall first: smbd listens on every interface and relies on nftables to stay off the LAN.
 if [ "$SKIP_FIREWALL" = 1 ]; then skip "firewall (--skip-firewall)"; else step_firewall; fi
+step_samba
 if [ "$SKIP_TRAEFIK" = 1 ]; then skip "Traefik (--skip-traefik)"; else step_traefik; fi
 step_cron
 step_verify

@@ -124,16 +124,20 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
     vào cuối `smb.conf`.
   - Trong `[global]` có sẵn, chỉ sửa hai tham số qua một khối có marker: `map to guest = never`,
     `wide links = no`.
-  - Giữ nguyên `interfaces = lo wt0`, `bind interfaces only = yes`, `server min protocol = SMB3`,
+  - Khối marker đặt `bind interfaces only = no`: smbd nghe mọi interface, nftables (R10) chặn 139/445
+    ngoài `wt0`/`lo`. Bước firewall chạy trước bước Samba. Giữ nguyên `server min protocol = SMB3`,
     `server signing = required` (đã có sẵn).
   - Drop-in `/etc/systemd/system/smbd.service.d/polym.conf` với `After=netbird.service` và
     `Wants=netbird.service`, kèm `ExecStartPre` chờ `wt0` có IPv4 (tối đa 60 s).
-  - Kiểm tra sau cài: `ss -ltn` phải có `100.89.253.110:445`.
-- **Rationale**: Spike S5: smbd chỉ nghe `127.0.0.1:445`. Share `[polym]` cũ phải giữ nguyên (FR-052).
+  - Kiểm tra sau cài: `ss -ltn` phải có `0.0.0.0:445` (hoặc `*:445`, `[::]:445`).
+- **Rationale**: Spike S5: smbd chỉ nghe `127.0.0.1:445`. Lần cài thật 2026-12-06: `wt0` đã có IPv4
+  trước khi smbd khởi động (ExecStartPre thành công) mà smbd vẫn chỉ nghe `127.0.0.1`, nên
+  `interfaces = lo wt0` + `bind interfaces only = yes` không dùng được với `wt0`. Share `[polym]` cũ
+  phải giữ nguyên (FR-052).
 - **Chưa xác minh**: tên unit NetBird trên host (dự kiến `netbird.service`). Script kiểm tra bằng
   `systemctl list-units` trước khi ghi drop-in.
-- **Alternatives considered**: `bind interfaces only = no` cộng firewall (mở 445 trên mọi interface nếu
-  firewall tắt).
+- **Alternatives considered**: `interfaces = lo <wt0 IP>/16` (bind theo IP). Không chọn; người dùng
+  chọn bind mọi interface. Rủi ro: chạy với `--skip-firewall` thì 445 mở trên LAN.
 
 ## R10. Firewall
 

@@ -29,11 +29,11 @@ Script dừng với exit 2 kèm hướng dẫn nếu thiếu một trong các đ
 | 3 | dirs | `/disk/polym/{share,release,tool}`, `share/_inbox`, `release/launcher`. Quyền: share `polym:polym 2775`; release và tool `root:polym-admins 2775` |
 | 4 | gateway | Cài binary vào `/usr/local/bin/`, `/etc/polym/gateway.toml`: chưa có thì tạo; có rồi thì chỉ cập nhật `private_listen`, `server_wt0_ip`, `trusted_proxy` theo IP `wt0` và IP Traefik hiện tại, restart gateway khi đổi (research R20), `/var/lib/polym`, unit `polym-gateway.service` |
 | 5 | wrapper | `/usr/local/sbin/polym-nb-passwd` (0755 root), `/etc/sudoers.d/polym` (0440, kiểm tra bằng `visudo -c`) |
-| 6 | samba | `/etc/samba/polym.conf`, dòng `include`, khối marker trong `[global]`, drop-in smbd. Chạy `testparm -s`, restart smbd, rồi kiểm tra `ss -ltn` có `<wt0 IP>:445` |
-| 7 | firewall | `/etc/nftables.d/polym.nft` và `polym-nft.service`. Kiểm tra `nft list table inet polym` |
+| 6 | firewall | `/etc/nftables.d/polym.nft` và `polym-nft.service`. Kiểm tra `nft list table inet polym` |
+| 7 | samba | `/etc/samba/polym.conf`, dòng `include`, khối marker trong `[global]`, drop-in smbd. Chạy `testparm -s`, restart smbd, rồi kiểm tra `ss -ltn` có `0.0.0.0:445`. Bước này chạy sau bước firewall |
 | 8 | traefik | Ghép khối router/service giữa marker `# BEGIN polym`/`# END polym`, ghi đè tại chỗ. Khối hiện tại khác hash đã lưu (bị sửa tay) thì `[FAIL]` + diff, trừ khi có `--force-traefik`. Kiểm tra 3 URL (research R11); thất bại thì tự rollback bước này |
 | 9 | cron | `/usr/local/sbin/polym-share-cleanup`, `/etc/default/polym-cleanup` (`CLEANUP_DAYS=7`, `INBOX_DAYS=30`), `/etc/cron.d/polym-share-cleanup` (hằng ngày 03:30). Theo research R19: file ngoài `_inbox` quá N ngày, file trong `_inbox/<user>/` quá M ngày; giữ `_inbox` và `_inbox/<user>/` |
-| 10 | verify | Gọi `curl` tới health onboard và private, kiểm tra Samba trên `wt0`, in tóm tắt |
+| 10 | verify | Gọi `curl` tới health onboard qua `https://<domain>` (trực tiếp `ONBOARD_ADDR` khi `--skip-traefik`, vì host tự gọi IP bridge bị timeout) và private, kiểm tra Samba nghe `:445`, in tóm tắt |
 
 ## Đầu ra
 

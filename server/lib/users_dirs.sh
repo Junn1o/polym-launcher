@@ -89,6 +89,7 @@ ensure_dir() {
 
 step_dirs() {
     local disk
+    # shellcheck disable=SC2153 # DISK is set by install.sh
     disk="$(p "$DISK")"
     ensure_dir "$disk" root root 755
     ensure_dir "$disk/share" polym polym 2775

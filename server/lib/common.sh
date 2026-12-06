@@ -68,10 +68,14 @@ install_file() {
     fi
     backup_file "$dest"
     mkdir -p "$(dirname "$dest")"
-    if [ -e "$dest" ]; then
-        cat "$src" >"$dest"
+    if [ -e "$dest" ] && [ ! -x "$dest" ]; then
+        # In place, so files bind-mounted into containers (Traefik dynamic config) keep their inode.
+        cat "$src" >"$dest" || fail "không ghi được $dest"
     else
-        cp "$src" "$dest"
+        # Rename over a running binary instead of writing into it (ETXTBSY).
+        if ! { cp "$src" "$dest.polym-new" && mv -f "$dest.polym-new" "$dest"; }; then
+            fail "không ghi được $dest"
+        fi
     fi
     chmod "$mode" "$dest"
     chown "$owner:$group" "$dest"
@@ -135,12 +139,13 @@ while read -r state rel; do
     case "$state" in
         present)
             mkdir -p "$ROOT$(dirname "$rel")"
-            if [ -e "$ROOT$rel" ]; then
+            if [ -e "$ROOT$rel" ] && [ ! -x "$ROOT$rel" ]; then
                 cat "$B/files$rel" >"$ROOT$rel"
                 chmod --reference="$B/files$rel" "$ROOT$rel"
                 chown --reference="$B/files$rel" "$ROOT$rel"
             else
-                cp -a "$B/files$rel" "$ROOT$rel"
+                cp -a "$B/files$rel" "$ROOT$rel.polym-new"
+                mv -f "$ROOT$rel.polym-new" "$ROOT$rel"
             fi
             ;;
         absent)
@@ -167,7 +172,9 @@ EOF
 do_rollback() {
     local dir="$1"
     dir="$ROOT${dir#"$ROOT"}"
-    [ -f "$dir/manifest" ] && [ -x "$dir/rollback.sh" ] || die_prereq "không thấy bản backup hợp lệ ở $dir"
+    if [ ! -f "$dir/manifest" ] || [ ! -x "$dir/rollback.sh" ]; then
+        die_prereq "không thấy bản backup hợp lệ ở $dir"
+    fi
     if [ -s "$dir/SHA256SUMS" ]; then
         (cd "$dir/files" && sha256sum --quiet -c ../SHA256SUMS) || die_prereq "bản backup bị thay đổi (SHA256 không khớp)"
     fi

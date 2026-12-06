@@ -24,6 +24,12 @@ pub async fn credential(State(state): State<AppState>, _caller: Caller) -> ApiRe
         tracing::error!(error = %e, "không đọc được mật khẩu Samba");
         ApiError::internal()
     })?;
-    let body = json!({ "host": host, "user": state.config.smb_user, "password": password.expose() });
+    // `ip` lets clients map the shares when NetBird DNS is off or overridden on their machine.
+    let body = json!({
+        "host": host,
+        "ip": state.config.server_wt0_ip.to_string(),
+        "user": state.config.smb_user,
+        "password": password.expose(),
+    });
     Ok(([(CACHE_CONTROL, "no-store")], Json(body)).into_response())
 }

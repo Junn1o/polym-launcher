@@ -210,7 +210,7 @@ START
 **Đổi mật khẩu khi còn nhớ mật khẩu cũ**: dùng chung form reset ở trên (khi đang kết nối). Không bắt nhập mật khẩu cũ, vì IP peer đã đủ để chứng minh danh tính.
 
 ### 3.7 Ổ mạng (D10)
-- Lấy credential qua private `GET /smb-credential`, trả về `{host, user:"polym", password}`. Lưu bằng `cmdkey /add:<host> /user:polym /pass:<pw>`.
+- Lấy credential qua private `GET /smb-credential`, trả về `{host, ip, user:"polym", password}`. Map share bằng `ip` (DNS NetBird có thể tắt trên client). Lưu bằng `cmdkey /add:<ip> /user:polym /pass:<pw>`.
 - `<host>` là tên DNS NetBird của peer server, ví dụ `polym-server.<nb-dns-domain>`.
 - Map ở user context (không elevated):
   `net use P: \\<host>\polym-share /persistent:yes`, `R:` → `polym-release`, `T:` → `polym-tool`. Ký tự ổ có thể đổi trong Cài đặt.
@@ -219,8 +219,7 @@ START
 - Samba:
   ```ini
   [global]
-    interfaces = wt0
-    bind interfaces only = yes
+    bind interfaces only = no   # smbd không bind wt0 theo tên; nftables giới hạn 139/445 ở wt0/lo
     server min protocol = SMB3
     server signing = mandatory
     map to guest = never
@@ -244,7 +243,7 @@ START
   Admin ghi vào `release` và `tool` trực tiếp trên server (SSH/SFTP), không ghi qua SMB.
 - Hiện trạng Samba trên server (spike S5): Samba 4.17.12 đã cài và đang chạy, với share cũ `[polym]` (`/srv/polym-share`, `@polym-admins`). Launcher chỉ dùng 3 share theo thiết kế ở trên. Script cài đặt phải:
   - sửa `[global]` thành `map to guest = never` và thêm `wide links = no` (hiện là `Bad User` và `Yes`);
-  - đảm bảo smbd listen trên IP của `wt0`. Hiện smbd chỉ listen `127.0.0.1:445`, vì khởi động trước khi `wt0` có IP mà `bind interfaces only = yes`. Cách xử lý: drop-in systemd cho `smbd` với `After=netbird.service` và `Wants=netbird.service`, kèm kiểm tra sau cài bằng `ss -ltn | grep 100.`;
+  - đảm bảo client VPN tới được smbd. Với `bind interfaces only = yes`, smbd chỉ listen `127.0.0.1:445` kể cả khi `wt0` đã có IP. Cách xử lý: `bind interfaces only = no`, nftables chặn 139/445 ngoài `wt0`/`lo` (bước firewall chạy trước Samba), drop-in `After=netbird.service`, kiểm tra sau cài bằng `ss -ltn | grep ':445'`;
   - không đụng share `[polym]` cũ.
 - `share/`: cron xoá file cũ hơn N ngày (mặc định 7). Có cấu trúc `share/_inbox/<user-slug>/` dùng cho fallback P2P.
 - NetBird ACL: group user → peer `polym-server` cho TCP 445 và 7000. Nếu policy mặc định "All" vẫn bật thì không cần thêm.
@@ -315,7 +314,7 @@ endpoint trả 403 `UNKNOWN_PEER`.
 | GET | `/me` | `{user_id, email, name, role, idp, peer_id, peer_name, ip}` |
 | POST | `/recovery/enroll` | `{device_id}` → `{recovery_key}` (`Cache-Control: no-store`). Từ chối owner/admin và user không phải local |
 | POST | `/password/reset` | `{new_password}` → `{ok}`. Lỗi như onboard, bỏ bước key |
-| GET | `/smb-credential` | `{host, user, password}` (`Cache-Control: no-store`) |
+| GET | `/smb-credential` | `{host, ip, user, password}` (`Cache-Control: no-store`) |
 | GET | `/peers` | `[{peer_id, peer_name, user_name, email, ip, receiving}]`: peer online có user, trừ máy gọi |
 | POST | `/presence` | `{receiving: bool}` → `{ok}`. Hết hạn sau 90 giây |
 | PUT | `/peer-name` | `{name}` → `{ok, name}`. Tên chuyển chữ thường; trùng thì 409 `NAME_TAKEN` |
