@@ -33,7 +33,7 @@ Script dừng với exit 2 kèm hướng dẫn nếu thiếu một trong các đ
 | 7 | samba | `/etc/samba/polym.conf`, dòng `include`, khối marker trong `[global]`, drop-in smbd. Chạy `testparm -s`, restart smbd, rồi kiểm tra `ss -ltn` có `0.0.0.0:445`. Bước này chạy sau bước firewall |
 | 8 | traefik | Ghép khối router/service giữa marker `# BEGIN polym`/`# END polym`, ghi đè tại chỗ. Khối hiện tại khác hash đã lưu (bị sửa tay) thì `[FAIL]` + diff, trừ khi có `--force-traefik`. Kiểm tra 3 URL (research R11); thất bại thì tự rollback bước này |
 | 9 | cron | `/usr/local/sbin/polym-share-cleanup`, `/etc/default/polym-cleanup` (`CLEANUP_DAYS=7`, `INBOX_DAYS=30`), `/etc/cron.d/polym-share-cleanup` (hằng ngày 03:30). Theo research R19: file ngoài `_inbox` quá N ngày, file trong `_inbox/<user>/` quá M ngày; giữ `_inbox` và `_inbox/<user>/` |
-| 10 | verify | Gọi `curl` tới health onboard và private, kiểm tra Samba trên `wt0`, in tóm tắt |
+| 10 | verify | Gọi `curl` tới health onboard qua `https://<domain>` (trực tiếp `ONBOARD_ADDR` khi `--skip-traefik`, vì host tự gọi IP bridge bị timeout) và private, kiểm tra Samba nghe `:445`, in tóm tắt |
 
 ## Đầu ra
 

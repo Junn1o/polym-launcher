@@ -41,14 +41,21 @@ http_code() {
 
 step_verify() {
     [ "$DRY_RUN" = 1 ] && return 0
-    local code
+    local code url
+    # Through Traefik, like real clients: on the server a request from the host itself to
+    # the bridge address times out, while Traefik reaches it fine.
+    if [ "$SKIP_TRAEFIK" = 1 ]; then
+        url="http://$ONBOARD_ADDR/polym/onboard/health"
+    else
+        url="https://$DOMAIN/polym/onboard/health"
+    fi
     for _ in $(seq 1 10); do
-        code="$(http_code "http://$ONBOARD_ADDR/polym/onboard/health")"
+        code="$(http_code "$url")"
         [ "$code" = 200 ] && break
         sleep 1
     done
-    [ "$code" = 200 ] || fail "gateway onboard không trả lời (http://$ONBOARD_ADDR, mã $code)"
-    ok "gateway onboard trả 200"
+    [ "$code" = 200 ] || fail "gateway onboard không trả lời ($url, mã $code)"
+    ok "gateway onboard trả 200 ($url)"
 
     code="$(http_code "http://$WT0_IP:$PRIVATE_PORT/me")"
     case "$code" in
