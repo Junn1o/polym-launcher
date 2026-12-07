@@ -109,7 +109,7 @@ thật trên máy; cả hai P1. Client gateway, kho khoá, mã lỗi và trạng
 
 ### Tests (viết trước, phải FAIL)
 
-- [ ] T023 [US3] Test trong `crates/polym-core/tests/password_flow.rs` (phần online): `Connected` + `can_reset` → `reset_options` ra `online`; `password_reset` gọi `private.password_reset`, không đụng kho; thành công → `netbird down` rồi `up`, `LoggingIn` với `notice = password_changed`; private trả `UNKNOWN_PEER` hoặc `NO_NETWORK` → dùng đường khoá với email `last_account` (FR-023); không có khoá → `NO_RECOVERY_KEY`
+- [X] T023 [US3] Test trong `crates/polym-core/tests/password_flow.rs` (phần online): `Connected` + `can_reset` → `reset_options` ra `online`; `password_reset` gọi `private.password_reset`, không đụng kho; thành công → `netbird down` rồi `up`, `LoggingIn` với `notice = password_changed`; private trả `UNKNOWN_PEER` hoặc `NO_NETWORK` → dùng đường khoá với email `last_account` (FR-023); không có khoá → `NO_RECOVERY_KEY`
 
 ### Implementation
 

@@ -304,3 +304,71 @@ async fn no_key_means_no_recovery_key() {
     assert_eq!(reset(&h, None, NEW_PW).await.unwrap_err(), LauncherError::NoRecoveryKey);
     assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
 }
+
+// ---------- US3: change while connected ----------
+
+async fn connected_with_account(private: Arc<FakePrivate>, store: Arc<FakeStore>) -> Harness {
+    let mut h = connected(private, store);
+    h.wait_for(S, |s| s.account.is_some()).await;
+    settle(&mut h).await;
+    h
+}
+
+#[tokio::test(start_paused = true)]
+async fn connected_local_user_gets_online_mode() {
+    let h = connected_with_account(FakePrivate::new(), FakeStore::new()).await;
+    let o = h.handle.reset_options();
+    assert_eq!(o.mode, ResetMode::Online);
+    assert!(o.accounts.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn online_reset_uses_private_gateway_then_reconnects() {
+    let mut h = connected_with_account(FakePrivate::new(), FakeStore::new()).await;
+    let keys_before = h.store.emails();
+    reset(&h, None, NEW_PW).await.unwrap();
+    assert_eq!(*h.private.reset_passwords.lock().unwrap(), [NEW_PW.to_string()]);
+    assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
+    assert_eq!(h.store.emails(), keys_before);
+    h.cli.set_status("needslogin");
+    h.cli.plan(UpPlan::connects());
+    let s = h.wait_for(4 * S, |s| s.state == "LoggingIn" && s.login_url.is_some()).await;
+    assert_eq!(s.notice, Some(Notice::PasswordChanged));
+    assert_eq!(s.email.as_deref(), Some("an@cty.vn"));
+    assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 1);
+    assert_eq!(h.cli.ups(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn lost_peer_or_network_falls_back_to_the_key() {
+    for err in [LauncherError::UnknownPeer, LauncherError::NoNetwork] {
+        let private = FakePrivate::new();
+        let h = connected_with_account(Arc::clone(&private), FakeStore::new()).await;
+        assert_eq!(h.store.emails(), ["an@cty.vn"], "khoá đã được đăng ký khi kết nối");
+        *private.reset_result.lock().unwrap() = Err(err);
+        reset(&h, None, NEW_PW).await.unwrap();
+        let calls = h.onboard.reset_calls.lock().unwrap().clone();
+        assert_eq!(calls.len(), 1, "{err:?}");
+        assert_eq!(calls[0].email, "an@cty.vn");
+        assert_eq!(calls[0].key, "K".repeat(43));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn fallback_without_key_is_no_recovery_key() {
+    let private = FakePrivate::new();
+    *private.enroll_result.lock().unwrap() = Err(LauncherError::UpstreamUnavailable);
+    let h = connected_with_account(Arc::clone(&private), FakeStore::new()).await;
+    *private.reset_result.lock().unwrap() = Err(LauncherError::UnknownPeer);
+    assert_eq!(reset(&h, None, NEW_PW).await.unwrap_err(), LauncherError::NoRecoveryKey);
+}
+
+#[tokio::test(start_paused = true)]
+async fn other_online_errors_do_not_fall_back() {
+    let private = FakePrivate::new();
+    let h = connected_with_account(Arc::clone(&private), FakeStore::new()).await;
+    *private.reset_result.lock().unwrap() = Err(LauncherError::WeakPassword);
+    assert_eq!(reset(&h, None, NEW_PW).await.unwrap_err(), LauncherError::WeakPassword);
+    assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
+    assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 0);
+}
