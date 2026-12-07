@@ -69,7 +69,7 @@ thật trên máy; cả hai P1. Client gateway, kho khoá, mã lỗi và trạng
 
 ### Tests (viết trước, phải FAIL)
 
-- [ ] T015 [US2] Test supervisor `crates/polym-core/tests/password_flow.rs` (phần enroll): vào `Connected` → `me` rồi `enroll` một lần, khoá vào `FakeStore`, `last_account` được ghi, `Snapshot.account` có dữ liệu; đã có khoá → không `enroll`; `idp == google`, role `admin`/`owner` → không `enroll` (US2 kịch bản 4); `enroll` lỗi hoặc `me` lỗi → trạng thái vẫn `Connected`, không `Error`; kho lỗi → bỏ qua enroll; hai lần `Connected` liền nhau khi task đầu chưa xong → chỉ một task
+- [X] T015 [US2] Test supervisor `crates/polym-core/tests/password_flow.rs` (phần enroll): vào `Connected` → `me` rồi `enroll` một lần, khoá vào `FakeStore`, `last_account` được ghi, `Snapshot.account` có dữ liệu; đã có khoá → không `enroll`; `idp == google`, role `admin`/`owner` → không `enroll` (US2 kịch bản 4); `enroll` lỗi hoặc `me` lỗi → trạng thái vẫn `Connected`, không `Error`; kho lỗi → bỏ qua enroll; hai lần `Connected` liền nhau khi task đầu chưa xong → chỉ một task
 
 ### Implementation
 
