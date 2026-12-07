@@ -128,11 +128,11 @@ thật trên máy; cả hai P1. Client gateway, kho khoá, mã lỗi và trạng
 
 ### Tests (viết trước, phải FAIL)
 
-- [ ] T026 [US4] Test trong `crates/polym-core/tests/password_flow.rs` (SC-003): `Snapshot.account.can_reset == false` cho `google`, `admin`, `owner`; `reset_options` khi `none` ra `blocked_reason` `google`/`admin` theo `last_account` (research R8); gateway trả `ADMIN_RESET_FORBIDDEN`/`NOT_LOCAL_USER` ở cả hai đường → lỗi đúng mã, không xoá khoá
+- [X] T026 [US4] Test trong `crates/polym-core/tests/password_flow.rs` (SC-003): `Snapshot.account.can_reset == false` cho `google`, `admin`, `owner`; `reset_options` khi `none` ra `blocked_reason` `google`/`admin` theo `last_account` (research R8); gateway trả `ADMIN_RESET_FORBIDDEN`/`NOT_LOCAL_USER` ở cả hai đường → lỗi đúng mã, không xoá khoá
 
 ### Implementation
 
-- [ ] T027 [US4] `blocked_reason` trong `Handle::reset_options` ở `crates/polym-core/src/flow/supervisor.rs` (research R8)
+- [X] T027 [US4] `blocked_reason` trong `Handle::reset_options` ở `crates/polym-core/src/flow/supervisor.rs` (research R8)
 - [ ] T028 [US4] Hiện "Mật khẩu do Google quản lý…" và câu quản trị trong `launcher/src/screens/Home.svelte` (mục Tài khoản) và `launcher/src/screens/ResetPassword.svelte` (`mode == "none"`) theo `contracts/ui-screens.md`
 
 **Checkpoint**: T026 xanh; quickstart.md §3 bước 5

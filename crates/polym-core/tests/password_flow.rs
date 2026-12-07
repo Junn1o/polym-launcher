@@ -8,7 +8,7 @@ use polym_core::error::LauncherError;
 use polym_core::flow::state::Notice;
 use polym_core::flow::supervisor::Command;
 use polym_core::onboard::Idp;
-use polym_core::recovery::{AccountInfo, MachineStore, ResetMode};
+use polym_core::recovery::{AccountInfo, BlockedReason, MachineStore, ResetMode};
 use support::*;
 
 const S: Duration = Duration::from_secs(1);
@@ -371,4 +371,52 @@ async fn other_online_errors_do_not_fall_back() {
     assert_eq!(reset(&h, None, NEW_PW).await.unwrap_err(), LauncherError::WeakPassword);
     assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
     assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 0);
+}
+
+// ---------- US4: accounts that cannot reset here ----------
+
+#[tokio::test(start_paused = true)]
+async fn offline_without_key_explains_why_from_last_account() {
+    for (account, reason) in [
+        (AccountInfo::new("a@gmail.com", "A", Idp::Google, "user"), Some(BlockedReason::Google)),
+        (AccountInfo::new("admin@cty.vn", "A", Idp::Local, "admin"), Some(BlockedReason::Admin)),
+        (AccountInfo::new("owner@cty.vn", "O", Idp::Local, "owner"), Some(BlockedReason::Admin)),
+        (local_user("an@cty.vn"), None),
+    ] {
+        let store = FakeStore::new();
+        store.set_last_account(&account);
+        let mut h = offline(store);
+        h.wait_state(S, "Welcome").await;
+        let o = h.handle.reset_options();
+        assert_eq!(o.mode, ResetMode::None, "{}", account.email);
+        assert_eq!(o.blocked_reason, reason, "{}", account.email);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn connected_blocked_account_gets_no_reset() {
+    let private = FakePrivate::new();
+    *private.me_result.lock().unwrap() = Ok(AccountInfo::new("a@gmail.com", "A", Idp::Google, "user"));
+    let h = connected_with_account(private, FakeStore::new()).await;
+    let o = h.handle.reset_options();
+    assert_eq!(o.mode, ResetMode::None);
+    assert_eq!(o.blocked_reason, Some(BlockedReason::Google));
+}
+
+#[tokio::test(start_paused = true)]
+async fn server_refusals_keep_the_key_on_both_paths() {
+    for err in [LauncherError::AdminResetForbidden, LauncherError::NotLocalUser] {
+        let mut h = offline(FakeStore::with_keys(&["an@cty.vn"]));
+        h.wait_state(S, "Welcome").await;
+        *h.onboard.reset_result.lock().unwrap() = Err(err);
+        assert_eq!(reset(&h, Some("an@cty.vn"), NEW_PW).await.unwrap_err(), err);
+        assert_eq!(h.store.emails(), ["an@cty.vn"], "{err:?}");
+
+        let private = FakePrivate::new();
+        let h = connected_with_account(Arc::clone(&private), FakeStore::with_keys(&["an@cty.vn"])).await;
+        *private.reset_result.lock().unwrap() = Err(err);
+        assert_eq!(reset(&h, None, NEW_PW).await.unwrap_err(), err);
+        assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
+        assert_eq!(h.store.emails(), ["an@cty.vn"], "{err:?}");
+    }
 }
