@@ -1,12 +1,14 @@
 use serde::Serialize;
 
 use crate::error::LauncherError;
+use crate::recovery::AccountInfo;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Notice {
     SessionExpired,
     LoginIncomplete,
+    PasswordChanged,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,7 +30,8 @@ pub enum AppState {
     NotInstalled,
     Welcome { notice: Option<Notice> },
     Register(RegisterStep),
-    LoggingIn { login_url: Option<String>, email: Option<String> },
+    Reset,
+    LoggingIn { login_url: Option<String>, email: Option<String>, notice: Option<Notice> },
     Connecting,
     Pending,
     Blocked,
@@ -43,6 +46,7 @@ impl AppState {
             Self::NotInstalled => "NotInstalled",
             Self::Welcome { .. } => "Welcome",
             Self::Register(_) => "Register",
+            Self::Reset => "Reset",
             Self::LoggingIn { .. } => "LoggingIn",
             Self::Connecting => "Connecting",
             Self::Pending => "Pending",
@@ -84,11 +88,12 @@ pub struct Snapshot {
     pub connected: Option<ConnectedView>,
     pub error: Option<LauncherError>,
     pub approve_menu: bool,
+    pub account: Option<AccountInfo>,
     pub status_bar: StatusBar,
 }
 
 impl Snapshot {
-    pub fn new(state: &AppState, approve_menu: bool) -> Self {
+    pub fn new(state: &AppState, approve_menu: bool, account: Option<&AccountInfo>) -> Self {
         let mut s = Snapshot {
             state: state.name(),
             notice: None,
@@ -97,6 +102,7 @@ impl Snapshot {
             connected: None,
             error: None,
             approve_menu,
+            account: None,
             status_bar: bar(Tone::Neutral, "Chưa đăng nhập"),
         };
         match state {
@@ -107,8 +113,9 @@ impl Snapshot {
             }
             AppState::Welcome { notice } => s.notice = *notice,
             AppState::Register(RegisterStep::Done(email)) => s.email = Some(email.clone()),
-            AppState::Register(RegisterStep::Editing) => {}
-            AppState::LoggingIn { login_url, email } => {
+            AppState::Register(RegisterStep::Editing) | AppState::Reset => {}
+            AppState::LoggingIn { login_url, email, notice } => {
+                s.notice = *notice;
                 s.login_url = login_url.clone();
                 s.email = email.clone();
                 s.status_bar = bar(Tone::Warning, "Đang chờ đăng nhập…");
@@ -120,6 +127,7 @@ impl Snapshot {
                 s.status_bar = bar(Tone::Error, "Tài khoản bị khoá");
             }
             AppState::Connected(c) => {
+                s.account = account.cloned();
                 s.connected = Some(ConnectedView {
                     ip: c.ip.clone(),
                     name: c.name.clone(),

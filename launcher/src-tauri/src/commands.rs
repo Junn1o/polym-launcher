@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, read_log_tail};
 use polym_core::error::LauncherError;
@@ -22,7 +23,7 @@ pub const STATE_EVENT: &str = "state-changed";
 pub struct Ctx {
     pub handle: Handle,
     pub log_dir: PathBuf,
-    pub settings: Settings,
+    pub settings: Arc<Settings>,
 }
 
 impl Ctx {

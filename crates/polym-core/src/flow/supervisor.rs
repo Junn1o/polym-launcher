@@ -14,6 +14,8 @@ use crate::netbird::classify::{Signal, classify};
 use crate::netbird::status::NetbirdStatus;
 use crate::netbird::{NetbirdCli, UpEvent, UpExit, UpOutcome, UpRun};
 use crate::onboard::{Onboard, PendingAccount};
+use crate::private::Private;
+use crate::recovery::{AccountInfo, MachineStore};
 use crate::secret::Secret;
 use crate::site::Site;
 
@@ -30,6 +32,8 @@ pub struct Deps {
     pub onboard: Arc<dyn Onboard>,
     pub invites: Arc<dyn Invites>,
     pub features: Arc<dyn FeatureSource>,
+    pub private: Arc<dyn Private>,
+    pub store: Arc<dyn MachineStore>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +64,7 @@ pub struct Supervisor {
     retry_at: Option<Instant>,
     login_after_register: Option<(Instant, String)>,
     pending_email: Option<String>,
+    account: Option<AccountInfo>,
 }
 
 // The front door for the UI layer: commands go to the supervisor task, request/response calls run here.
@@ -148,7 +153,7 @@ impl Handle {
 
 pub fn spawn(deps: Deps) -> (mpsc::UnboundedSender<Command>, watch::Receiver<Snapshot>) {
     let approve_menu = deps.features.approve_pending();
-    let (snap_tx, snap_rx) = watch::channel(Snapshot::new(&AppState::Starting, approve_menu));
+    let (snap_tx, snap_rx) = watch::channel(Snapshot::new(&AppState::Starting, approve_menu, None));
     let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
     let sup = Supervisor {
         deps,
@@ -161,6 +166,7 @@ pub fn spawn(deps: Deps) -> (mpsc::UnboundedSender<Command>, watch::Receiver<Sna
         retry_at: None,
         login_after_register: None,
         pending_email: None,
+        account: None,
     };
     tokio::spawn(sup.run(cmd_rx));
     (cmd_tx, snap_rx)
@@ -221,7 +227,7 @@ impl Supervisor {
             tracing::info!(from = self.state.name(), to = state.name(), "đổi trạng thái");
         }
         self.state = state;
-        let snap = Snapshot::new(&self.state, self.deps.features.approve_pending());
+        let snap = Snapshot::new(&self.state, self.deps.features.approve_pending(), self.account.as_ref());
         self.snapshot.send_replace(snap);
     }
 
@@ -271,7 +277,7 @@ impl Supervisor {
             Ok(run) => {
                 self.up = Some(run);
                 self.up_started = Some(Instant::now());
-                self.set(AppState::LoggingIn { login_url: None, email });
+                self.set(AppState::LoggingIn { login_url: None, email, notice: None });
             }
             Err(LauncherError::NetbirdNotInstalled) => self.set(AppState::NotInstalled),
             Err(e) => self.set(AppState::Error(e)),
@@ -328,9 +334,9 @@ impl Supervisor {
     async fn on_up_event(&mut self, ev: Option<UpEvent>) {
         match ev {
             Some(UpEvent::LoginUrl(url)) => {
-                if let AppState::LoggingIn { email, .. } = &self.state {
-                    let email = email.clone();
-                    self.set(AppState::LoggingIn { login_url: Some(url), email });
+                if let AppState::LoggingIn { email, notice, .. } = &self.state {
+                    let (email, notice) = (email.clone(), *notice);
+                    self.set(AppState::LoggingIn { login_url: Some(url), email, notice });
                 }
             }
             Some(UpEvent::Exited(outcome)) => {

@@ -8,7 +8,7 @@ use polym_core::invite::client::InviteClient;
 use polym_core::onboard::OnboardClient;
 use polym_core::site::Site;
 use serde_json::json;
-use support::{FakeCli, Flag, secret};
+use support::{FakeCli, FakePrivate, FakeStore, Flag, secret};
 use wiremock::matchers::{method, path_regex};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -83,6 +83,8 @@ async fn logs_and_diagnostics_never_hold_the_password_or_full_token() {
         onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
         invites: Arc::new(InviteClient::new(&site.api_base)),
         features: Arc::new(Flag(true)),
+        private: FakePrivate::new() as _,
+        store: FakeStore::new() as _,
         site,
     };
     let handle = Handle::start(deps);
