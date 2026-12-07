@@ -5,8 +5,10 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use polym_core::error::LauncherError;
+use polym_core::flow::state::Notice;
+use polym_core::flow::supervisor::Command;
 use polym_core::onboard::Idp;
-use polym_core::recovery::{AccountInfo, MachineStore};
+use polym_core::recovery::{AccountInfo, MachineStore, ResetMode};
 use support::*;
 
 const S: Duration = Duration::from_secs(1);
@@ -112,12 +114,191 @@ async fn reconnecting_while_enrolling_runs_one_task() {
     let mut h = connected(private, FakeStore::new());
     h.wait_for(S, |s| s.account.is_some()).await;
     h.cli.set_status("needslogin");
-    h.send(polym_core::flow::supervisor::Command::Retry);
+    h.send(Command::Retry);
     h.wait_state(S * 3, "Welcome").await;
     h.cli.set_status("connected");
-    h.send(polym_core::flow::supervisor::Command::Retry);
+    h.send(Command::Retry);
     h.wait_state(S * 3, "Connected").await;
     idle(S * 10).await;
     assert_eq!(h.private.enrolls(), 1);
     assert_eq!(h.store.emails(), ["an@cty.vn"]);
+}
+
+// ---------- US1: forgotten password, not connected ----------
+
+const NEW_PW: &str = "Moi-Mat-Khau 1";
+
+fn offline(store: Arc<FakeStore>) -> Harness {
+    start_full(FakeCli::new("idle"), FakeOnboard::new(), FakePrivate::new(), store, true)
+}
+
+async fn reset(h: &Harness, email: Option<&str>, pw: &str) -> Result<(), LauncherError> {
+    h.handle.password_reset(email.map(str::to_string), secret(pw), secret(pw)).await
+}
+
+#[tokio::test(start_paused = true)]
+async fn reset_opens_from_welcome_and_cancels_back() {
+    let mut h = offline(FakeStore::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::ResetOpen);
+    h.wait_state(S, "Reset").await;
+    h.send(Command::ResetCancel);
+    h.wait_state(S, "Welcome").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn reset_from_logging_in_cancels_the_pending_login() {
+    let mut h = offline(FakeStore::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(S, "LoggingIn").await;
+    h.send(Command::ResetOpen);
+    h.wait_state(S, "Reset").await;
+    idle(S * 5).await;
+    assert_eq!(h.now().state, "Reset", "lần đăng nhập bị huỷ không được kéo màn đi chỗ khác");
+    assert_eq!(h.cli.ups(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn reset_from_login_failed_error() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::fails("", "loginfailed"));
+    let mut h = start_full(cli, FakeOnboard::new(), FakePrivate::new(), FakeStore::new(), true);
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::LoginStart);
+    h.wait_state(20 * S, "Error").await;
+    h.send(Command::ResetOpen);
+    h.wait_state(S, "Reset").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn reset_open_is_ignored_while_connected() {
+    let mut h = connected(FakePrivate::new(), FakeStore::new());
+    h.wait_state(S, "Connected").await;
+    h.send(Command::ResetOpen);
+    idle(S).await;
+    assert_eq!(h.now().state, "Connected");
+}
+
+#[tokio::test(start_paused = true)]
+async fn options_list_accounts_with_keys() {
+    let mut h = offline(FakeStore::with_keys(&["an@cty.vn", "binh@cty.vn"]));
+    h.wait_state(S, "Welcome").await;
+    let o = h.handle.reset_options();
+    assert_eq!(o.mode, ResetMode::Key);
+    assert_eq!(o.accounts, ["an@cty.vn", "binh@cty.vn"]);
+
+    let mut h = offline(FakeStore::new());
+    h.wait_state(S, "Welcome").await;
+    assert_eq!(h.handle.reset_options().mode, ResetMode::None);
+
+    let store = FakeStore::with_keys(&["an@cty.vn"]);
+    store.broken.store(true, Ordering::SeqCst);
+    let mut h = offline(store);
+    h.wait_state(S, "Welcome").await;
+    let o = h.handle.reset_options();
+    assert_eq!(o.mode, ResetMode::None);
+    assert!(o.accounts.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn key_reset_sends_chosen_account_then_logs_in_again() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan::connects());
+    let mut h = start_full(
+        cli,
+        FakeOnboard::new(),
+        FakePrivate::new(),
+        FakeStore::with_keys(&["an@cty.vn", "binh@cty.vn"]),
+        true,
+    );
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::ResetOpen);
+    h.wait_state(S, "Reset").await;
+    reset(&h, Some("binh@cty.vn"), NEW_PW).await.unwrap();
+    assert_eq!(
+        *h.onboard.reset_calls.lock().unwrap(),
+        [ResetCall {
+            email: "binh@cty.vn".into(),
+            device_id: DEVICE.into(),
+            key: "key-of-binh@cty.vn".into(),
+            password: NEW_PW.into(),
+        }]
+    );
+    let s = h.wait_for(S, |s| s.state == "LoggingIn" && s.login_url.is_some()).await;
+    assert_eq!(s.notice, Some(Notice::PasswordChanged));
+    assert_eq!(s.email.as_deref(), Some("binh@cty.vn"));
+    assert_eq!(h.cli.ups(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn single_account_needs_no_email() {
+    let mut h = offline(FakeStore::with_keys(&["an@cty.vn"]));
+    h.wait_state(S, "Welcome").await;
+    reset(&h, None, NEW_PW).await.unwrap();
+    assert_eq!(h.onboard.reset_calls.lock().unwrap()[0].email, "an@cty.vn");
+}
+
+#[tokio::test(start_paused = true)]
+async fn up_that_connects_without_browser_goes_home() {
+    let cli = FakeCli::new("idle");
+    cli.plan(UpPlan { login_url: None, ..UpPlan::connects() });
+    let mut h = start_full(cli, FakeOnboard::new(), FakePrivate::new(), FakeStore::with_keys(&["an@cty.vn"]), true);
+    h.wait_state(S, "Welcome").await;
+    reset(&h, None, NEW_PW).await.unwrap();
+    h.wait_state(20 * S, "Connected").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn weak_password_is_refused_before_sending() {
+    let mut h = offline(FakeStore::with_keys(&["an@cty.vn"]));
+    h.wait_state(S, "Welcome").await;
+    assert_eq!(reset(&h, None, "yeu").await.unwrap_err(), LauncherError::WeakPassword);
+    let mismatch = h.handle.password_reset(None, secret(NEW_PW), secret("Khac-Han 2")).await;
+    assert_eq!(mismatch.unwrap_err(), LauncherError::WeakPassword);
+    assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn second_reset_while_first_runs_is_busy() {
+    let h = offline(FakeStore::with_keys(&["an@cty.vn"]));
+    *h.onboard.reset_delay.lock().unwrap() = Duration::from_secs(5);
+    let first = reset(&h, None, NEW_PW);
+    let second = async {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        reset(&h, None, NEW_PW).await
+    };
+    let (a, b) = tokio::join!(first, second);
+    a.unwrap();
+    assert_eq!(b.unwrap_err(), LauncherError::Busy);
+    assert_eq!(h.onboard.reset_calls.lock().unwrap().len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn invalid_key_is_dropped_from_the_store() {
+    let mut h = offline(FakeStore::with_keys(&["an@cty.vn", "binh@cty.vn"]));
+    h.wait_state(S, "Welcome").await;
+    *h.onboard.reset_result.lock().unwrap() = Err(LauncherError::InvalidKey);
+    assert_eq!(reset(&h, Some("an@cty.vn"), NEW_PW).await.unwrap_err(), LauncherError::InvalidKey);
+    assert_eq!(h.store.emails(), ["binh@cty.vn"]);
+    assert_eq!(h.cli.ups(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn busy_server_or_no_network_keeps_the_key() {
+    for err in [LauncherError::UpstreamUnavailable, LauncherError::NoNetwork] {
+        let mut h = offline(FakeStore::with_keys(&["an@cty.vn"]));
+        h.wait_state(S, "Welcome").await;
+        *h.onboard.reset_result.lock().unwrap() = Err(err);
+        assert_eq!(reset(&h, None, NEW_PW).await.unwrap_err(), err);
+        assert_eq!(h.store.emails(), ["an@cty.vn"]);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn no_key_means_no_recovery_key() {
+    let mut h = offline(FakeStore::new());
+    h.wait_state(S, "Welcome").await;
+    assert_eq!(reset(&h, None, NEW_PW).await.unwrap_err(), LauncherError::NoRecoveryKey);
+    assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
 }
