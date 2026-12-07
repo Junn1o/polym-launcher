@@ -114,7 +114,7 @@ thật trên máy; cả hai P1. Client gateway, kho khoá, mã lỗi và trạng
 ### Implementation
 
 - [X] T024 [US3] Thêm nhánh online và chuyển hướng theo research R6 vào `Handle::password_reset`, `down` trong `PasswordChanged` khi đang `Connected`, ở `crates/polym-core/src/flow/supervisor.rs`; log `info` đường (`private`, hoặc `key` khi chuyển hướng), kết quả, mã lỗi (FR-031)
-- [ ] T025 [US3] Mục "Tài khoản" trên menu trái và form đổi tại chỗ trong `launcher/src/screens/Home.svelte` theo `contracts/ui-screens.md` §Mục "Tài khoản" (email, loại tài khoản, nút "Đổi/Đặt lại mật khẩu", `PolicyList`, "Đổi", "Huỷ"; `account == null` → "Đang tải thông tin tài khoản…"; lỗi hiện bằng `ErrorPanel` có "Thử lại" và "Copy thông tin gửi admin", giữ mật khẩu đã nhập; thành công hiện "Đã đổi mật khẩu" 2 s)
+- [X] T025 [US3] Mục "Tài khoản" trên menu trái và form đổi tại chỗ trong `launcher/src/screens/Home.svelte` theo `contracts/ui-screens.md` §Mục "Tài khoản" (email, loại tài khoản, nút "Đổi/Đặt lại mật khẩu", `PolicyList`, "Đổi", "Huỷ"; `account == null` → "Đang tải thông tin tài khoản…"; lỗi hiện bằng `ErrorPanel` có "Thử lại" và "Copy thông tin gửi admin", giữ mật khẩu đã nhập; thành công hiện "Đã đổi mật khẩu" 2 s)
 
 **Checkpoint**: T023 xanh; quickstart.md §3 bước 2
 
