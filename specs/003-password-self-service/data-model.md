@@ -23,7 +23,7 @@ Bổ sung cho `specs/002-register-and-approve/data-model.md`. Chỉ ghi phần m
 
 Thao tác: `get(email)`, `put(email, key)` (thay nếu có), `remove(email)`, `emails()`.
 
-## LastAccount (trong `settings.json`)
+## LastAccount (trong `settings.json`; trường `email`, `idp`, `role`)
 
 ```json
 { "run_in_background": true, "device_id": "3f0c2a4e-…", "last_account": { "email": "an@cty.vn", "idp": "local", "role": "user" } }

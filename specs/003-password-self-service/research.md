@@ -77,7 +77,7 @@ code gateway (`gateway/src/recovery.rs`, `gateway/migrations/0001_init.sql`); `d
   `netbird down`; sau đó `start_up(Some(email))` và đặt `notice = password_changed` cho màn chờ đăng nhập.
 - **Chưa xác minh (S4)**: admin CLI xoá session local trên Dex, nhưng peer đã đăng nhập có thể `up` lại mà không
   cần trình duyệt (thời hạn đăng nhập của peer do NetBird quản lý). Nếu vậy, `up` trả `Connected` và launcher về
-  panel chính như mọi lần; không ép `netbird logout`. E2E ghi lại hành vi thật vào `docs/spikes.md` S4.
+  panel chính như mọi lần; màn chờ chỉ nhắc đăng nhập bằng mật khẩu mới khi `up` đã đưa ra `login_url`; không ép `netbird logout`. E2E ghi lại hành vi thật vào `docs/spikes.md` S4.
 - **Alternatives**: `netbird logout` để ép đăng nhập lại (xoá cấu hình peer, rủi ro hơn, không cần cho tính
   năng).
 

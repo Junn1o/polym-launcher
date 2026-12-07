@@ -43,8 +43,11 @@ Câu quản trị: "Tài khoản quản trị không tự đặt lại qua launc
 ## Sau khi đổi thành công
 
 - Thông báo "Đã đổi mật khẩu" (2 s), rồi core chuyển màn.
-- Màn Chờ đăng nhập với `notice == "password_changed"`: "Đã đổi mật khẩu. Bạn cần đăng nhập lại bằng mật khẩu mới
-  trong cửa sổ trình duyệt".
+- Màn Chờ đăng nhập với `notice == "password_changed"`:
+  - có `login_url`: "Đã đổi mật khẩu. Bạn cần đăng nhập lại bằng mật khẩu mới trong cửa sổ trình duyệt";
+  - chưa có `login_url`: "Đã đổi mật khẩu. Đang kết nối lại…". NetBird tự kết nối được (S4 chưa xác minh) thì
+    core chuyển thẳng sang `Connected`, không nhắc đăng nhập.
+- Lỗi `WEAK_PASSWORD` sau khi gửi: "Mật khẩu chưa đủ mạnh theo máy chủ" kèm `PolicyList`.
 
 ## Câu lỗi theo mã (thêm)
 

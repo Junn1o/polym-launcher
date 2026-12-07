@@ -32,7 +32,7 @@ Người dùng quên mật khẩu nên không đăng nhập được, máy khôn
 **Acceptance Scenarios**:
 
 1. **Given** máy đã có khoá khôi phục của tài khoản a@cty.vn và đang mất kết nối, **When** người dùng bấm "Quên mật khẩu?", **Then** launcher hiện form với email a@cty.vn điền sẵn (không sửa được), hai ô mật khẩu mới và danh sách điều kiện kiểm tra trực tiếp.
-2. **Given** mật khẩu mới đạt mọi điều kiện, **When** người dùng bấm "Đặt lại", **Then** mật khẩu được đổi, launcher hiện "Đã đổi mật khẩu", rồi tự chạy lại kết nối mạng và nhắc "Hãy đăng nhập trong trình duyệt bằng mật khẩu mới".
+2. **Given** mật khẩu mới đạt mọi điều kiện, **When** người dùng bấm "Đặt lại", **Then** mật khẩu được đổi, launcher hiện "Đã đổi mật khẩu", rồi tự chạy lại kết nối mạng và nhắc "Đã đổi mật khẩu. Bạn cần đăng nhập lại bằng mật khẩu mới trong cửa sổ trình duyệt".
 3. **Given** máy có khoá của hai tài khoản (hai người dùng chung máy), **When** bấm "Quên mật khẩu?", **Then** launcher cho chọn tài khoản trước khi hiện form.
 4. **Given** máy **không** có khoá khôi phục nào và đang mất kết nối, **When** bấm "Quên mật khẩu?", **Then** launcher hiện "Không thể tự đặt lại trên máy này. Hãy liên hệ admin" kèm "Copy thông tin gửi admin", không hiện form.
 5. **Given** khoá trên máy đã bị admin thu hồi hoặc không còn khớp, **When** gửi yêu cầu đặt lại, **Then** launcher hiện "Máy này không còn quyền tự đặt lại mật khẩu. Hãy liên hệ admin".
@@ -70,7 +70,7 @@ Người dùng đang trong mạng muốn đổi mật khẩu (nhớ hay quên m�
 **Acceptance Scenarios**:
 
 1. **Given** máy đang kết nối bằng tài khoản local thường, **When** người dùng mở "Đổi/Đặt lại mật khẩu", **Then** form chỉ có hai ô mật khẩu mới và danh sách điều kiện, không có ô mật khẩu cũ.
-2. **Given** mật khẩu hợp lệ, **When** bấm "Đổi", **Then** mật khẩu được đổi, launcher báo "Đã đổi mật khẩu" và giải thích "Bạn cần đăng nhập lại bằng mật khẩu mới", rồi tự chạy lại kết nối mạng.
+2. **Given** mật khẩu hợp lệ, **When** bấm "Đổi", **Then** mật khẩu được đổi, launcher báo "Đã đổi mật khẩu", rồi tự chạy lại kết nối mạng. Nếu NetBird yêu cầu đăng nhập lại, launcher nhắc "Đã đổi mật khẩu. Bạn cần đăng nhập lại bằng mật khẩu mới trong cửa sổ trình duyệt"; nếu NetBird tự kết nối lại được thì về thẳng panel chính.
 3. **Given** kết nối bị mất giữa lúc người dùng đang điền form, **When** bấm "Đổi", **Then** launcher tự chuyển sang cách đặt lại bằng khoá của máy (User Story 1) nếu có khoá, hoặc hiện hướng dẫn liên hệ admin nếu không có.
 
 ---
@@ -93,7 +93,7 @@ Tài khoản Google không có mật khẩu trong hệ thống nên chức năng
 
 ### Edge Cases
 
-- Mật khẩu mới không đạt policy dù kiểm tra phía launcher đã qua (policy máy chủ đổi): hiện danh sách điều kiện máy chủ báo và giữ mật khẩu đã nhập.
+- Mật khẩu mới không đạt policy dù kiểm tra phía launcher đã qua (policy máy chủ đổi): máy chủ chỉ trả mã lỗi, nên launcher hiện "Mật khẩu chưa đủ mạnh theo máy chủ" kèm danh sách điều kiện của launcher, và giữ mật khẩu đã nhập.
 - Mật khẩu mới trùng mật khẩu cũ: chấp nhận (không có quy định cấm).
 - Đặt lại thành công nhưng kết nối lại thất bại (ví dụ người dùng đóng trình duyệt): vẫn báo "Đã đổi mật khẩu"; màn kết nối hiện lỗi riêng với "Thử lại".
 - Hai Windows user trên cùng máy: mỗi người có kho bí mật riêng; khoá của người này không thấy được từ phiên của người kia.
@@ -115,7 +115,7 @@ Tài khoản Google không có mật khẩu trong hệ thống nên chức năng
 - **FR-003**: Launcher MUST lưu khoá vào kho bí mật của hệ điều hành (Windows Credential Manager; Secret Service/keyring trên Fedora), gắn với email tài khoản; MUST NOT lưu khoá vào file thường, log, cấu hình, hay "Copy thông tin gửi admin".
 - **FR-004**: Launcher MUST NOT đăng ký khoá cho tài khoản Google, owner, hoặc admin.
 - **FR-005**: Đăng ký thất bại MUST NOT chặn hay báo lỗi cho người dùng; launcher MUST thử lại ở lần kết nối hoặc lần mở sau.
-- **FR-006**: Khi gateway báo khoá không hợp lệ trong một lần đặt lại, launcher MUST đánh dấu khoá cục bộ là cần đăng ký lại và đăng ký lại ở lần kết nối thành công tiếp theo.
+- **FR-006**: Khi gateway báo khoá không hợp lệ trong một lần đặt lại, launcher MUST xoá khoá cục bộ của tài khoản đó, nhờ vậy lần kết nối thành công tiếp theo đăng ký khoá mới (FR-002).
 
 **Đặt lại / đổi mật khẩu**
 
@@ -144,7 +144,7 @@ Tài khoản Google không có mật khẩu trong hệ thống nên chức năng
 ### Key Entities
 
 - **Mã máy**: định danh ổn định của một cài đặt launcher trên một người dùng hệ điều hành.
-- **Khoá khôi phục (phía máy)**: bí mật gắn với (email tài khoản, mã máy), nằm trong kho bí mật của hệ điều hành; trạng thái hợp lệ / cần đăng ký lại.
+- **Khoá khôi phục (phía máy)**: bí mật gắn với (email tài khoản, mã máy), nằm trong kho bí mật của hệ điều hành; bị xoá khỏi máy khi gateway báo không hợp lệ.
 - **Yêu cầu đặt lại**: đường (trong mạng hoặc công khai), tài khoản, mật khẩu mới (chỉ trong bộ nhớ), kết quả.
 - **Thông tin tài khoản hiện tại**: email, nguồn đăng nhập (local/Google), vai trò; quyết định chức năng nào hiện ra.
 

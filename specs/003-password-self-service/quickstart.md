@@ -19,6 +19,10 @@ Windows:
 2. `cmdkey /list | Select-String Polym` → có mục chứa `Polym/recovery`.
 3. Không thấy khoá trong `%LOCALAPPDATA%\Polym\logs\*.log` và `settings.json` (chỉ có `device_id`, `last_account`).
 
+Cài lại (FR-001, Edge Cases): ghi lại `device_id` trong `settings.json`, gỡ launcher (kể cả tick "xoá dữ liệu
+ứng dụng" nếu có), cài lại, mở launcher → `device_id` không đổi, mục `Polym/recovery` vẫn còn, kết nối lại không
+đăng ký khoá mới (log không có dòng đăng ký).
+
 Fedora (có GNOME Keyring): `secret-tool search --all service Polym` (hoặc Seahorse) thấy một mục. Tắt dịch vụ
 Secret Service → launcher vẫn kết nối được, log có cảnh báo, "Quên mật khẩu?" ra "Không thể tự đặt lại…".
 
@@ -44,4 +48,5 @@ cần trình duyệt không). Không có số thì ghi "pass, không ghi số"; 
 - Bộ cài: `npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`; so với 3,98 MiB
   của 002, ghi chênh lệch do `keyring` + `uuid`.
 - RAM: đoạn PowerShell ở `specs/002-register-and-approve/quickstart.md` mục 4, đo ở màn đã kết nối sau khi mở
-  mục Tài khoản.
+  mục Tài khoản. Ghi cả hai số (constitution I): `polym-launcher.exe` (cổng chặn 80 MB) và tổng
+  `msedgewebview2.exe` (chỉ ghi lại), vào mô tả PR và `docs/handoff.md`.
