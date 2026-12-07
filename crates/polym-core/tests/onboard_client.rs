@@ -1,5 +1,6 @@
 use polym_core::error::LauncherError;
 use polym_core::onboard::{Idp, Onboard, OnboardClient};
+use polym_core::secret::Secret;
 use serde_json::json;
 use wiremock::matchers::{body_json, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -14,7 +15,7 @@ async fn pending_keeps_server_order_and_maps_idp() {
     Mock::given(method("GET"))
         .and(path("/polym/onboard/pending"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!([
-            {"id":"u2","name":"Nguyễn An","email":"an@gmail.com","idp":"google","registered_at_estimate":"2026-12-06T06:30:54Z"},
+            {"id":"u2","name":"Nguyá»…n An","email":"an@gmail.com","idp":"google","registered_at_estimate":"2026-12-06T06:30:54Z"},
             {"id":"u1","name":"","email":"binh@cty.vn","idp":"local","registered_at_estimate":"2026-12-06T05:00:00Z"},
             {"id":"u0","name":"C","email":"c@cty.vn","idp":"okta","registered_at_estimate":"2026-12-05T05:00:00Z"}
         ])))
@@ -26,7 +27,7 @@ async fn pending_keeps_server_order_and_maps_idp() {
     assert_eq!(list[0].idp, Idp::Google);
     assert_eq!(list[1].idp, Idp::Local);
     assert_eq!(list[2].idp, Idp::Other);
-    assert_eq!(list[0].name, "Nguyễn An");
+    assert_eq!(list[0].name, "Nguyá»…n An");
     assert_eq!(list[0].registered_at_estimate, "2026-12-06T06:30:54Z");
 }
 
@@ -117,4 +118,53 @@ async fn approve_errors() {
     }
     let gone = OnboardClient::new("http://127.0.0.1:9/polym/onboard");
     assert_eq!(gone.approve("u1").await.unwrap_err(), LauncherError::NoNetwork);
+}
+
+const DEV: &str = "3f0c2a4e-8b1d-4c6f-9a2e-5d7b8c9e0f12";
+
+fn secret(s: &str) -> Secret {
+    Secret::new(s.to_string())
+}
+
+async fn reset(c: &OnboardClient) -> Result<(), LauncherError> {
+    c.password_reset("an@cty.vn", DEV, &secret("K".repeat(43).as_str()), &secret("Moi-Mat-Khau 1")).await
+}
+
+#[tokio::test]
+async fn password_reset_sends_key_and_device() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/polym/onboard/password/reset"))
+        .and(body_json(json!({
+            "email": "an@cty.vn", "device_id": DEV, "recovery_key": "K".repeat(43), "new_password": "Moi-Mat-Khau 1"
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"ok":true})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    reset(&client(&server).await).await.unwrap();
+}
+
+#[tokio::test]
+async fn password_reset_errors() {
+    for (status, code, want) in [
+        (401, "INVALID_KEY", LauncherError::InvalidKey),
+        (403, "ADMIN_RESET_FORBIDDEN", LauncherError::AdminResetForbidden),
+        (403, "NOT_LOCAL_USER", LauncherError::NotLocalUser),
+        (400, "WEAK_PASSWORD", LauncherError::WeakPassword),
+        (503, "UPSTREAM_UNAVAILABLE", LauncherError::UpstreamUnavailable),
+        (400, "BAD_REQUEST", LauncherError::ServerError),
+    ] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/polym/onboard/password/reset"))
+            .respond_with(
+                ResponseTemplate::new(status).set_body_json(json!({"error":{"code":code,"message":""}})),
+            )
+            .mount(&server)
+            .await;
+        assert_eq!(reset(&client(&server).await).await.unwrap_err(), want, "{code}");
+    }
+    let gone = OnboardClient::new("http://127.0.0.1:9/polym/onboard");
+    assert_eq!(reset(&gone).await.unwrap_err(), LauncherError::NoNetwork);
 }
