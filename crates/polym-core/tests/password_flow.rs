@@ -225,7 +225,8 @@ async fn key_reset_sends_chosen_account_then_logs_in_again() {
             password: NEW_PW.into(),
         }]
     );
-    let s = h.wait_for(S, |s| s.state == "LoggingIn" && s.login_url.is_some()).await;
+    assert_eq!(h.now().state, "Reset", "màn giữ nguyên 2 s để hiện \"Đã đổi mật khẩu\"");
+    let s = h.wait_for(4 * S, |s| s.state == "LoggingIn" && s.login_url.is_some()).await;
     assert_eq!(s.notice, Some(Notice::PasswordChanged));
     assert_eq!(s.email.as_deref(), Some("binh@cty.vn"));
     assert_eq!(h.cli.ups(), 1);

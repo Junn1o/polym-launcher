@@ -11,6 +11,7 @@
   import NotInstalled from "./screens/NotInstalled.svelte";
   import Pending from "./screens/Pending.svelte";
   import Register from "./screens/Register.svelte";
+  import ResetPassword from "./screens/ResetPassword.svelte";
   import Welcome from "./screens/Welcome.svelte";
 
   let snapshot = $state<Snapshot | null>(null);
@@ -34,6 +35,8 @@
     <Welcome {snapshot} />
   {:else if snapshot.state === "Register"}
     <Register {snapshot} />
+  {:else if snapshot.state === "Reset"}
+    <ResetPassword />
   {:else if snapshot.state === "LoggingIn"}
     <LoggingIn {snapshot} />
   {:else if snapshot.state === "Connecting"}

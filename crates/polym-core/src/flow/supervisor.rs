@@ -24,6 +24,7 @@ pub const LOGIN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 pub const AFTER_APPROVE_WINDOW: Duration = Duration::from_secs(30);
 pub const AFTER_APPROVE_RETRY: Duration = Duration::from_secs(5);
 pub const AFTER_REGISTER_DELAY: Duration = Duration::from_secs(2);
+pub const AFTER_RESET_DELAY: Duration = Duration::from_secs(2);
 
 #[derive(Clone)]
 pub struct Deps {
@@ -67,7 +68,7 @@ pub struct Supervisor {
     timed_out: bool,
     approved_at: Option<Instant>,
     retry_at: Option<Instant>,
-    login_after_register: Option<(Instant, String)>,
+    login_after: Option<(Instant, String, Option<Notice>)>,
     pending_email: Option<String>,
     account: Option<AccountInfo>,
     tx: mpsc::UnboundedSender<Command>,
@@ -240,7 +241,7 @@ pub fn spawn(deps: Deps) -> (mpsc::UnboundedSender<Command>, watch::Receiver<Sna
         timed_out: false,
         approved_at: None,
         retry_at: None,
-        login_after_register: None,
+        login_after: None,
         pending_email: None,
         account: None,
         tx: cmd_tx.clone(),
@@ -271,7 +272,7 @@ impl Supervisor {
         loop {
             let polling = self.up.is_some() || self.state == AppState::Connecting;
             let deadline = self.up_started.filter(|_| self.up.is_some()).map(|t| t + LOGIN_TIMEOUT);
-            let register_at = self.login_after_register.as_ref().map(|(at, _)| *at);
+            let login_at = self.login_after.as_ref().map(|(at, _, _)| *at);
             tokio::select! {
                 cmd = commands.recv() => match cmd {
                     Some(cmd) => self.handle(cmd).await,
@@ -287,9 +288,9 @@ impl Supervisor {
                     self.retry_at = None;
                     self.start_up(None).await;
                 },
-                _ = sleep_opt(register_at) => {
-                    if let Some((_, email)) = self.login_after_register.take() {
-                        self.start_up(Some(email)).await;
+                _ = sleep_opt(login_at) => {
+                    if let Some((_, email, notice)) = self.login_after.take() {
+                        self.start_up_with(Some(email), notice).await;
                     }
                 },
             }
@@ -326,7 +327,7 @@ impl Supervisor {
         self.kill_up();
         self.retry_at = None;
         self.approved_at = None;
-        self.login_after_register = None;
+        self.login_after = None;
         self.set(AppState::Starting);
         if self.deps.cli.locate().is_none() {
             tracing::warn!("không tìm thấy NetBird");
@@ -391,13 +392,13 @@ impl Supervisor {
             }
             Command::RegisterCancel => {
                 if matches!(self.state, AppState::Register(_)) {
-                    self.login_after_register = None;
+                    self.login_after = None;
                     self.set(AppState::Welcome { notice: None });
                 }
             }
             Command::RegisterDone { email } => {
                 self.set(AppState::Register(RegisterStep::Done(email.clone())));
-                self.login_after_register = Some((Instant::now() + AFTER_REGISTER_DELAY, email));
+                self.login_after = Some((Instant::now() + AFTER_REGISTER_DELAY, email, None));
             }
             Command::Approved => {
                 self.approved_at = Some(Instant::now());
@@ -440,7 +441,8 @@ impl Supervisor {
                     tracing::warn!(code = e.code(), "netbird down lỗi sau khi đổi mật khẩu");
                 }
                 self.kill_up();
-                self.start_up_with(Some(email), Some(Notice::PasswordChanged)).await;
+                self.login_after =
+                    Some((Instant::now() + AFTER_RESET_DELAY, email, Some(Notice::PasswordChanged)));
             }
             Command::AccountLoaded(account) => {
                 if matches!(self.state, AppState::Connected(_)) {
