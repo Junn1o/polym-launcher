@@ -51,11 +51,16 @@ jobs:
         run: >
           dnf install -y gcc gcc-c++ git curl nodejs npm rpm-build file
           webkit2gtk4.1-devel libsoup3-devel openssl-devel librsvg2-devel libappindicator-gtk3-devel
+          dbus-daemon gnome-keyring
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: npm ci --prefix launcher
       - run: cargo test -p polym-pwpolicy -p polym-core
+      - name: Secret Service round trip (recovery key store)
+        run: >
+          dbus-run-session -- sh -c 'printf ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+          && cargo test -p polym-launcher keystore -- --ignored'
       - run: npm --prefix launcher run tauri build -- --bundles rpm -- --profile release-launcher
       - uses: actions/upload-artifact@v4
         with:

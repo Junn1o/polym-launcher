@@ -18,13 +18,15 @@ code gateway (`gateway/src/recovery.rs`, `gateway/migrations/0001_init.sql`); `d
 
 ## R2. Thư viện kho bí mật
 
-- **Decision**: `keyring` 4.2, `default-features = false`, bật `windows-native-keyring-store` và
-  `zbus-secret-service-keyring-store`.
+- **Decision**: `keyring` 4.2 với feature mặc định `v1`, cộng `keyring-core` 1 để đặt target.
 - **Rationale**: một API cho Credential Manager và Secret Service. Store Windows gọi Win32 Credential API (không
   tiến trình phụ). zbus thuần Rust, nên CI Fedora không cần `dbus-devel`.
-- **Chưa xác minh**: API 4.x (tách thành `keyring-core` và các crate store) có cần chọn store mặc định lúc khởi
-  động hay không, và hai feature store có tự giới hạn theo target không. Task đầu tiên của phần này là thử
-  ghi/đọc/xoá trên Windows và trong container Fedora, rồi chốt API.
+- **Đã thử (T001, 2026-12-07)**: feature `v1` đã gắn store theo target (`windows-native-keyring-store` chỉ trên
+  Windows, `zbus-secret-service-keyring-store` chỉ trên Unix không phải Apple). `keyring::Entry::store_status()`
+  khởi tạo store mặc định một lần; sau đó `keyring_core::Entry::new_with_modifiers(.., {"target": "Polym/recovery"})`
+  đặt đúng target trên Windows (mặc định sẽ là `user.service`). Trên Unix dùng `Entry::new("Polym/recovery",
+  "Polym")`. Ghi/đọc/ghi đè/xoá chạy được trên Windows 11 (`cargo test -p polym-launcher keystore -- --ignored`).
+  Fedora: máy dev không có container; CI job `fedora` chạy cùng test dưới `dbus-run-session` + `gnome-keyring-daemon`.
 - **Ảnh hưởng kích thước**: đo bộ cài trước/sau trong task đó; ngưỡng CI 15 MB giữ nguyên.
 - **Alternatives**: gọi `CredWriteW`/`CredReadW` trực tiếp và `secret-tool` trên Fedora (hai đường code,
   `secret-tool` không có sẵn); lưu file mã hoá DPAPI (không có tương đương trên Fedora, design chỉ định
