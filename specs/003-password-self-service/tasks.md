@@ -73,7 +73,7 @@ thật trên máy; cả hai P1. Client gateway, kho khoá, mã lỗi và trạng
 
 ### Implementation
 
-- [ ] T016 [US2] Trong `crates/polym-core/src/flow/supervisor.rs`: khi chuyển sang `Connected`, chạy task nền theo research R5 (tối đa một task; kết quả `me` gửi về supervisor qua lệnh nội bộ để cập nhật `Snapshot.account`); log sự kiện đăng ký thành công/thất bại không kèm khoá (FR-031)
+- [X] T016 [US2] Trong `crates/polym-core/src/flow/supervisor.rs`: khi chuyển sang `Connected`, chạy task nền theo research R5 (tối đa một task; kết quả `me` gửi về supervisor qua lệnh nội bộ để cập nhật `Snapshot.account`); log sự kiện đăng ký thành công/thất bại không kèm khoá (FR-031)
 
 **Checkpoint**: T015 xanh; chạy thật trên Windows thấy mục `Polym/recovery` trong `cmdkey /list` (quickstart.md §2)
 

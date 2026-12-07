@@ -51,6 +51,8 @@ pub enum Command {
     RegisterDone { email: String },
     Approved,
     Retry,
+    // Sent by the background account task once `/me` answered.
+    AccountLoaded(AccountInfo),
 }
 
 pub struct Supervisor {
@@ -65,6 +67,8 @@ pub struct Supervisor {
     login_after_register: Option<(Instant, String)>,
     pending_email: Option<String>,
     account: Option<AccountInfo>,
+    tx: mpsc::UnboundedSender<Command>,
+    enrolling: Arc<AtomicBool>,
 }
 
 // The front door for the UI layer: commands go to the supervisor task, request/response calls run here.
@@ -167,6 +171,8 @@ pub fn spawn(deps: Deps) -> (mpsc::UnboundedSender<Command>, watch::Receiver<Sna
         login_after_register: None,
         pending_email: None,
         account: None,
+        tx: cmd_tx.clone(),
+        enrolling: Arc::new(AtomicBool::new(false)),
     };
     tokio::spawn(sup.run(cmd_rx));
     (cmd_tx, snap_rx)
@@ -226,7 +232,13 @@ impl Supervisor {
         if state != self.state {
             tracing::info!(from = self.state.name(), to = state.name(), "đổi trạng thái");
         }
+        let entering_connected =
+            matches!(state, AppState::Connected(_)) && !matches!(self.state, AppState::Connected(_));
         self.state = state;
+        if entering_connected {
+            self.account = None;
+            self.load_account();
+        }
         let snap = Snapshot::new(&self.state, self.deps.features.approve_pending(), self.account.as_ref());
         self.snapshot.send_replace(snap);
     }
@@ -328,7 +340,51 @@ impl Supervisor {
                 AppState::Error(LauncherError::OnboardUnreachable) => self.resolve_ambiguous().await,
                 _ => self.startup().await,
             },
+            Command::AccountLoaded(account) => {
+                if matches!(self.state, AppState::Connected(_)) {
+                    self.account = Some(account);
+                    let state = self.state.clone();
+                    self.set(state);
+                }
+            }
         }
+    }
+
+    // Reads `/me` and, for a local non-admin account without a key on this machine, enrols one.
+    // Runs in the background; failures only reach the log and are retried on the next connect.
+    fn load_account(&self) {
+        if self.enrolling.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let guard = BusyGuard(Arc::clone(&self.enrolling));
+        let (private, store, tx) =
+            (Arc::clone(&self.deps.private), Arc::clone(&self.deps.store), self.tx.clone());
+        tokio::spawn(async move {
+            let _guard = guard;
+            let account = match private.me().await {
+                Ok(a) => a,
+                Err(e) => return tracing::warn!(code = e.code(), "không đọc được thông tin tài khoản"),
+            };
+            store.set_last_account(&account);
+            let _ = tx.send(Command::AccountLoaded(account.clone()));
+            if !account.can_reset {
+                return;
+            }
+            let Ok(mut entries) = store.entries() else { return };
+            if entries.get(&account.email).is_some() {
+                return;
+            }
+            match private.enroll(&store.device_id()).await {
+                Ok(key) => {
+                    entries.put(&account.email, key);
+                    match store.save_entries(&entries) {
+                        Ok(()) => tracing::info!(email = %account.email, "đã đăng ký khoá khôi phục"),
+                        Err(e) => tracing::warn!(code = e.code(), "không lưu được khoá khôi phục"),
+                    }
+                }
+                Err(e) => tracing::warn!(code = e.code(), "đăng ký khoá khôi phục thất bại"),
+            }
+        });
     }
 
     async fn on_up_event(&mut self, ev: Option<UpEvent>) {
