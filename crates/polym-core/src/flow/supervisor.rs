@@ -54,7 +54,7 @@ pub enum Command {
     Retry,
     ResetOpen,
     ResetCancel,
-    PasswordChanged { email: String },
+    PasswordChanged { email: Option<String> },
     // Sent by the background account task once `/me` answered.
     AccountLoaded(AccountInfo),
 }
@@ -152,6 +152,13 @@ impl Handle {
     }
 
     pub fn reset_options(&self) -> ResetOptions {
+        let snap = self.snapshot();
+        if let ("Connected", Some(account)) = (snap.state, &snap.account) {
+            return match BlockedReason::of(account) {
+                None => ResetOptions { mode: ResetMode::Online, accounts: vec![], blocked_reason: None },
+                reason => ResetOptions { mode: ResetMode::None, accounts: vec![], blocked_reason: reason },
+            };
+        }
         let store = &self.deps.store;
         let accounts = store.entries().map(|e| e.emails()).unwrap_or_default();
         if !accounts.is_empty() {
@@ -177,16 +184,42 @@ impl Handle {
             return Err(LauncherError::WeakPassword);
         }
         drop(confirm);
-        let result = self.reset_with_key(email.as_deref(), &password).await;
+        let snap = self.snapshot();
+        let (path, result) = if snap.state == "Connected" {
+            self.reset_online(snap.account.map(|a| a.email), &password).await
+        } else {
+            ("key", self.reset_with_key(email.as_deref(), &password).await.map(Some))
+        };
         drop(password);
         match &result {
             Ok(email) => {
-                tracing::info!(path = "key", %email, "đã đặt lại mật khẩu");
+                tracing::info!(path, email = email.as_deref().unwrap_or(""), "đã đặt lại mật khẩu");
                 self.send(Command::PasswordChanged { email: email.clone() });
             }
-            Err(e) => tracing::warn!(path = "key", code = e.code(), "đặt lại mật khẩu thất bại"),
+            Err(e) => tracing::warn!(path, code = e.code(), "đặt lại mật khẩu thất bại"),
         }
         result.map(|_| ())
+    }
+
+    // Inside the VPN the gateway knows the caller from the peer IP. If it no longer does (the tunnel just
+    // dropped), the machine's key still works over the public onboard route.
+    async fn reset_online(
+        &self,
+        email: Option<String>,
+        password: &Secret,
+    ) -> (&'static str, Result<Option<String>, LauncherError>) {
+        let email = email.or_else(|| self.deps.store.last_account().map(|a| a.email));
+        match self.deps.private.password_reset(password).await {
+            Ok(()) => ("private", Ok(email)),
+            Err(e @ (LauncherError::UnknownPeer | LauncherError::NoNetwork)) => {
+                tracing::info!(
+                    code = e.code(),
+                    "gateway private không nhận ra máy, chuyển sang khoá của máy"
+                );
+                ("key", self.reset_with_key(email.as_deref(), password).await.map(Some))
+            }
+            Err(e) => ("private", Err(e)),
+        }
     }
 
     async fn reset_with_key(&self, email: Option<&str>, password: &Secret) -> Result<String, LauncherError> {
@@ -290,7 +323,7 @@ impl Supervisor {
                 },
                 _ = sleep_opt(login_at) => {
                     if let Some((_, email, notice)) = self.login_after.take() {
-                        self.start_up_with(Some(email), notice).await;
+                        self.start_up_with(Some(email).filter(|e| !e.is_empty()), notice).await;
                     }
                 },
             }
@@ -435,6 +468,7 @@ impl Supervisor {
                 }
             }
             Command::PasswordChanged { email } => {
+                let email = email.unwrap_or_default();
                 if matches!(self.state, AppState::Connected(_))
                     && let Err(e) = self.deps.cli.down().await
                 {
