@@ -99,6 +99,12 @@ mod tests {
         assert!(!again.run_in_background());
         assert_eq!(again.device_id(), id, "mã máy phải giữ nguyên qua các lần mở");
         assert_eq!(again.last_account(), Some(account));
+        // The recovery key lives only in the OS secret store, never in this plain file.
+        let raw: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let mut fields: Vec<_> = raw.as_object().unwrap().keys().cloned().collect();
+        fields.sort();
+        assert_eq!(fields, ["device_id", "last_account", "run_in_background"]);
+        assert!(!raw.to_string().contains("key"), "{raw}");
 
         std::fs::write(&path, "not json").unwrap();
         let broken = Settings::load(path.clone());

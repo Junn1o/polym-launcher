@@ -141,7 +141,7 @@ thật trên máy; cả hai P1. Client gateway, kho khoá, mã lỗi và trạng
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T029 [P] Mở rộng `crates/polym-core/tests/redaction.rs` (SC-004): chạy enroll và hai đường reset với khoá và mật khẩu mẫu dễ nhận, quét log và `DiagnosticBundle` không chứa chúng; quét `settings.json` mẫu không chứa khoá
+- [X] T029 [P] Mở rộng `crates/polym-core/tests/redaction.rs` (SC-004): chạy enroll và hai đường reset với khoá và mật khẩu mẫu dễ nhận, quét log và `DiagnosticBundle` không chứa chúng; quét `settings.json` mẫu không chứa khoá
 - [ ] T030 [P] Thêm `libayatana-appindicator-gtk3` (việc còn nợ của 002) vào `bundle.linux.rpm.depends` trong `launcher/src-tauri/tauri.conf.json`; ghi trong `specs/003-password-self-service/quickstart.md` §2 rằng Fedora cần dịch vụ Secret Service lúc chạy
 - [ ] T031 Chạy toàn bộ quickstart.md §1, §2 (gồm bước cài lại, FR-001) và §4 (fmt, clippy `-D warnings`, test, `npm run check`, `npm test`, kích thước bộ cài, RAM ở màn đã kết nối: `polym-launcher.exe` ≤ 80 MB là cổng chặn, tổng `msedgewebview2.exe` đo và ghi lại theo constitution I; ghi cả hai số vào mô tả PR và `docs/handoff.md`)
 - [ ] T032 E2E trên server thật theo `specs/003-password-self-service/quickstart.md` §3 bằng tài khoản local test do admin tạo (Clarify Q2; constitution TODO(STAGING_SERVER), ghi rõ trong PR); không sửa gì trên server
