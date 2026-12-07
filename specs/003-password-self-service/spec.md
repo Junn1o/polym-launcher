@@ -125,7 +125,8 @@ Tài khoản Google không có mật khẩu trong hệ thống nên chức năng
 
 - **FR-020**: Với tài khoản Google, mục "Tài khoản" MUST ẩn chức năng và hiện "Mật khẩu do Google quản lý"; "Quên mật khẩu?" không áp dụng cho tài khoản Google đã biết trên máy.
 - **FR-021**: Với owner/admin, launcher MUST ẩn form và hiện hướng dẫn đổi trên trang quản trị NetBird hoặc nhờ người quản trị server.
-- **FR-022**: Launcher MUST dịch các từ chối của gateway thành thông báo tiếng Việt: tài khoản quản trị (`ADMIN_RESET_FORBIDDEN`), không phải tài khoản email (`NOT_LOCAL_USER`), khoá không hợp lệ (`INVALID_KEY`), mật khẩu yếu (`WEAK_PASSWORD`), máy chủ bận, không có mạng.
+- **FR-022**: Launcher MUST dịch các từ chối của gateway thành thông báo tiếng Việt: tài khoản quản trị (`ADMIN_RESET_FORBIDDEN`), không phải tài khoản email (`NOT_LOCAL_USER`), khoá không hợp lệ (`INVALID_KEY`), mật khẩu yếu (`WEAK_PASSWORD`), máy chủ bận (`UPSTREAM_UNAVAILABLE`), không có mạng.
+- **FR-023**: Khi đặt lại trong mạng mà gateway không nhận ra máy (`UNKNOWN_PEER`, ví dụ vừa mất kết nối), launcher MUST xử lý như mất kết nối (User Story 3, kịch bản 3).
 
 **Chung**
 
@@ -158,5 +159,5 @@ Tài khoản Google không có mật khẩu trong hệ thống nên chức năng
 - Mô hình bảo mật theo D9 và D14: khi đang kết nối, máy trong mạng là đủ chứng minh danh tính (không hỏi mật khẩu cũ); không giới hạn số lần thử.
 - Khoá không hết hạn và không bị tiêu hao khi dùng; mất hiệu lực khi máy đăng ký lại hoặc admin thu hồi.
 - Gỡ cài đặt launcher không xoá khoá trong kho bí mật, để cài lại vẫn dùng được.
-- Việc chạy lại kết nối mạng và mở trình duyệt đăng nhập thuộc feature kết nối NetBird; feature này chỉ gọi vào.
+- Việc chạy lại kết nối mạng và mở trình duyệt đăng nhập đã có ở launcher của `specs/002-register-and-approve`; feature này chỉ gọi vào.
 - Tài khoản admin/owner tự đổi mật khẩu được trên dashboard NetBird (chức năng Change Password dành cho tài khoản local trên bản self-hosted).

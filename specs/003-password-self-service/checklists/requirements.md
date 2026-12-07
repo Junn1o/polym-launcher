@@ -36,4 +36,5 @@
 - Không có [NEEDS CLARIFICATION]. Mặc định đã chọn, ghi trong Assumptions/FR:
   không đăng ký khoá cho Google/owner/admin (FR-004); khoá không hết hạn, không tiêu hao; gỡ cài đặt không xoá
   khoá; tự đăng ký lại khi khoá bị báo không hợp lệ (FR-006).
-- Phụ thuộc: `specs/001-polym-gateway-server` (US3, US4) và feature kết nối NetBird (chưa có spec).
+- Phụ thuộc: `specs/001-polym-gateway-server` (US3, US4) và luồng kết nối của `specs/002-register-and-approve`.
+- 2026-12-07: soát lại với gateway đã cài; thêm FR-023 (`UNKNOWN_PEER`), ghi mã `UPSTREAM_UNAVAILABLE` vào FR-022.
