@@ -23,6 +23,9 @@ Cài lại (FR-001, Edge Cases): ghi lại `device_id` trong `settings.json`, g�
 ứng dụng" nếu có), cài lại, mở launcher → `device_id` không đổi, mục `Polym/recovery` vẫn còn, kết nối lại không
 đăng ký khoá mới (log không có dòng đăng ký).
 
+Fedora cần một dịch vụ Secret Service (GNOME Keyring hoặc KWallet) chạy trong phiên đăng nhập; gói rpm không kéo theo
+nó vì máy desktop đã có sẵn. Thiếu dịch vụ thì chỉ mất tính năng tự đặt lại, launcher vẫn chạy.
+
 Fedora (có GNOME Keyring): `secret-tool search --all service Polym` (hoặc Seahorse) thấy một mục. Tắt dịch vụ
 Secret Service → launcher vẫn kết nối được, log có cảnh báo, "Quên mật khẩu?" ra "Không thể tự đặt lại…".
 
