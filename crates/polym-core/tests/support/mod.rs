@@ -163,6 +163,9 @@ pub struct FakeOnboard {
     pub approve_result: Mutex<Result<(), LauncherError>>,
     pub pending_calls: AtomicUsize,
     pub approve_calls: AtomicUsize,
+    pub reset_result: Mutex<Result<(), LauncherError>>,
+    pub reset_delay: Mutex<Duration>,
+    pub reset_calls: Mutex<Vec<ResetCall>>,
 }
 
 impl FakeOnboard {
@@ -172,6 +175,9 @@ impl FakeOnboard {
             approve_result: Mutex::new(Ok(())),
             pending_calls: AtomicUsize::new(0),
             approve_calls: AtomicUsize::new(0),
+            reset_result: Mutex::new(Ok(())),
+            reset_delay: Mutex::new(Duration::ZERO),
+            reset_calls: Mutex::new(Vec::new()),
         })
     }
 
@@ -203,6 +209,32 @@ impl Onboard for FakeOnboard {
         self.approve_calls.fetch_add(1, Ordering::SeqCst);
         *self.approve_result.lock().unwrap()
     }
+
+    async fn password_reset(
+        &self,
+        email: &str,
+        device_id: &str,
+        recovery_key: &Secret,
+        new_password: &Secret,
+    ) -> Result<(), LauncherError> {
+        self.reset_calls.lock().unwrap().push(ResetCall {
+            email: email.into(),
+            device_id: device_id.into(),
+            key: recovery_key.expose().into(),
+            password: new_password.expose().into(),
+        });
+        let delay = *self.reset_delay.lock().unwrap();
+        tokio::time::sleep(delay).await;
+        *self.reset_result.lock().unwrap()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResetCall {
+    pub email: String,
+    pub device_id: String,
+    pub key: String,
+    pub password: String,
 }
 
 pub struct FakeInvites {

@@ -5,5 +5,7 @@ pub mod flow;
 pub mod invite;
 pub mod netbird;
 pub mod onboard;
+pub mod private;
+pub mod recovery;
 pub mod secret;
 pub mod site;

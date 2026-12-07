@@ -72,8 +72,12 @@ async fn logs_and_diagnostics_never_hold_the_password_or_full_token() {
         .mount(&server)
         .await;
 
-    let site =
-        Site::with_bases("vpn.junnio.online", &server.uri(), &format!("{}/polym/onboard", server.uri()));
+    let site = Site::with_bases(
+        "vpn.junnio.online",
+        &server.uri(),
+        &format!("{}/polym/onboard", server.uri()),
+        &server.uri(),
+    );
     let deps = Deps {
         cli: FakeCli::new("idle") as _,
         onboard: Arc::new(OnboardClient::new(&site.onboard_base)),

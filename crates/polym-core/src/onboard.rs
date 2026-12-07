@@ -6,19 +6,22 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 use crate::error::LauncherError;
+use crate::private::RESET_TIMEOUT;
+use crate::secret::Secret;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Idp {
     Google,
     Local,
+    #[serde(other)]
     Other,
 }
 
 impl Idp {
-    fn from_wire(s: &str) -> Self {
+    pub(crate) fn from_wire(s: &str) -> Self {
         match s {
             "google" => Self::Google,
             "local" => Self::Local,
@@ -57,10 +60,36 @@ struct WireErrorBody {
     code: String,
 }
 
+// Maps a gateway error body (`{"error":{"code"}}`) to the launcher's codes; shared by onboard and private.
+pub(crate) async fn error_from(resp: reqwest::Response) -> LauncherError {
+    let status = resp.status();
+    let body: WireError = resp.json().await.unwrap_or_default();
+    let err = match body.error.code.as_str() {
+        "NOT_PENDING" => LauncherError::ApproveNotPending,
+        "NOT_FOUND" => LauncherError::ApproveNotFound,
+        "UPSTREAM_UNAVAILABLE" => LauncherError::UpstreamUnavailable,
+        "WEAK_PASSWORD" => LauncherError::WeakPassword,
+        "INVALID_KEY" => LauncherError::InvalidKey,
+        "ADMIN_RESET_FORBIDDEN" => LauncherError::AdminResetForbidden,
+        "NOT_LOCAL_USER" => LauncherError::NotLocalUser,
+        "UNKNOWN_PEER" => LauncherError::UnknownPeer,
+        _ => LauncherError::ServerError,
+    };
+    tracing::warn!(status = status.as_u16(), code = %body.error.code, "gateway trả lỗi");
+    err
+}
+
 #[async_trait]
 pub trait Onboard: Send + Sync {
     async fn pending(&self) -> Result<Vec<PendingAccount>, LauncherError>;
     async fn approve(&self, user_id: &str) -> Result<(), LauncherError>;
+    async fn password_reset(
+        &self,
+        email: &str,
+        device_id: &str,
+        recovery_key: &Secret,
+        new_password: &Secret,
+    ) -> Result<(), LauncherError>;
 }
 
 pub struct OnboardClient {
@@ -72,19 +101,6 @@ impl OnboardClient {
     pub fn new(base: &str) -> Self {
         let http = reqwest::Client::builder().timeout(TIMEOUT).build().expect("reqwest client");
         Self { http, base: base.trim_end_matches('/').to_string() }
-    }
-
-    async fn error_from(resp: reqwest::Response) -> LauncherError {
-        let status = resp.status();
-        let body: WireError = resp.json().await.unwrap_or_default();
-        let err = match body.error.code.as_str() {
-            "NOT_PENDING" => LauncherError::ApproveNotPending,
-            "NOT_FOUND" => LauncherError::ApproveNotFound,
-            "UPSTREAM_UNAVAILABLE" => LauncherError::UpstreamUnavailable,
-            _ => LauncherError::ServerError,
-        };
-        tracing::warn!(status = status.as_u16(), code = %body.error.code, "gateway onboard trả lỗi");
-        err
     }
 }
 
@@ -119,7 +135,7 @@ impl Onboard for OnboardClient {
             .await
             .map_err(|e| LauncherError::from_reqwest(&e))?;
         if !resp.status().is_success() {
-            return Err(Self::error_from(resp).await);
+            return Err(error_from(resp).await);
         }
         let rows: Vec<serde_json::Value> = resp.json().await.map_err(|_| LauncherError::ServerError)?;
         let list: Vec<_> = rows.into_iter().filter_map(parse_row).collect();
@@ -136,9 +152,35 @@ impl Onboard for OnboardClient {
             .await
             .map_err(|e| LauncherError::from_reqwest(&e))?;
         if !resp.status().is_success() {
-            return Err(Self::error_from(resp).await);
+            return Err(error_from(resp).await);
         }
         tracing::info!(user_id, "đã duyệt tài khoản");
+        Ok(())
+    }
+
+    async fn password_reset(
+        &self,
+        email: &str,
+        device_id: &str,
+        recovery_key: &Secret,
+        new_password: &Secret,
+    ) -> Result<(), LauncherError> {
+        let resp = self
+            .http
+            .post(format!("{}/password/reset", self.base))
+            .timeout(RESET_TIMEOUT)
+            .json(&serde_json::json!({
+                "email": email,
+                "device_id": device_id,
+                "recovery_key": recovery_key.expose(),
+                "new_password": new_password.expose(),
+            }))
+            .send()
+            .await
+            .map_err(|e| LauncherError::from_reqwest(&e))?;
+        if !resp.status().is_success() {
+            return Err(error_from(resp).await);
+        }
         Ok(())
     }
 }

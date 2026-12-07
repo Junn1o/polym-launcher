@@ -105,7 +105,10 @@ async fn errors_are_translated() {
     }
 
     let server = MockServer::start().await;
-    Mock::given(method("POST")).respond_with(ResponseTemplate::new(502).set_body_string("<html>")).mount(&server).await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(502).set_body_string("<html>"))
+        .mount(&server)
+        .await;
     assert_eq!(
         PrivateClient::new(&server.uri()).password_reset(&pw("x")).await.unwrap_err(),
         LauncherError::ServerError
