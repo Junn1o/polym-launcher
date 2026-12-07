@@ -10,6 +10,13 @@
 
 Tài liệu tham chiếu: `docs/design.md` (mục 3.6, 4.1, 4.2, 5.2), `docs/spikes.md` (S4), `specs/001-polym-gateway-server/spec.md` (User Story 3), `.specify/memory/constitution.md`.
 
+## Clarifications
+
+### Session 2026-12-07
+
+- Q: Lối vào "Quên mật khẩu?" chỉ ở màn Chào, hay thêm ở màn đang đăng nhập trong trình duyệt và màn lỗi đăng nhập? → A: Màn Chào, màn đang đăng nhập (LoggingIn) và màn lỗi đăng nhập; bấm ở màn đang đăng nhập thì huỷ lần đăng nhập đang chờ rồi mở form.
+- Q: E2E đổi mật khẩu thật (đóng S4) có chạy trên server thật bằng tài khoản local test không? → A: Có; admin tạo tài khoản local test riêng, chạy E2E trên server thật, xong thì admin xoá hoặc khoá tài khoản đó.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Người dùng là nhân viên không rành máy tính, có tài khoản đăng nhập bằng email và mật khẩu (tài khoản local). "Đang kết nối" nghĩa là máy đang ở trong mạng công ty (VPN). "Mất kết nối" nghĩa là máy có Internet nhưng không vào được VPN, ví dụ vì đã quên mật khẩu.
@@ -29,7 +36,8 @@ Người dùng quên mật khẩu nên không đăng nhập được, máy khôn
 3. **Given** máy có khoá của hai tài khoản (hai người dùng chung máy), **When** bấm "Quên mật khẩu?", **Then** launcher cho chọn tài khoản trước khi hiện form.
 4. **Given** máy **không** có khoá khôi phục nào và đang mất kết nối, **When** bấm "Quên mật khẩu?", **Then** launcher hiện "Không thể tự đặt lại trên máy này. Hãy liên hệ admin" kèm "Copy thông tin gửi admin", không hiện form.
 5. **Given** khoá trên máy đã bị admin thu hồi hoặc không còn khớp, **When** gửi yêu cầu đặt lại, **Then** launcher hiện "Máy này không còn quyền tự đặt lại mật khẩu. Hãy liên hệ admin".
-6. **Given** máy không có Internet, **When** bấm "Đặt lại", **Then** launcher hiện "Không có kết nối Internet" với nút "Thử lại", và giữ nguyên mật khẩu đã nhập.
+6. **Given** trang đăng nhập đã mở trong trình duyệt và launcher đang chờ, **When** người dùng bấm "Quên mật khẩu?" trên launcher, **Then** launcher huỷ lần đăng nhập đang chờ và mở form đặt lại như kịch bản 1.
+7. **Given** máy không có Internet, **When** bấm "Đặt lại", **Then** launcher hiện "Không có kết nối Internet" với nút "Thử lại", và giữ nguyên mật khẩu đã nhập.
 
 ---
 
@@ -111,7 +119,7 @@ Tài khoản Google không có mật khẩu trong hệ thống nên chức năng
 
 **Đặt lại / đổi mật khẩu**
 
-- **FR-010**: Launcher MUST có lối vào "Quên mật khẩu?" ở màn chào (chưa kết nối) và nút "Đổi/Đặt lại mật khẩu" ở mục "Tài khoản" (khi đang kết nối).
+- **FR-010**: Launcher MUST có lối vào "Quên mật khẩu?" ở màn chào (chưa kết nối), màn đang đăng nhập trong trình duyệt và màn lỗi đăng nhập; bấm ở màn đang đăng nhập MUST huỷ lần đăng nhập đang chờ trước khi mở form. Launcher MUST có nút "Đổi/Đặt lại mật khẩu" ở mục "Tài khoản" (khi đang kết nối).
 - **FR-011**: Form MUST có hai ô mật khẩu mới, kiểm tra trực tiếp policy (ít nhất 8 ký tự; có chữ hoa; có chữ số; có ký tự đặc biệt, kể cả khoảng trắng; hai ô khớp), và chỉ cho gửi khi mọi điều kiện đạt. Form MUST NOT hỏi mật khẩu cũ.
 - **FR-012**: Khi đang kết nối, launcher MUST đặt lại qua kênh trong mạng công ty, trong đó gateway nhận ra người dùng từ máy đang kết nối.
 - **FR-013**: Khi mất kết nối và máy có khoá, launcher MUST đặt lại qua đường công khai, gửi email, mã máy, khoá và mật khẩu mới; email lấy từ khoá đã lưu, người dùng không gõ.
@@ -154,7 +162,7 @@ Tài khoản Google không có mật khẩu trong hệ thống nên chức năng
 ## Assumptions
 
 - Gateway cung cấp đăng ký khoá và đặt lại mật khẩu (trong mạng và công khai) theo `specs/001-polym-gateway-server` User Story 3; feature này phụ thuộc gateway đã chạy.
-- Việc đổi mật khẩu trên máy chủ huỷ phiên đăng nhập cũ (spike S4), nên luôn phải kết nối lại sau khi đổi.
+- Việc đổi mật khẩu trên máy chủ huỷ phiên đăng nhập cũ (spike S4), nên luôn phải kết nối lại sau khi đổi. S4 mới xác minh cú pháp; E2E của feature này đóng S4 trên server thật (chưa có staging) bằng một tài khoản local test do admin tạo riêng, xoá hoặc khoá sau khi xong. Không dùng tài khoản thật của nhân viên.
 - Thông tin vai trò và nguồn đăng nhập của người dùng lấy từ gateway khi đang kết nối (`specs/001-polym-gateway-server` User Story 4) và được launcher nhớ lại để quyết định giao diện khi mất kết nối.
 - Mô hình bảo mật theo D9 và D14: khi đang kết nối, máy trong mạng là đủ chứng minh danh tính (không hỏi mật khẩu cũ); không giới hạn số lần thử.
 - Khoá không hết hạn và không bị tiêu hao khi dùng; mất hiệu lực khi máy đăng ký lại hoặc admin thu hồi.
