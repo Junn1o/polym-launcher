@@ -165,9 +165,10 @@ implement.
 - [X] T059 [P] Viết test `crates/polym-core/tests/redaction.rs` (SC-006): chạy luồng đăng ký (mock) với mật khẩu mẫu và mã mời mẫu, luồng duyệt, và một lỗi; ghi log qua subscriber vào file tạm; quét file log và `DiagnosticBundle` không chứa mật khẩu mẫu và không chứa mã mời đầy đủ
 - [X] T060 [P] Rà `launcher/src` để mọi màn lỗi dùng `ErrorPanel` (FR-040) và mọi câu hiển thị khớp `contracts/ui-screens.md`; không còn chuỗi tiếng Anh hay lỗi thô
 - [X] T061 Chạy `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`; sửa đến khi sạch
-- [ ] T062 Build bộ cài `npm --prefix launcher run tauri build -- --bundles nsis`, kiểm ≤ 15 MB, cài không UAC vào `%LOCALAPPDATA%`; đo RAM theo plan.md ghi chú nguyên tắc I (tổng private working set của `polym-launcher.exe` và các tiến trình WebView2 con, màn đã kết nối, sau 2 phút không thao tác) bằng quickstart 4; ghi số đo vào PR. Cổng chặn: tổng > 80 MB thì không mở PR, báo chủ dự án
-- [ ] T063 E2E trên server thật theo `quickstart.md` mục 3 (cần admin tạo lời mời và tài khoản Google test; chạy trên server thật vì constitution còn TODO(STAGING_SERVER), ghi rõ điều này trong PR): đo và ghi SC-001 (< 3 phút), SC-002 (< 2 phút), SC-005 (< 3 giây); lưu fixture thật `crates/polym-core/tests/fixtures/invite-0.84.0-*.json`, `up-0.84.1-pending.txt`, `status-0.84.1-pending.json`, `up-0.84.1-blocked.txt`; chỉnh `crates/polym-core/src/invite/client.rs` và `contracts/netbird-upstream.md` nếu mã lỗi thật khác; kiểm bộ ký tự mã mời (research R4)
+- [X] T062 Build bộ cài `npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`, kiểm ≤ 15 MB, cài không UAC vào `%LOCALAPPDATA%`; đo RAM theo plan.md ghi chú nguyên tắc I (constitution 1.0.1: private working set của `polym-launcher.exe`, màn đã kết nối, sau 2 phút không thao tác; tổng kể cả WebView2 chỉ ghi lại) và đo lúc chạy nền sau khi đóng cửa sổ, bằng quickstart 4; ghi số đo vào PR. Cổng chặn: `polym-launcher.exe` > 80 MB thì không mở PR
+- [X] T063 E2E trên server thật theo `quickstart.md` mục 3 (cần admin tạo lời mời và tài khoản Google test; chạy trên server thật vì constitution còn TODO(STAGING_SERVER), ghi rõ điều này trong PR): đo và ghi SC-001 (< 3 phút), SC-002 (< 2 phút), SC-005 (< 3 giây); lưu fixture thật `crates/polym-core/tests/fixtures/invite-0.84.0-*.json`, `up-0.84.1-pending.txt`, `status-0.84.1-pending.json`, `up-0.84.1-blocked.txt`; chỉnh `crates/polym-core/src/invite/client.rs` và `contracts/netbird-upstream.md` nếu mã lỗi thật khác; kiểm bộ ký tự mã mời (research R4)
 - [ ] T064 Ghi kết quả E2E vào `docs/spikes.md` (đóng việc còn mở S1 và S3 cho feature 002), cập nhật `docs/design.md` 3.2 nếu chuỗi lỗi thật khác, cập nhật `docs/handoff.md` cho trạng thái mới
+- [X] T065 Chế độ chạy nền (FR-036): `launcher/src-tauri/src/settings.rs` (`settings.json`, mặc định bật, file lỗi thì mặc định; test round-trip), lệnh `background_get`/`background_set` trong `commands.rs`, icon khay với "Mở Polym"/"Thoát" và giữ app khi đóng cửa sổ trong `main.rs` (feature `tray-icon`), công tắc trên `launcher/src/screens/Home.svelte`
 
 ---
 
@@ -179,7 +180,7 @@ implement.
 - **Foundational (Phase 2)**: sau Setup; chặn mọi story
 - **US1 (Phase 3)**, **US2 (Phase 4)**, **US3 (Phase 5)**: sau Foundational; độc lập với nhau về logic. Đều sửa `supervisor.rs`, `commands.rs`, `tests/supervisor.rs` nên làm tuần tự nếu một người
 - **US3** dùng `Pending.svelte` của US2 (T052)
-- **Polish**: T059 sau US1, US2; T062 sau T061; T063 sau US1, US2, US3; T064 sau T063
+- **Polish**: T059 sau US1, US2; T065 sau T061; T062 sau T065; T063 sau US1, US2, US3; T064 sau T063
 
 ### Within Each Phase
 

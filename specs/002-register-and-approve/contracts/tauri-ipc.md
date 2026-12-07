@@ -45,6 +45,8 @@ Phát mỗi khi `AppState` đổi, và một lần ngay sau khi frontend gọi `
 | Lệnh | Tham số | Trả về | Ghi chú |
 |---|---|---|---|
 | `app_ready` | — | `()` | Frontend đã mount; core phát `state-changed` hiện tại |
+| `background_get` | — | `boolean` | Đọc công tắc chạy nền (FR-036), mặc định `true` |
+| `background_set` | `{ enabled: boolean }` | `()` | Lưu vào `settings.json` cạnh thư mục log; lỗi ghi file chỉ log cảnh báo, giá trị vẫn áp dụng tới lúc thoát |
 | `login_start` | — | `()` | Chạy `up`. Bỏ qua nếu một `up` đang chạy |
 | `login_reopen_browser` | — | `()` | Mở `login_url` bằng `opener`; không có URL thì chạy lại `up` |
 | `register_open` | — | `()` | `Welcome` → `Register` |

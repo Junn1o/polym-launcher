@@ -1,5 +1,14 @@
 <!--
-Sync Impact Report
+Sync Impact Report (2026-12-07)
+- Version change: 1.0.0 → 1.0.1 (PATCH: làm rõ câu chữ)
+- Modified principles: I. Nhẹ. Ngưỡng 80 MB chỉ tính tiến trình launcher; RAM của WebView2 đo và ghi
+  riêng, không chặn. Chủ dự án duyệt ngày 2026-12-07 sau số đo T062 của feature 002 (launcher 9,9 MB,
+  tổng kể cả WebView2 231,7 MB).
+- Kế hoạch chuyển đổi: feature 002 thêm chế độ chạy nền (đóng cửa sổ thì huỷ WebView, còn icon khay),
+  để lúc idle thật sự chỉ còn tiến trình launcher.
+- Templates: không sửa.
+
+Sync Impact Report (2026-12-06)
 - Version change: (template, chưa phê chuẩn) → 1.0.0
 - Modified principles: không có (lần phê chuẩn đầu tiên). Nguồn: docs/design.md mục 6.1.
   Template có 5 principle, hiến chương này dùng 10 principle theo mục 6.1.
@@ -22,7 +31,9 @@ Sync Impact Report
 
 ### I. Nhẹ
 
-- Bộ cài Windows MUST ≤ 15 MB. RAM của launcher khi idle MUST ≤ 80 MB.
+- Bộ cài Windows MUST ≤ 15 MB. RAM (private working set) của tiến trình launcher khi idle MUST ≤ 80 MB.
+  Các tiến trình WebView của hệ thống (`msedgewebview2.exe`, WebKitGTK) không tính vào ngưỡng này, nhưng
+  MUST được đo và ghi lại ở mỗi PR đổi giao diện.
 - Mỗi dependency mới MUST được đánh giá ảnh hưởng tới hai ngưỡng trên trước khi thêm.
 - CI MUST đo kích thước bộ cài cho mỗi bản build. Vượt ngưỡng thì build fail.
 
@@ -169,4 +180,4 @@ Lý do: đây là các điểm hỏng âm thầm. Hỏng thì user bị kẹt ho
   hiến chương. `docs/design.md` là hướng dẫn chi tiết lúc phát triển. `docs/spikes.md` là
   nguồn bằng chứng về hành vi NetBird.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06
+**Version**: 1.0.1 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-07

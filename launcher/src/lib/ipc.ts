@@ -88,6 +88,8 @@ export const ipc = {
   onState: (cb: (s: Snapshot) => void): Promise<UnlistenFn> =>
     listen<Snapshot>("state-changed", (e) => cb(e.payload)),
   appReady: () => invoke<void>("app_ready"),
+  backgroundGet: () => invoke<boolean>("background_get"),
+  backgroundSet: (enabled: boolean) => invoke<void>("background_set", { enabled }),
   loginStart: () => invoke<void>("login_start"),
   loginReopenBrowser: () => invoke<void>("login_reopen_browser"),
   registerOpen: () => invoke<void>("register_open"),

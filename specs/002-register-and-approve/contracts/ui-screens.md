@@ -30,6 +30,8 @@ thiểu 800×560, theme theo hệ thống.
 | Hộp xác nhận duyệt | "Duyệt" | "Duyệt tài khoản <email>? Chỉ bấm nếu đây đúng là bạn."; nút "Huỷ" |
 | Bị khoá | "Copy thông tin gửi admin" | "Tài khoản của bạn đã bị khoá. Hãy liên hệ admin"; nút phụ "Thử lại" |
 | Panel chính tối thiểu | — | Thanh trạng thái; menu trái có "Trang chủ" và "Duyệt TK" (khi `approve_menu`); Trang chủ có thẻ "Đã kết nối mạng công ty" với "Tên máy: <name>" và "Địa chỉ trong mạng: <ip>" (FR-033) |
+| Trang chủ – công tắc | — | Ô chọn "Chạy nền khi đóng cửa sổ" (mặc định bật), dòng phụ "Tắt thì đóng cửa sổ là thoát hẳn Polym" (FR-036) |
+| Menu khay hệ thống | — | "Mở Polym", "Thoát"; bấm trái icon = "Mở Polym"; tooltip "Polym" |
 | Lỗi | theo cột "Nút chính" bảng dưới | Câu theo bảng dưới; luôn có "Thử lại" và "Copy thông tin gửi admin" |
 
 ## Điều kiện mật khẩu

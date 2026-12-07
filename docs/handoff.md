@@ -6,7 +6,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 - Feature 001 (gateway + server) đã merge (PR #1, #2), đã cài lên server thật, S5 đã ghi kết quả.
 - Nhánh đang làm: `002-register-and-approve`, đã push lên origin. Chưa có PR.
-- `specs/002-register-and-approve/tasks.md`: 61/64 task `[X]`. Còn T062, T063, T064 (xem §4).
+- `specs/002-register-and-approve/tasks.md`: 64/65 task `[X]`. Còn T064 (xem §4).
 - `.specify/feature.json` trỏ `specs/002-register-and-approve` (file này nằm trong `.gitignore`).
 - Kiểm tra cuối cùng (Windows, toolchain `windows-gnu`):
   - `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`: sạch.
@@ -50,20 +50,24 @@ profile `release` của gateway).
 
 ## 4. Việc còn lại của 002
 
-### T062 — cổng RAM bị chặn, cần chủ dự án quyết định
+### T062 — đã qua (constitution 1.0.1)
 
-Đo ngày 2026-12-07, bản `release-launcher`, máy dev Win11, ở màn đã kết nối sau 2 phút:
+Chủ dự án chọn sửa constitution: ngưỡng 80 MB chỉ tính `polym-launcher.exe`, WebView2 đo và ghi riêng.
+Thêm chế độ chạy nền (FR-036, T065): đóng cửa sổ thì huỷ WebView, launcher còn icon khay; tắt được ở
+Trang chủ, lưu ở `%LOCALAPPDATA%\Polym\settings.json`.
 
-| Đo | Private | Working set |
+Đo ngày 2026-12-07, bản `release-launcher`, sau 2 phút không thao tác, màn Chào (NetBird đang chưa đăng nhập,
+chưa đo lại ở màn đã kết nối):
+
+| Đo | `polym-launcher.exe` | Tổng kể cả WebView2 |
 |---|---|---|
-| `polym-launcher.exe` | 9,9 MB | 36 MB |
-| Tổng kể cả 7 tiến trình `msedgewebview2.exe` con | 231,7 MB | 428 MB |
+| Cửa sổ mở | 9,5 MB | 166,0 MB (8 tiến trình) |
+| Đóng cửa sổ, chạy nền | 9,4 MB | 9,4 MB (không còn WebView2) |
 
-Plan (ghi chú nguyên tắc I) áp cách hiểu chặt: tính cả WebView2, vượt 80 MB thì không mở PR. Phần lớn RAM là
-của WebView2, launcher tự nó dưới 10 MB. Cần chủ dự án chọn: sửa constitution (chỉ tính tiến trình launcher),
-hoặc đổi kiến trúc UI. Không tự nới.
+Đã thử: chạy lại exe khi đang chạy nền thì mở lại cửa sổ; tắt chạy nền thì đóng cửa sổ là thoát. Chưa thử
+bằng tay: bấm icon khay và mục "Thoát".
 
-### T063 — E2E trên server thật (cần admin)
+### T063 — E2E trên server thật: chủ dự án báo đã pass (2026-12-07), chưa có số đo và fixture thật
 
 Theo `specs/002-register-and-approve/quickstart.md` mục 3. Cần admin tạo một lời mời và một tài khoản Google
 test. Lưu fixture thật (`invite-0.84.0-*.json`, `up-0.84.1-pending.txt`, `status-0.84.1-pending.json`,

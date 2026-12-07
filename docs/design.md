@@ -42,7 +42,7 @@
 9. **Đổi tên** peer NetBird và hostname Windows.
 
 ### 1.2 Phi chức năng
-- Bộ cài ≤ 15 MB. RAM khi idle ≤ 80 MB.
+- Bộ cài ≤ 15 MB. RAM của tiến trình launcher khi idle ≤ 80 MB (WebView đo riêng, không tính).
 - Người dùng không rành máy tính: không phải gõ lệnh, mọi lỗi đều có nút "Thử lại" và "Copy thông tin gửi admin".
 - Toàn bộ giao diện bằng tiếng Việt. Log ghi tại `%LOCALAPPDATA%\Polym\logs\` (Windows) hoặc `~/.local/share/polym/logs/` (Fedora).
 - Quy mô vài chục user, một server, không cần HA.
@@ -337,7 +337,9 @@ endpoint trả 403 `UNKNOWN_PEER`.
 - **Lần đầu mở là wizard 4 bước** có thanh tiến độ: ① Cài đặt → ② Đăng nhập/Đăng ký → ③ Duyệt tài khoản (chỉ khi pending) → ④ Kết nối ổ mạng → Xong.
 - Lỗi nào cũng có: một câu giải thích, nút "Thử lại", và liên kết "Copy thông tin gửi admin" (copy mã lỗi, version, 50 dòng log cuối).
 - Theme sáng/tối theo hệ thống. Màu nhấn lấy từ `launcher.toml`.
-- Cửa sổ 960×640, kích thước tối thiểu 800×560. Có icon ở system tray **chỉ khi** "Nhận file" đang bật.
+- Cửa sổ 960×640, kích thước tối thiểu 800×560. Launcher có icon ở system tray (menu "Mở Polym", "Thoát").
+  Chế độ "Chạy nền khi đóng cửa sổ" (mặc định bật, tắt được ở Trang chủ): đóng cửa sổ thì huỷ WebView và
+  launcher chạy tiếp dưới khay; tắt thì đóng cửa sổ là thoát hẳn.
 
 ### 5.2 Bố cục panel chính
 ```
@@ -435,7 +437,7 @@ Quy tắc:
 ### 6.1 `/speckit.constitution`
 ```
 Hiến chương Polym Launcher:
-1. Nhẹ: bộ cài Windows ≤15 MB, RAM idle ≤80 MB.
+1. Nhẹ: bộ cài Windows ≤15 MB, RAM idle của tiến trình launcher ≤80 MB.
 2. Đặc quyền tối thiểu: thao tác thường ngày không cần admin. Chỉ polym-helper được bật UAC, cho đúng 3 việc: cài NetBird, tạo firewall rule P2P, đổi hostname. Map ổ mạng luôn chạy ở user context.
 3. PAT admin NetBird chỉ nằm trên server (polym-gateway), không bao giờ có trong binary hay repo.
 4. Danh tính trong mạng = NetBird: IP nguồn → peer → user. Không xây hệ đăng nhập riêng.

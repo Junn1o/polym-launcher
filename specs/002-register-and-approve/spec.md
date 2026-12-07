@@ -130,6 +130,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 - **FR-032**: Launcher MUST tự chạy kết nối mạng ở quyền người dùng thường, để NetBird mở trình duyệt đăng nhập, và có nút "Mở lại trình duyệt".
 - **FR-033**: Launcher MUST theo dõi trạng thái kết nối định kỳ (mặc định mỗi 1,5 giây, hết thời gian sau 5 phút) và hiện từng bước: chờ đăng nhập trình duyệt, đang kết nối, đã kết nối (IP mạng công ty, tên máy), hoặc lỗi cụ thể (hết thời gian, sai máy chủ, không có mạng, đăng nhập thất bại, hết phiên).
 - **FR-034**: Launcher MUST nhận diện chờ duyệt và bị khoá theo bảng tín hiệu trong `docs/design.md` 3.2, gồm cả nhánh dự phòng hỏi danh sách chờ duyệt khi tín hiệu không rõ.
+- **FR-036**: Launcher MUST có chế độ "Chạy nền khi đóng cửa sổ", mặc định bật, người dùng tắt được ở Trang chủ và lựa chọn được giữ qua lần mở sau. Khi bật, đóng cửa sổ thì giải phóng giao diện, launcher chạy tiếp với icon ở khay hệ thống; bấm icon mở lại đúng màn hiện tại. Khi tắt, đóng cửa sổ là thoát hẳn. Menu khay luôn có "Mở Polym" và "Thoát" (thoát hẳn).
 - **FR-035**: Khi đã kết nối, launcher MUST hiện panel chính tối thiểu (thanh trạng thái, mục "Duyệt TK" theo FR-028); các mục khác của panel thuộc feature sau.
 
 **Chung**

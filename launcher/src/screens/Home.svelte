@@ -1,11 +1,14 @@
 <script lang="ts">
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import House from "@lucide/svelte/icons/house";
-  import type { Snapshot } from "../lib/ipc";
+  import { ipc, type Snapshot } from "../lib/ipc";
   import Pending from "./Pending.svelte";
 
   let { snapshot }: { snapshot: Snapshot } = $props();
   let page = $state<"home" | "approve">("home");
+  let background = $state(true);
+
+  ipc.backgroundGet().then((v) => (background = v));
 
   $effect(() => {
     if (!snapshot.approve_menu && page === "approve") page = "home";
@@ -33,6 +36,15 @@
         <p>Địa chỉ trong mạng: <strong>{snapshot.connected.ip || "không rõ"}</strong></p>
         <p class="muted">{snapshot.connected.peers_online} máy đang online</p>
       </section>
+    {/if}
+    {#if page === "home"}
+      <label class="toggle">
+        <input type="checkbox" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
+        <span>
+          Chạy nền khi đóng cửa sổ
+          <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
+        </span>
+      </label>
     {/if}
   </main>
 </div>
@@ -71,5 +83,22 @@
     border-radius: 12px;
     padding: 20px 24px;
     max-width: 520px;
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    margin-top: 16px;
+    max-width: 520px;
+    cursor: pointer;
+  }
+  .toggle input {
+    width: 20px;
+    height: 20px;
+  }
+  .toggle small {
+    display: block;
+    font-size: 14px;
   }
 </style>

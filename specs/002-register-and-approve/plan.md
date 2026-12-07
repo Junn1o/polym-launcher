@@ -49,7 +49,7 @@ có thể. NetBird client 0.84.x, management 0.84.0, gateway 001 đã chạy.
 hình khi gõ; poll status 1,5 s.
 
 **Constraints**:
-- Bộ cài Windows ≤ 15 MB, RAM idle ≤ 80 MB (constitution I).
+- Bộ cài Windows ≤ 15 MB, RAM idle của tiến trình launcher ≤ 80 MB (constitution I 1.0.1).
 - Không cần admin; không gọi `polym-helper` (cài NetBird để feature riêng).
 - Không PAT; không lưu mật khẩu; log không chứa mật khẩu và mã mời đầy đủ.
 - Domain cố định lúc build (`POLYM_DOMAIN`, mặc định `vpn.junnio.online`).
@@ -75,11 +75,10 @@ hình khi gõ; poll status 1,5 s.
 | Log không chứa secret | Kiểu `Secret`, `InviteToken` rút gọn, che `nbi_…` trong gói chẩn đoán, test quét log (SC-006) | PASS |
 | CI | Thêm workflow launcher: `windows-latest` (build NSIS, đo kích thước) và container Fedora (build RPM), cùng `cargo test` | PASS |
 
-Ghi chú nguyên tắc I: constitution không nói rõ ngưỡng 80 MB có tính các tiến trình `msedgewebview2.exe`
-hay không. Feature này áp cách hiểu chặt: **tổng** RAM (private working set) của `polym-launcher.exe` và
-mọi tiến trình WebView2 con của nó, đo ở màn đã kết nối sau 2 phút không thao tác. T062 là cổng chặn: vượt
-80 MB thì không mở PR, mà dừng lại báo chủ dự án. Chỉ chủ dự án mới đổi cách hiểu, bằng một bản sửa
-constitution qua `/speckit-constitution`.
+Ghi chú nguyên tắc I: constitution 1.0.1 (sửa ngày 2026-12-07 sau số đo T062) chỉ tính RAM của
+`polym-launcher.exe`; tiến trình WebView2 đo và ghi riêng, không chặn PR. T062 là cổng chặn khi
+`polym-launcher.exe` > 80 MB ở màn đã kết nối sau 2 phút không thao tác. Để lúc idle thật sự nhẹ, feature
+thêm chế độ chạy nền (FR-036): đóng cửa sổ thì huỷ WebView, launcher còn icon khay.
 
 Không có vi phạm. Complexity Tracking để trống.
 

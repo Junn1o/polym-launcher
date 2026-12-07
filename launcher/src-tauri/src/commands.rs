@@ -15,12 +15,14 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::sync::watch;
 
 use crate::logging::latest_log_file;
+use crate::settings::Settings;
 
 pub const STATE_EVENT: &str = "state-changed";
 
 pub struct Ctx {
     pub handle: Handle,
     pub log_dir: PathBuf,
+    pub settings: Settings,
 }
 
 impl Ctx {
@@ -32,6 +34,18 @@ impl Ctx {
 #[tauri::command]
 pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(STATE_EVENT, ctx.handle.snapshot());
+}
+
+#[tauri::command]
+pub fn background_get(ctx: State<'_, Ctx>) -> bool {
+    ctx.settings.run_in_background()
+}
+
+#[tauri::command]
+pub fn background_set(enabled: bool, ctx: State<'_, Ctx>) {
+    if let Err(e) = ctx.settings.set_run_in_background(enabled) {
+        tracing::warn!(error = %e, "không lưu được cài đặt chạy nền, chỉ áp dụng tới lúc thoát");
+    }
 }
 
 #[tauri::command]

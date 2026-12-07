@@ -82,14 +82,18 @@ Get-Item target/release/bundle/nsis/*.exe | Select-Object Name, Length
 ```
 
 - Bộ cài ≤ 15 MB (CI cũng kiểm). Cài không bật UAC, vào `%LOCALAPPDATA%`.
-- Mở launcher, để ở màn đã kết nối 2 phút không thao tác, rồi đo tổng private working set của
-  `polym-launcher.exe` và các `msedgewebview2.exe` con của nó:
+- Mở launcher, để ở màn đã kết nối 2 phút không thao tác. Đo private working set của `polym-launcher.exe`
+  (cổng chặn) và tổng kể cả các `msedgewebview2.exe` con của nó (chỉ ghi lại):
   ```powershell
   $root = Get-Process polym-launcher
   $kids = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'msedgewebview2.exe' }
   $ids = @($root.Id); do { $n = $ids.Count; $ids += $kids | Where-Object { $ids -contains $_.ParentProcessId -and $ids -notcontains $_.ProcessId } | ForEach-Object ProcessId } while ($ids.Count -ne $n)
+  $root.PrivateMemorySize64 / 1MB
   (Get-Process -Id $ids | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB
   ```
-  Kỳ vọng ≤ 80 MB (cổng chặn, plan.md ghi chú nguyên tắc I). Ghi số đo vào PR.
+  Kỳ vọng số đầu ≤ 80 MB (cổng chặn, constitution I 1.0.1). Ghi cả hai số vào PR.
+- Chạy nền: đóng cửa sổ khi "Chạy nền khi đóng cửa sổ" đang bật. Launcher còn icon khay, không còn
+  `msedgewebview2.exe` con, `polym-launcher.exe` ≤ 80 MB. Bấm icon khay mở lại đúng màn hiện tại. Tắt công
+  tắc rồi đóng cửa sổ: launcher thoát hẳn. Mục "Thoát" trên khay luôn thoát hẳn.
 - Fedora: `npm --prefix launcher run tauri build -- --bundles rpm` trong container Fedora (CI). Chạy thử bước 3.1–3.3 nếu có máy
   Fedora; nếu user thường không gọi được daemon NetBird thì ghi lại và ẩn chức năng theo constitution IX.
