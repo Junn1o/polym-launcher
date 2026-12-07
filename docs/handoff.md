@@ -5,8 +5,8 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 ## 1. Trạng thái hiện tại
 
 - Feature 001 (gateway + server) đã merge (PR #1, #2), đã cài lên server thật.
-- Feature 002 (`002-register-and-approve`): code xong, đã push, **chưa có PR, chưa merge**.
-  - `specs/002-register-and-approve/tasks.md`: 64/65 task `[X]`. Còn T064 (xem §4).
+- Feature 002 (`002-register-and-approve`): code xong, đã push, chủ dự án đồng ý mở PR, **chưa merge**.
+  - `specs/002-register-and-approve/tasks.md`: 65/65 task `[X]`. T064 ghi E2E "pass, không ghi số" (xem §4).
   - Kiểm tra cuối (Windows, toolchain `windows-gnu`): `cargo fmt`, `cargo clippy --workspace --all-targets
     -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`
     đều sạch. Bộ cài NSIS 3,98 MiB.
@@ -14,7 +14,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - Feature 003 (`003-password-self-service`): **chưa bắt đầu**. Chưa có nhánh, chưa có `specs/003-*`.
 
 Thứ tự đề xuất trước khi làm 003:
-1. Hỏi chủ dự án có mở PR cho 002 không (không tự mở). Nếu 002 chưa merge, tạo nhánh 003 từ
+1. PR cho 002 đã được đồng ý mở. Nếu 002 chưa merge, tạo nhánh 003 từ
    `002-register-and-approve`, vì 003 dùng khung launcher của 002.
 2. Chạy `/speckit-specify` với mô tả 003 ở §5, rồi clarify → plan → tasks → analyze → implement như 002.
 
@@ -55,10 +55,8 @@ Build bộ cài: `npm --prefix launcher run tauri build -- --bundles nsis -- --p
 
 ## 4. Việc còn lại của 002
 
-- **T064**: ghi kết quả E2E vào `docs/spikes.md` (đóng S1, S3 cho 002), sửa `docs/design.md` 3.2 nếu chuỗi
-  lỗi thật khác. Chủ dự án báo T063 (E2E trên server thật) đã pass ngày 2026-12-07, nhưng chưa đưa số đo
-  SC-001/SC-002/SC-005, câu lỗi thật, bộ ký tự mã mời, và chưa có fixture thật. Hỏi lại; mục nào không có
-  thì ghi "pass, không ghi số". Không bịa số.
+- T064 xong: `docs/spikes.md` mục "E2E của 002" ghi "pass, không ghi số". Chủ dự án không có số đo
+  SC-001/SC-002/SC-005, câu lỗi thật, bộ ký tự mã mời; chưa có fixture thật. Lần E2E kế tiếp nên lưu fixture.
 - Chưa thử bằng tay: bấm icon khay, mục "Thoát". Đo RAM (T062) làm ở màn Chào, chưa đo ở màn đã kết nối.
 - Fedora: icon khay cần `libayatana-appindicator-gtk3` lúc chạy; `tauri.conf.json` `bundle.linux.rpm.depends`
   chưa khai báo.

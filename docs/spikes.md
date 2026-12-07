@@ -251,12 +251,25 @@ Lưu ý cho gateway và firewall:
 
 Đã cập nhật vào `docs/design.md`: mục 2 (sơ đồ), 2.1, 3.1, 3.2, 3.4, 3.5, 3.6, 3.7, 4.1, 4.3, 6.3, 7.
 
+## E2E của 002-register-and-approve (2026-12-07)
+
+Chủ dự án chạy `specs/002-register-and-approve/quickstart.md` mục 3 trên server thật (chưa có staging server):
+**pass, không ghi số.**
+
+- S1: đăng ký bằng mã mời thật qua `GET`/`accept` không cần PAT, chạy được. Đóng cho 002.
+- S3: tài khoản mới vào màn Chờ duyệt, admin duyệt xong thì kết nối. Đóng cho 002.
+- Không có số đo SC-001 (< 3 phút), SC-002 (< 2 phút), SC-005 (< 3 giây).
+- Không ghi lại chuỗi lỗi thật của `netbird up` khi pending/blocked, mã lỗi invite hết hạn, bộ ký tự mã mời.
+  Parser vẫn match chuỗi con và có nhánh fallback gọi `/pending`. `docs/design.md` 3.2 giữ nguyên.
+- Chưa có fixture thật (`invite-0.84.0-*.json`, `up-0.84.1-pending.txt`, `status-0.84.1-pending.json`,
+  `up-0.84.1-blocked.txt`). Test vẫn dùng fixture dựng từ source.
+
 ## Việc còn mở
 
 | Việc | Làm ở feature |
 |---|---|
-| S3: chuỗi lỗi thật của `netbird up` và `management.error` khi pending | `001-netbird-bootstrap-connect` / `002-register-and-approve` |
-| S1: test `GET`/`accept` với token invite thật (200, token hết hạn) | `002-register-and-approve` |
+| S3: lưu chuỗi lỗi thật của `netbird up` (pending, blocked) và `management.error` làm fixture | lần E2E kế tiếp |
+| S1: lưu response invite thật (200, token hết hạn) làm fixture | lần E2E kế tiếp |
 | S5: sửa smbd bind `wt0`, test SMB3 + signing trên Win10 22H2 / Win11 24H2, đo Python relay so với P2P | `000-gateway-server` (chặn `004`, `005`) |
 | S6: áp dụng route Traefik | `000-gateway-server`, sau khi gateway chạy |
 | Tạo service user `polym-gateway` + PAT vào `/etc/polym/pat` | trước `000-gateway-server` (admin làm) |
