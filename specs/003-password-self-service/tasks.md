@@ -133,7 +133,7 @@ thật trên máy; cả hai P1. Client gateway, kho khoá, mã lỗi và trạng
 ### Implementation
 
 - [X] T027 [US4] `blocked_reason` trong `Handle::reset_options` ở `crates/polym-core/src/flow/supervisor.rs` (research R8)
-- [ ] T028 [US4] Hiện "Mật khẩu do Google quản lý…" và câu quản trị trong `launcher/src/screens/Home.svelte` (mục Tài khoản) và `launcher/src/screens/ResetPassword.svelte` (`mode == "none"`) theo `contracts/ui-screens.md`
+- [X] T028 [US4] Hiện "Mật khẩu do Google quản lý…" và câu quản trị trong `launcher/src/screens/Home.svelte` (mục Tài khoản) và `launcher/src/screens/ResetPassword.svelte` (`mode == "none"`) theo `contracts/ui-screens.md`
 
 **Checkpoint**: T026 xanh; quickstart.md §3 bước 5
 

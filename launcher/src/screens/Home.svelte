@@ -4,6 +4,7 @@
   import UserRound from "@lucide/svelte/icons/user-round";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import { ipc, type Snapshot } from "../lib/ipc";
+  import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
   import Pending from "./Pending.svelte";
 
   let { snapshot }: { snapshot: Snapshot } = $props();
@@ -47,7 +48,7 @@
             <strong>{snapshot.account.idp === "local" ? "Email và mật khẩu" : "Google"}</strong>
           </p>
           {#if !snapshot.account.can_reset}
-            <!-- US4 -->
+            <p class="muted">{snapshot.account.idp === "local" ? ADMIN_TEXT : GOOGLE_TEXT}</p>
           {:else if editing}
             <NewPasswordForm
               submitLabel="Đổi"
