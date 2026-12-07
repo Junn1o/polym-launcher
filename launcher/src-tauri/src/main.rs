@@ -65,6 +65,10 @@ fn main() {
             commands::invite_accept,
             commands::pending_list,
             commands::pending_approve,
+            commands::reset_open,
+            commands::reset_cancel,
+            commands::reset_options,
+            commands::password_reset,
             commands::retry,
             commands::diagnostics_copy,
         ])
