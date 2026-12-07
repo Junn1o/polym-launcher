@@ -35,5 +35,5 @@ Mở rộng `specs/002-register-and-approve/contracts/tauri-ipc.md`. Lỗi lện
 
 ## Capabilities
 
-Không thêm quyền plugin. Chỉ thêm 4 lệnh vào danh sách lệnh của cửa sổ `main`. CSP giữ nguyên (frontend không
-gọi mạng).
+Không thêm quyền plugin; `capabilities/main.json.in` giữ nguyên. 4 lệnh mới chỉ cần đăng ký trong
+`invoke_handler` của `main.rs`. CSP giữ nguyên (frontend không gọi mạng).
