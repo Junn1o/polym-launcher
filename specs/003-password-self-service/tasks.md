@@ -29,8 +29,8 @@ thật trên máy; cả hai P1. Client gateway, kho khoá, mã lỗi và trạng
 **Purpose**: Chốt crate kho bí mật (research R2 còn "chưa xác minh") và cấu hình build
 
 - [X] T001 Thêm `keyring = { version = "4.2", default-features = false, features = ["windows-native-keyring-store", "zbus-secret-service-keyring-store"] }` vào `launcher/src-tauri/Cargo.toml`; viết test `#[ignore]` trong `launcher/src-tauri/src/keystore.rs` ghi/đọc/xoá một mục target `Polym/recovery-selftest`; chạy trên Windows (`cargo test -p polym-launcher -- --ignored`) và trong container `fedora:41` có GNOME Keyring; chốt cách chọn store mặc định của API 4.x và ghi kết quả vào `specs/003-password-self-service/research.md` R2 (bỏ "chưa xác minh" nếu đã thử). Nếu một store không build được trên target kia thì gắn feature theo `[target.'cfg(...)'.dependencies]`
-- [ ] T002 Thêm `uuid = { version = "1", features = ["v4"] }` vào `crates/polym-core/Cargo.toml`; thêm `private_base` vào `Site` trong `crates/polym-core/src/site.rs` đọc `option_env!("POLYM_PRIVATE_BASE")`, mặc định `http://100.89.253.110:7000`, kèm comment `shortcut:` theo research R1; `Site::with_bases` nhận thêm private base cho test
-- [ ] T003 Build bộ cài NSIS (`npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`) sau T001, T002; ghi kích thước so với 3,98 MiB vào `specs/003-password-self-service/research.md` R2
+- [X] T002 Thêm `uuid = { version = "1", features = ["v4"] }` vào `crates/polym-core/Cargo.toml`; thêm `private_base` vào `Site` trong `crates/polym-core/src/site.rs` đọc `option_env!("POLYM_PRIVATE_BASE")`, mặc định `http://100.89.253.110:7000`, kèm comment `shortcut:` theo research R1; `Site::with_bases` nhận thêm private base cho test
+- [X] T003 Build bộ cài NSIS (`npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`) sau T001, T002; ghi kích thước so với 3,98 MiB vào `specs/003-password-self-service/research.md` R2
 
 ---
 

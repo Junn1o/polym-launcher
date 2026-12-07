@@ -27,7 +27,8 @@ code gateway (`gateway/src/recovery.rs`, `gateway/migrations/0001_init.sql`); `d
   đặt đúng target trên Windows (mặc định sẽ là `user.service`). Trên Unix dùng `Entry::new("Polym/recovery",
   "Polym")`. Ghi/đọc/ghi đè/xoá chạy được trên Windows 11 (`cargo test -p polym-launcher keystore -- --ignored`).
   Fedora: máy dev không có container; CI job `fedora` chạy cùng test dưới `dbus-run-session` + `gnome-keyring-daemon`.
-- **Ảnh hưởng kích thước**: đo bộ cài trước/sau trong task đó; ngưỡng CI 15 MB giữ nguyên.
+- **Ảnh hưởng kích thước**: T003 (2026-12-07) bộ cài NSIS 4 171 991 byte (3,98 MiB), bằng 002; lúc đó code
+  kho khoá chưa được gọi nên LTO có thể đã bỏ, phải đo lại ở T031. Ngưỡng CI 15 MB giữ nguyên.
 - **Alternatives**: gọi `CredWriteW`/`CredReadW` trực tiếp và `secret-tool` trên Fedora (hai đường code,
   `secret-tool` không có sẵn); lưu file mã hoá DPAPI (không có tương đương trên Fedora, design chỉ định
   Credential Manager).
