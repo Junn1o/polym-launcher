@@ -1,117 +1,125 @@
-# Bàn giao phiên làm việc — 2026-12-06
+# Bàn giao phiên làm việc — 2026-12-07 (chuyển sang 003-password-self-service)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- Nhánh: `001-polym-gateway-server`, working tree sạch, **chưa push** lên remote.
-- `specs/001-polym-gateway-server/tasks.md`: 72/75 task đã `[X]`. Còn T071, T072, T073 (xem §5).
-- `.specify/feature.json` trỏ tới `specs/001-polym-gateway-server`.
-- Không có `.specify/extensions.yml`, nên không có hook speckit nào phải chạy.
-- Kiểm tra cuối cùng (Windows, toolchain `windows-gnu`):
-  - `cargo test --workspace`: toàn bộ qua.
-  - `cargo clippy --workspace --all-targets -- -D warnings`: sạch.
-  - `cargo fmt --check`: sạch.
-  - bats: 20/21 qua trên local; test "second run changes nothing" fail vì NTFS không giữ `chmod` (2775 đọc lại 755). Trên Linux chưa chạy.
-  - `shellcheck`: **chưa từng chạy** (máy không có). CI sẽ chạy.
+- Feature 001 (gateway + server) đã merge (PR #1, #2), đã cài lên server thật.
+- Feature 002 (`002-register-and-approve`): code xong, đã push, chủ dự án đồng ý mở PR, **chưa merge**.
+  - `specs/002-register-and-approve/tasks.md`: 65/65 task `[X]`. T064 ghi E2E "pass, không ghi số" (xem §4).
+  - Kiểm tra cuối (Windows, toolchain `windows-gnu`): `cargo fmt`, `cargo clippy --workspace --all-targets
+    -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`
+    đều sạch. Bộ cài NSIS 3,98 MiB.
+  - CI `launcher.yml` (windows-latest + fedora:41) chưa ai xem kết quả. Máy dev không có `gh`.
+- Feature 003 (`003-password-self-service`): **chưa bắt đầu**. Chưa có nhánh, chưa có `specs/003-*`.
 
-### Lịch sử commit của 001
-
-| Commit | Nội dung |
-|---|---|
-| `19849fd`…`a81eec0` | spec, plan, research, contracts, tasks, các vòng analyze/clarify |
-| `0d9bf09` | Setup + Foundational: workspace, `polym-toolcfg`, config, secrets, errors, db, audit, client NetBird |
-| `d0cf7fd` | US1: onboard health, pending, approve |
-| `6cdb744` | US2: `server/install.sh`, lib, wrapper, cleanup, templates, bats |
-| `52d5f7a` | US3: recovery key enroll + reset mật khẩu (onboard và private) |
-| `35a16ae` | US4, US6–US8: `/me`, `/smb-credential`, `/peers`, `/presence`, `/peer-name`, `/release` |
-| `6c5025a` | US5: `polym-admin` (invite, list-pending, revoke-recovery, smb-rotate, validate-tools) |
-| `d5723d7` | Polish: test không lộ secret trong log, PAT thiếu/sai, perf, đồng bộ `docs/design.md` §4 |
+Thứ tự đề xuất trước khi làm 003:
+1. PR cho 002 đã được đồng ý mở. Nếu 002 chưa merge, tạo nhánh 003 từ
+   `002-register-and-approve`, vì 003 dùng khung launcher của 002.
+2. Chạy `/speckit-specify` với mô tả 003 ở §5, rồi clarify → plan → tasks → analyze → implement như 002.
 
 ## 2. Quy tắc bắt buộc (từ người dùng)
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
-- Tự commit sau mỗi bước/phase, tự tạo nhánh feature khi cần. **Hỏi trước khi push hoặc tạo PR.**
+- Tự commit sau mỗi bước, tự tạo nhánh feature, **tự push nhánh feature khi cần**. Hỏi trước khi mở PR hoặc
+  merge. Không force-push.
 - Commit và PR: không có `Co-Authored-By`, không ghi chú AI dưới bất kỳ hình thức nào. Comment trong code cũng vậy.
-- Không đưa email người dùng vào request ra dịch vụ ngoài.
-- Không commit PAT, mật khẩu Samba, fixture có email thật.
-- **Server thật: chỉ đọc.** Mọi thay đổi trên server chỉ đi qua `server/install.sh` (có backup và rollback). Route Traefik của spike S6 **không** áp dụng tay.
-- PAT không bao giờ dán vào chat. Người dùng tự ghi thẳng vào `/etc/polym/pat`.
+- Không đưa email người dùng vào request ra dịch vụ ngoài. Không commit PAT, mật khẩu Samba, fixture có email thật.
+- **Server thật: chỉ đọc.** Mọi thay đổi trên server chỉ qua `server/install.sh`.
 - Không thêm user `polym-gw` vào group `docker`.
+- Yêu cầu có hai cách hiểu khác nhau về phạm vi thì hỏi trước (như "chạy nền" ở 002).
 
 ## 3. Bản đồ repo
 
 ```
-Cargo.toml              workspace (edition 2024)
-rustfmt.toml            max_width=110, use_small_heuristics="Max"
-crates/polym-toolcfg/   thư viện + validator file cấu hình công cụ (dùng chung với launcher sau này)
-gateway/                crate polym_gateway; bin polym-gateway (axum) và polym-admin (clap)
-  src/onboard/          API onboard (không cần VPN): health, pending, approve, password
-  src/private/          API private (qua wt0): me, password, recovery, smb, peers, presence, peer_name, release
-  src/admin/            lệnh polym-admin; AdminError Business/Usage/Upstream → exit 1/2/3
-  src/netbird*.rs       client NetBird management API (PAT đọc từ file mỗi lần)
-  src/recovery.rs       argon2id, semaphore 4 permit, chờ >10 s → 503
-  src/reset.rs          điều kiện reset + ghi audit
-  src/password.rs       chính sách mật khẩu + kiểm email
-  tests/                test tích hợp (wiremock giả NetBird); perf_private.rs là #[ignore]
-server/
-  install.sh            cài đặt idempotent; --dry-run --skip-traefik --skip-firewall --force-traefik
-                        --cleanup-days --inbox-days --bin-dir --rollback; biến POLYM_* ghi đè mặc định
-  lib/*.sh              từng bước: preflight, users_dirs, gateway, samba, firewall, traefik, cron(+verify)
-  sbin/                 polym-nb-passwd (wrapper sudo đổi mật khẩu NetBird), polym-share-cleanup
-  templates/            systemd, sudoers, Samba, nftables, Traefik, cron, gateway.toml.example
-  tests/                bats; stub chung server/tests/stubs/_stub dispatch theo tên lệnh; sandbox POLYM_ROOT
-.github/workflows/gateway.yml   CI: Rust + job server-scripts (debian:12, shellcheck + bats)
-docs/design.md          thiết kế tổng thể; docs/spikes.md kết quả spike S1–S6
-specs/001…008           spec từng feature; chỉ 001 đã có plan/tasks và đã implement
+gateway/                 polym-gateway (axum, SQLite) + bin polym-admin; đã có recovery/enroll, password/reset
+crates/polym-toolcfg/    parser launcher.toml
+crates/polym-pwpolicy/   policy mật khẩu dùng chung (gateway check_policy + launcher PolicyList)
+crates/polym-core/       logic launcher, không phụ thuộc Tauri
+  src/netbird/           trait NetbirdCli, parser status --json, classify, ProcessNetbirdCli
+  src/flow/              AppState/Snapshot, Supervisor (task tokio) và Handle (cửa vào cho UI)
+  src/invite/            parse_invite_input, InviteClient (gọi thẳng management, không PAT)
+  src/onboard.rs         client /polym/onboard (pending, approve); 003 thêm password/reset vào đây
+  src/features.rs        FileFeatureSource đọc [features] từ POLYM_LAUNCHER_TOML
+  src/diag.rs            gói "Copy thông tin gửi admin", che nbi_…
+  tests/support/         FakeCli, FakeOnboard, FakeInvites, Harness (tokio time pause)
+launcher/                app Tauri 2 + Svelte 5 (TypeScript 5)
+  src-tauri/src/main.rs  khay "Mở Polym"/"Thoát"; giữ app khi đóng cửa sổ nếu chạy nền bật
+  src-tauri/src/settings.rs  settings.json (run_in_background) cạnh thư mục log
+  src/screens/           Checking, NotInstalled, Welcome, Register, LoggingIn, Connecting, Pending, Blocked, Home, ErrorScreen
+  src/components/        StatusBar, ErrorPanel, PolicyList, PendingCard, ConfirmDialog
+.github/workflows/       gateway.yml (giới hạn -p), launcher.yml
 ```
 
-Tài liệu nguồn cho 001: `specs/001-polym-gateway-server/{spec,plan,research,data-model,quickstart,tasks}.md` và `contracts/` (onboard-api, private-api, polym-admin-cli, server-install, netbird-upstream). Hiến chương: `.specify/memory/constitution.md` (v1.0.0, 10 nguyên tắc).
+Build bộ cài: `npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`.
 
-## 4. Quyết định đã chốt khi implement (spec để mở)
+## 4. Việc còn lại của 002
 
-- `/peers` chỉ loại đúng peer đang gọi; các máy khác của cùng user vẫn được liệt kê.
-- `polym-admin invite` không ghi vào bảng `audit` (CHECK constraint không có action `invite`); chỉ log sự kiện `audit` qua tracing.
-- Chính sách mật khẩu từ chối ký tự điều khiển/xuống dòng → `WEAK_PASSWORD` (wrapper đọc mật khẩu từ một dòng stdin).
-- `rustfmt.toml` thêm `use_small_heuristics = "Max"` để khớp kiểu code sẵn có.
-- `revoke-recovery` ghi audit `recovery_revoke` với result `ok revoked=N`.
-- `smb-rotate` (R8): ghi `<file>.new` → `smbpasswd -s` → rename; smbpasswd lỗi thì xoá `.new`, giữ mật khẩu cũ, exit 3.
-- `fix_db_owner` (R17): khi `polym-admin` chạy bằng root, chown DB + `-wal`/`-shm` về `polym-gw`, mode 0600.
+- T064 xong: `docs/spikes.md` mục "E2E của 002" ghi "pass, không ghi số". Chủ dự án không có số đo
+  SC-001/SC-002/SC-005, câu lỗi thật, bộ ký tự mã mời; chưa có fixture thật. Lần E2E kế tiếp nên lưu fixture.
+- Chưa thử bằng tay: bấm icon khay, mục "Thoát". Đo RAM (T062) làm ở màn Chào, chưa đo ở màn đã kết nối.
+- Fedora: icon khay cần `libayatana-appindicator-gtk3` lúc chạy; `tauri.conf.json` `bundle.linux.rpm.depends`
+  chưa khai báo.
+- Constitution đã lên 1.0.1 (nguyên tắc I: 80 MB chỉ tính `polym-launcher.exe`, WebView2 ghi riêng).
+  Số đo: cửa sổ mở 9,5 MB / tổng 166 MB; chạy nền 9,4 MB, không còn WebView2.
 
-## 5. Việc còn lại
+## 5. Chuẩn bị cho 003-password-self-service
 
-### Chặn bởi môi trường thật (không làm được trên máy dev)
+Mô tả feature (từ danh sách feature cuối `docs/design.md`), dùng cho `/speckit-specify`:
 
-- **T071** — cần PAT thật: lưu fixture `GET /api/users` đã ẩn email vào `gateway/tests/fixtures/users-0.84.0.json`, ghi `idp_id` thật vào `docs/spikes.md`, chỉnh `gateway/src/netbird/users.rs` nếu khác research R2.
-- **T072** — triển khai lên server theo `quickstart.md` mục 3–4: ping liên tục qua VPN trong lúc chạy `install.sh` (SC-005 ≤ 30 s gián đoạn), chạy reset thật qua unit systemd để xác nhận hardening R18, xác nhận smbd nghe trên `wt0`, ghi kết quả vào `docs/spikes.md`.
-- **T073** — spike S5 sau T072: `net use` từ Win11 và Win10 22H2/Win11 24H2 Home nếu có, `Get-SmbConnection | Select Dialect,Signed`, đo `python.exe -B -c "import …"` qua P2P và relay; ghi vào `docs/spikes.md` mục S5. S5 đang chặn spec 004 và 005.
+> Lần đầu kết nối, launcher đăng ký recovery key gắn máy và lưu an toàn (Credential Manager / keyring).
+> Người dùng đổi hoặc đặt lại mật khẩu mà không cần admin: nếu đang kết nối thì xác thực qua mạng, nếu mất
+> kết nối thì dùng recovery key của máy. Tài khoản admin/owner bị từ chối kèm hướng dẫn. Tài khoản Google
+> không có chức năng này. Máy không có key mà đang offline thì hướng dẫn liên hệ admin. Sau khi đổi, launcher
+> tự kết nối lại.
 
-### Điểm chưa xác minh (kiểm trong T071/T072)
+Thiết kế chi tiết: `docs/design.md` 3.6 (D9), 4.1, 4.2. Gateway đã làm xong phía server ở 001, launcher chỉ là
+client. Hợp đồng: `specs/001-polym-gateway-server/contracts/private-api.md` và `onboard-api.md`.
 
-- Giá trị `idp_id` thật của user local và Google.
-- Traefik có gắn `X-Forwarded-For` như giả định cho audit IP onboard không.
-- `docker exec` trong wrapper có chạy được dưới `ProtectSystem=strict` của unit không.
-- Kết quả `shellcheck` trên toàn bộ script.
+| Gọi | Ở đâu | Ghi chú |
+|---|---|---|
+| `GET /me` | private `http://<IP wt0 server>:7000` (hiện `100.89.253.110`) | `{user_id,email,name,role,idp,…}`: biết Google hay local, có phải admin/owner không |
+| `POST /recovery/enroll {device_id}` | private | Trả `recovery_key` (43 ký tự) **một lần**; enroll lại thì thay key cũ của máy. Từ chối owner/admin và user không phải local |
+| `POST /password/reset {new_password}` | private | Khi đang kết nối; danh tính theo IP peer, không hỏi mật khẩu cũ |
+| `POST /polym/onboard/password/reset {email,device_id,recovery_key,new_password}` | onboard (public qua Traefik) | Khi mất kết nối |
 
-### Việc có thể làm ngay
-
-1. Hỏi người dùng có push nhánh `001-polym-gateway-server` không, để CI chạy shellcheck + bats trên Linux. Sửa cảnh báo nếu có.
-2. Sau khi 001 ổn: tạo PR vào `main` (hỏi trước).
-3. Feature tiếp theo: chạy `/speckit-plan` cho `specs/002-register-and-approve` (launcher Tauri). Stack launcher đã nêu ở input của `/speckit-plan` 001: Tauri 2 + Rust, SolidJS hoặc Svelte, Lucide; helper riêng `polym-helper` (requireAdministrator); NSIS per-user, RPM Fedora.
+Điểm cần biết trước khi plan:
+- `device_id` phải là UUID **v4** dạng có gạch, đúng 36 ký tự (`gateway/src/recovery.rs` `parse_device_id`).
+  Launcher sinh một lần và lưu cố định cho máy.
+- Mã lỗi gateway: `BAD_REQUEST`, `WEAK_PASSWORD`, `INVALID_KEY` (401), `ADMIN_RESET_FORBIDDEN`, `NOT_LOCAL_USER`,
+  `UNKNOWN_PEER` (403), `UPSTREAM_UNAVAILABLE` (503, kể cả chờ kiểm key quá 10 giây). Dạng
+  `{"error":{"code","message"}}`. Cần thêm mã vào `LauncherError` và bảng câu chữ trong contract UI của 003.
+- Policy mật khẩu: dùng lại `polym-pwpolicy` và component `PolicyList`.
+- Lưu key: Windows Credential Manager target `Polym/recovery`; Fedora Secret Service. Phải chọn crate (ví dụ
+  `keyring`) và đánh giá ảnh hưởng kích thước bộ cài (constitution I). Key là secret: dùng kiểu `Secret`,
+  không log, thêm vào test quét log như `redaction.rs`.
+- Đổi mật khẩu xoá session local đang active (S4): sau khi đổi, launcher chạy lại luồng đăng nhập (design 3.2),
+  tương tự lệnh `RestartLogin` của supervisor.
+- **S4 chưa chạy đổi mật khẩu thật**, mới xác minh cú pháp `--help`. E2E của 003 phải đóng S4, dùng tài khoản test.
+- Panel chính cần mục "Tài khoản" (`docs/design.md` bảng mục panel, dòng "Tài khoản"): email, loại tài khoản,
+  nút "Đổi/Đặt lại mật khẩu"; Google thì hiện "Mật khẩu do Google quản lý". Màn Chào (chưa kết nối) cần lối
+  vào đặt lại mật khẩu bằng recovery key.
 
 ## 6. Mẹo môi trường (Windows dev)
 
-- Shell chính PowerShell 5.1; Git Bash dùng được cho script POSIX.
-- Chạy bats local: cài `npm i bats@1.11.0` vào thư mục scratchpad rồi gọi
-  `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối tới server/tests>`.
-  `npx bats` hỏng vì đường dẫn Windows.
-- Bit thực thi của script đặt bằng `git update-index --chmod=+x <file>` (NTFS không giữ mode).
-- Perf test: `cargo test -p polym-gateway --test perf_private -- --ignored --nocapture` (lần đo gần nhất p95 ≈ 0.6 ms / 2000 request).
-- Skill `netbird-docs` tra API NetBird từ `docs/netbird-docs/`; NetBird management 0.84.0, dashboard v2.100.0.
+- Shell chính PowerShell 5.1; Git Bash dùng được cho script POSIX. Python trên Windows ghi CRLF khi mở file
+  text mặc định: dùng `newline=''`, hoặc `sed -i 's/\r$//'` sau đó.
+- Log launcher: `%LOCALAPPDATA%\Polym\logs\launcher.<ngày>.log` (UTF-8, PowerShell 5.1 cần `-Encoding UTF8`).
+  Cài đặt: `%LOCALAPPDATA%\Polym\settings.json`.
+- Đo RAM: đoạn PowerShell ở `specs/002-register-and-approve/quickstart.md` mục 4.
+- bats local: `npm i bats@1.11.0` vào scratchpad rồi `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối>`.
+- Bit thực thi: `git update-index --chmod=+x <file>`.
+- Skill `netbird-docs` tra API NetBird; management 0.84.0, client 0.84.1.
 
 ## 7. Bẫy đã gặp
 
-- `tmpfile` gọi trong `$(...)` làm mất mảng dọn dẹp → dùng một `TMP_DIR` duy nhất.
-- Hàm bash kết thúc bằng `[ -f x ] && …` trả mã khác 0 dưới `set -e` → dùng `if`.
-- `tr </dev/urandom | head` dính SIGPIPE với `pipefail` → đọc input hữu hạn `head -c 1024 /dev/urandom`.
-- wiremock trả 404 khi không mock khớp; test PAT sai phải mount mock 401 với priority cao.
+- reqwest đưa URL vào thông báo lỗi → luôn `e.without_url()` trước khi log (test `redaction.rs` bắt được).
+- `tokio::time::pause` + wiremock dễ làm timeout reqwest tự chạy; test supervisor dùng fake trait.
+- TypeScript 7 làm hỏng svelte-check → giữ `typescript@^5`.
+- Cargo không cho đặt `lto`/`panic` theo package → profile riêng `release-launcher`.
+- Supervisor của 002 viết code trước test (lệch constitution X). Ở 003 viết test trước cho client gateway,
+  sinh `device_id`, và nhánh supervisor mới.
+- Chạy nền bật thì đóng cửa sổ không thoát app. Muốn dừng hẳn khi test: "Thoát" trên khay hoặc
+  `Stop-Process -Name polym-launcher`.
+- `tmpfile` trong `$(...)` mất mảng dọn dẹp; `[ -f x ] && …` cuối hàm dưới `set -e`; SIGPIPE với `pipefail`
+  (từ 001, vẫn đúng cho `server/`).

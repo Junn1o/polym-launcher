@@ -1,0 +1,39 @@
+<script lang="ts">
+  let {
+    email,
+    busy,
+    onconfirm,
+    oncancel,
+  }: { email: string; busy: boolean; onconfirm: () => void; oncancel: () => void } = $props();
+</script>
+
+<div class="backdrop" role="presentation">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+    <p id="confirm-text">Duyệt tài khoản {email}? Chỉ bấm nếu đây đúng là bạn.</p>
+    <div class="actions">
+      <button class="primary" disabled={busy} onclick={onconfirm}>Duyệt</button>
+      <button disabled={busy} onclick={oncancel}>Huỷ</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 40%);
+    display: grid;
+    place-items: center;
+  }
+  .dialog {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 440px;
+    border: 1px solid var(--border);
+  }
+  p {
+    font-weight: 600;
+    word-break: break-word;
+  }
+</style>

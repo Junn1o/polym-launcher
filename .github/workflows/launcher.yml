@@ -1,0 +1,63 @@
+name: launcher
+
+on:
+  push:
+    paths: ["launcher/**", "crates/**", "Cargo.*", ".github/workflows/launcher.yml"]
+  pull_request:
+    paths: ["launcher/**", "crates/**", "Cargo.*", ".github/workflows/launcher.yml"]
+
+env:
+  POLYM_DOMAIN: vpn.junnio.online
+  # Constitution I: the Windows installer must stay at or under 15 MB.
+  MAX_INSTALLER_BYTES: "15728640"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - run: npm ci --prefix launcher
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy -p polym-pwpolicy -p polym-core -p polym-launcher --all-targets -- -D warnings
+      - run: cargo test -p polym-pwpolicy -p polym-core
+      - run: npm --prefix launcher run check
+      - run: npm --prefix launcher test
+      - run: npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher
+      - name: Check installer size
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem target/release-launcher/bundle/nsis/*.exe | Select-Object -First 1
+          "{0}: {1:N0} bytes" -f $exe.Name, $exe.Length
+          if ($exe.Length -gt [int64]$env:MAX_INSTALLER_BYTES) { throw "Installer is larger than 15 MB" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polym-launcher-windows
+          path: target/release-launcher/bundle/nsis/*.exe
+
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:41
+    steps:
+      - name: Install build dependencies
+        run: >
+          dnf install -y gcc gcc-c++ git curl nodejs npm rpm-build file
+          webkit2gtk4.1-devel libsoup3-devel openssl-devel librsvg2-devel libappindicator-gtk3-devel
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci --prefix launcher
+      - run: cargo test -p polym-pwpolicy -p polym-core
+      - run: npm --prefix launcher run tauri build -- --bundles rpm -- --profile release-launcher
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polym-launcher-fedora
+          path: target/release-launcher/bundle/rpm/*.rpm

@@ -1,0 +1,54 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import StatusBar from "./components/StatusBar.svelte";
+  import { ipc, type Snapshot } from "./lib/ipc";
+  import Blocked from "./screens/Blocked.svelte";
+  import Checking from "./screens/Checking.svelte";
+  import Connecting from "./screens/Connecting.svelte";
+  import ErrorScreen from "./screens/ErrorScreen.svelte";
+  import Home from "./screens/Home.svelte";
+  import LoggingIn from "./screens/LoggingIn.svelte";
+  import NotInstalled from "./screens/NotInstalled.svelte";
+  import Pending from "./screens/Pending.svelte";
+  import Register from "./screens/Register.svelte";
+  import Welcome from "./screens/Welcome.svelte";
+
+  let snapshot = $state<Snapshot | null>(null);
+
+  onMount(() => {
+    const unlisten = ipc.onState((s) => (snapshot = s));
+    unlisten.then(() => ipc.appReady());
+    return () => {
+      unlisten.then((f) => f());
+    };
+  });
+</script>
+
+{#if snapshot}
+  <StatusBar tone={snapshot.status_bar.tone} text={snapshot.status_bar.text} onfix={() => ipc.retry()} />
+  {#if snapshot.state === "Starting"}
+    <Checking />
+  {:else if snapshot.state === "NotInstalled"}
+    <NotInstalled />
+  {:else if snapshot.state === "Welcome"}
+    <Welcome {snapshot} />
+  {:else if snapshot.state === "Register"}
+    <Register {snapshot} />
+  {:else if snapshot.state === "LoggingIn"}
+    <LoggingIn {snapshot} />
+  {:else if snapshot.state === "Connecting"}
+    <Connecting />
+  {:else if snapshot.state === "Pending"}
+    <Pending origin="auto" />
+  {:else if snapshot.state === "Blocked"}
+    <Blocked />
+  {:else if snapshot.state === "Connected"}
+    <Home {snapshot} />
+  {:else if snapshot.state === "Error" && snapshot.error}
+    <ErrorScreen code={snapshot.error.code} />
+  {:else}
+    <Checking />
+  {/if}
+{:else}
+  <Checking />
+{/if}

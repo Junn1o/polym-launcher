@@ -1,0 +1,2 @@
+# Dựng từ source NetBird v0.84.1 (shared/management/status/error.go), chưa phải output thật của CLI.
+Error: login failed: rpc error: code = PermissionDenied desc = user is pending approval by owner a***@gmail.com

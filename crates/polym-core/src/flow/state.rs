@@ -1,0 +1,146 @@
+use serde::Serialize;
+
+use crate::error::LauncherError;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Notice {
+    SessionExpired,
+    LoginIncomplete,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConnectedInfo {
+    pub ip: String,
+    pub name: String,
+    pub peers_online: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RegisterStep {
+    Editing,
+    Done(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AppState {
+    Starting,
+    NotInstalled,
+    Welcome { notice: Option<Notice> },
+    Register(RegisterStep),
+    LoggingIn { login_url: Option<String>, email: Option<String> },
+    Connecting,
+    Pending,
+    Blocked,
+    Connected(ConnectedInfo),
+    Error(LauncherError),
+}
+
+impl AppState {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Starting => "Starting",
+            Self::NotInstalled => "NotInstalled",
+            Self::Welcome { .. } => "Welcome",
+            Self::Register(_) => "Register",
+            Self::LoggingIn { .. } => "LoggingIn",
+            Self::Connecting => "Connecting",
+            Self::Pending => "Pending",
+            Self::Blocked => "Blocked",
+            Self::Connected(_) => "Connected",
+            Self::Error(_) => "Error",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Tone {
+    Ok,
+    Warning,
+    Error,
+    Neutral,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StatusBar {
+    pub tone: Tone,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ConnectedView {
+    pub ip: String,
+    pub name: String,
+    pub peers_online: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Snapshot {
+    pub state: &'static str,
+    pub notice: Option<Notice>,
+    pub login_url: Option<String>,
+    pub email: Option<String>,
+    pub connected: Option<ConnectedView>,
+    pub error: Option<LauncherError>,
+    pub approve_menu: bool,
+    pub status_bar: StatusBar,
+}
+
+impl Snapshot {
+    pub fn new(state: &AppState, approve_menu: bool) -> Self {
+        let mut s = Snapshot {
+            state: state.name(),
+            notice: None,
+            login_url: None,
+            email: None,
+            connected: None,
+            error: None,
+            approve_menu,
+            status_bar: bar(Tone::Neutral, "Chưa đăng nhập"),
+        };
+        match state {
+            AppState::Starting => s.status_bar = bar(Tone::Warning, "Đang kiểm tra…"),
+            AppState::NotInstalled => {
+                s.error = Some(LauncherError::NetbirdNotInstalled);
+                s.status_bar = bar(Tone::Error, "Có lỗi");
+            }
+            AppState::Welcome { notice } => s.notice = *notice,
+            AppState::Register(RegisterStep::Done(email)) => s.email = Some(email.clone()),
+            AppState::Register(RegisterStep::Editing) => {}
+            AppState::LoggingIn { login_url, email } => {
+                s.login_url = login_url.clone();
+                s.email = email.clone();
+                s.status_bar = bar(Tone::Warning, "Đang chờ đăng nhập…");
+            }
+            AppState::Connecting => s.status_bar = bar(Tone::Warning, "Đang kết nối…"),
+            AppState::Pending => s.status_bar = bar(Tone::Warning, "Chờ duyệt"),
+            AppState::Blocked => {
+                s.error = Some(LauncherError::AccountBlocked);
+                s.status_bar = bar(Tone::Error, "Tài khoản bị khoá");
+            }
+            AppState::Connected(c) => {
+                s.connected = Some(ConnectedView {
+                    ip: c.ip.clone(),
+                    name: c.name.clone(),
+                    peers_online: c.peers_online,
+                });
+                let text = if c.name.is_empty() {
+                    format!("Đã kết nối · {} máy online", c.peers_online)
+                } else {
+                    format!("Đã kết nối · {} · {} máy online", c.name, c.peers_online)
+                };
+                s.status_bar = StatusBar { tone: Tone::Ok, text };
+            }
+            AppState::Error(e) => {
+                s.error = Some(*e);
+                s.status_bar = bar(Tone::Error, "Có lỗi");
+            }
+        }
+        s
+    }
+}
+
+fn bar(tone: Tone, text: &str) -> StatusBar {
+    StatusBar { tone, text: text.to_string() }
+}

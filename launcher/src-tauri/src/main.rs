@@ -1,0 +1,122 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod commands;
+mod logging;
+mod settings;
+
+use std::sync::Arc;
+
+use polym_core::features::FileFeatureSource;
+use polym_core::flow::supervisor::{Deps, Handle};
+use polym_core::invite::client::InviteClient;
+use polym_core::netbird::process::ProcessNetbirdCli;
+use polym_core::onboard::OnboardClient;
+use polym_core::site::Site;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, RunEvent, WebviewWindowBuilder};
+
+use crate::settings::Settings;
+
+fn main() {
+    let log_dir = logging::log_dir();
+    let _ = std::fs::create_dir_all(&log_dir);
+    let _log_guard = logging::init(&log_dir);
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), "khởi động launcher");
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .setup(move |app| {
+            let site = Site::default();
+            let deps = Deps {
+                cli: Arc::new(ProcessNetbirdCli::new(&site.domain)),
+                onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
+                invites: Arc::new(InviteClient::new(&site.api_base)),
+                features: Arc::new(FileFeatureSource::from_env()),
+                site,
+            };
+            let handle = {
+                let _rt = tauri::async_runtime::handle().inner().enter();
+                Handle::start(deps)
+            };
+            commands::forward_snapshots(app.handle().clone(), handle.subscribe());
+            let settings = Settings::load(log_dir.with_file_name("settings.json"));
+            app.manage(commands::Ctx { handle, log_dir: log_dir.clone(), settings });
+            build_tray(app.handle())?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::app_ready,
+            commands::background_get,
+            commands::background_set,
+            commands::login_start,
+            commands::login_reopen_browser,
+            commands::register_open,
+            commands::register_cancel,
+            commands::invite_lookup,
+            commands::password_check,
+            commands::invite_accept,
+            commands::pending_list,
+            commands::pending_approve,
+            commands::retry,
+            commands::diagnostics_copy,
+        ])
+        .build(tauri::generate_context!())
+        .expect("không khởi động được launcher")
+        .run(|app, event| {
+            // Closing the window drops the WebView; with background on, the launcher stays in the tray.
+            // An explicit exit (tray "Thoát") carries a code and is never held back.
+            if let RunEvent::ExitRequested { code: None, api, .. } = event
+                && app.try_state::<commands::Ctx>().is_some_and(|c| c.settings.run_in_background())
+            {
+                api.prevent_exit();
+            }
+        });
+}
+
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let open = MenuItem::with_id(app, "open", "Mở Polym", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
+    let mut tray = TrayIconBuilder::with_id("main")
+        .tooltip("Polym")
+        .menu(&Menu::with_items(app, &[&open, &quit])?)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, e| match e.id.as_ref() {
+            "open" => show_main(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, e| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = e
+            {
+                show_main(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let Some(cfg) = app.config().app.windows.first() else { return };
+    match WebviewWindowBuilder::from_config(app, cfg).and_then(|b| b.build()) {
+        Ok(w) => {
+            let _ = w.set_focus();
+        }
+        Err(e) => tracing::warn!(error = %e, "không mở lại được cửa sổ"),
+    }
+}

@@ -1,0 +1,37 @@
+{
+  "peers": {
+    "total": 0,
+    "connected": 0,
+    "details": []
+  },
+  "cliVersion": "0.84.1",
+  "daemonVersion": "0.84.1",
+  "management": {
+    "url": "https://vpn.junnio.online:443",
+    "connected": false,
+    "error": ""
+  },
+  "signal": {
+    "url": "",
+    "connected": false,
+    "error": ""
+  },
+  "relays": {
+    "total": 0,
+    "available": 0,
+    "details": []
+  },
+  "netbirdIp": "",
+  "publicKey": "",
+  "usesKernelInterface": false,
+  "fqdn": "",
+  "quantumResistance": false,
+  "quantumResistancePermissive": false,
+  "networks": [],
+  "forwardingRules": 0,
+  "dnsServers": [],
+  "events": [],
+  "lazyConnectionEnabled": false,
+  "profileName": "default",
+  "daemonStatus": "NeedsLogin"
+}
