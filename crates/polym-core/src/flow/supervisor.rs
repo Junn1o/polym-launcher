@@ -15,7 +15,7 @@ use crate::netbird::status::NetbirdStatus;
 use crate::netbird::{NetbirdCli, UpEvent, UpExit, UpOutcome, UpRun};
 use crate::onboard::{Onboard, PendingAccount};
 use crate::private::Private;
-use crate::recovery::{AccountInfo, MachineStore};
+use crate::recovery::{AccountInfo, BlockedReason, MachineStore, ResetMode, ResetOptions};
 use crate::secret::Secret;
 use crate::site::Site;
 
@@ -51,6 +51,9 @@ pub enum Command {
     RegisterDone { email: String },
     Approved,
     Retry,
+    ResetOpen,
+    ResetCancel,
+    PasswordChanged { email: String },
     // Sent by the background account task once `/me` answered.
     AccountLoaded(AccountInfo),
 }
@@ -78,6 +81,7 @@ pub struct Handle {
     tx: mpsc::UnboundedSender<Command>,
     snapshot: watch::Receiver<Snapshot>,
     accepting: Arc<AtomicBool>,
+    resetting: Arc<AtomicBool>,
 }
 
 struct BusyGuard(Arc<AtomicBool>);
@@ -91,7 +95,13 @@ impl Drop for BusyGuard {
 impl Handle {
     pub fn start(deps: Deps) -> Self {
         let (tx, snapshot) = spawn(deps.clone());
-        Self { deps, tx, snapshot, accepting: Arc::new(AtomicBool::new(false)) }
+        Self {
+            deps,
+            tx,
+            snapshot,
+            accepting: Arc::new(AtomicBool::new(false)),
+            resetting: Arc::new(AtomicBool::new(false)),
+        }
     }
 
     pub fn deps(&self) -> &Deps {
@@ -138,6 +148,68 @@ impl Handle {
         drop(password);
         self.send(Command::RegisterDone { email: invite.email.clone() });
         Ok(invite.email)
+    }
+
+    pub fn reset_options(&self) -> ResetOptions {
+        let store = &self.deps.store;
+        let accounts = store.entries().map(|e| e.emails()).unwrap_or_default();
+        if !accounts.is_empty() {
+            return ResetOptions { mode: ResetMode::Key, accounts, blocked_reason: None };
+        }
+        let blocked_reason = store.last_account().as_ref().and_then(BlockedReason::of);
+        ResetOptions { mode: ResetMode::None, accounts, blocked_reason }
+    }
+
+    // Sets a new password without the old one. The new password and the key only live in memory.
+    pub async fn password_reset(
+        &self,
+        email: Option<String>,
+        password: Secret,
+        confirm: Secret,
+    ) -> Result<(), LauncherError> {
+        if self.resetting.swap(true, Ordering::SeqCst) {
+            tracing::info!("bỏ qua yêu cầu đặt lại mật khẩu trùng");
+            return Err(LauncherError::Busy);
+        }
+        let _guard = BusyGuard(Arc::clone(&self.resetting));
+        if !polym_pwpolicy::evaluate(password.expose(), confirm.expose()).ok() {
+            return Err(LauncherError::WeakPassword);
+        }
+        drop(confirm);
+        let result = self.reset_with_key(email.as_deref(), &password).await;
+        drop(password);
+        match &result {
+            Ok(email) => {
+                tracing::info!(path = "key", %email, "đã đặt lại mật khẩu");
+                self.send(Command::PasswordChanged { email: email.clone() });
+            }
+            Err(e) => tracing::warn!(path = "key", code = e.code(), "đặt lại mật khẩu thất bại"),
+        }
+        result.map(|_| ())
+    }
+
+    async fn reset_with_key(&self, email: Option<&str>, password: &Secret) -> Result<String, LauncherError> {
+        let store = &self.deps.store;
+        let mut entries = store.entries().map_err(|_| LauncherError::NoRecoveryKey)?;
+        let email = match email {
+            Some(e) => e.to_string(),
+            None => match entries.emails().as_slice() {
+                [only] => only.clone(),
+                _ => return Err(LauncherError::NoRecoveryKey),
+            },
+        };
+        let key = entries.get(&email).ok_or(LauncherError::NoRecoveryKey)?;
+        match self.deps.onboard.password_reset(&email, &store.device_id(), key, password).await {
+            Ok(()) => Ok(email),
+            Err(LauncherError::InvalidKey) => {
+                entries.remove(&email);
+                if let Err(e) = store.save_entries(&entries) {
+                    tracing::warn!(code = e.code(), "không xoá được khoá hết hiệu lực");
+                }
+                Err(LauncherError::InvalidKey)
+            }
+            Err(e) => Err(e),
+        }
     }
 
     pub async fn pending_list(&self) -> Result<Vec<PendingAccount>, LauncherError> {
@@ -279,6 +351,10 @@ impl Supervisor {
     }
 
     async fn start_up(&mut self, email: Option<String>) {
+        self.start_up_with(email, None).await;
+    }
+
+    async fn start_up_with(&mut self, email: Option<String>, notice: Option<Notice>) {
         if self.up.is_some() {
             tracing::info!("netbird up đang chạy, bỏ qua yêu cầu mới");
             return;
@@ -289,7 +365,7 @@ impl Supervisor {
             Ok(run) => {
                 self.up = Some(run);
                 self.up_started = Some(Instant::now());
-                self.set(AppState::LoggingIn { login_url: None, email, notice: None });
+                self.set(AppState::LoggingIn { login_url: None, email, notice });
             }
             Err(LauncherError::NetbirdNotInstalled) => self.set(AppState::NotInstalled),
             Err(e) => self.set(AppState::Error(e)),
@@ -340,6 +416,32 @@ impl Supervisor {
                 AppState::Error(LauncherError::OnboardUnreachable) => self.resolve_ambiguous().await,
                 _ => self.startup().await,
             },
+            Command::ResetOpen => match self.state {
+                AppState::LoggingIn { .. } => {
+                    tracing::info!("huỷ lần đăng nhập đang chờ để đặt lại mật khẩu");
+                    self.kill_up();
+                    self.set(AppState::Reset);
+                }
+                AppState::Welcome { .. }
+                | AppState::Error(LauncherError::LoginFailed | LauncherError::LoginTimeout) => {
+                    self.set(AppState::Reset)
+                }
+                _ => {}
+            },
+            Command::ResetCancel => {
+                if self.state == AppState::Reset {
+                    self.set(AppState::Welcome { notice: None });
+                }
+            }
+            Command::PasswordChanged { email } => {
+                if matches!(self.state, AppState::Connected(_))
+                    && let Err(e) = self.deps.cli.down().await
+                {
+                    tracing::warn!(code = e.code(), "netbird down lỗi sau khi đổi mật khẩu");
+                }
+                self.kill_up();
+                self.start_up_with(Some(email), Some(Notice::PasswordChanged)).await;
+            }
             Command::AccountLoaded(account) => {
                 if matches!(self.state, AppState::Connected(_)) {
                     self.account = Some(account);

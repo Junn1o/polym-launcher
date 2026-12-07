@@ -129,6 +129,40 @@ fn is_admin_role(role: &str) -> bool {
     matches!(role, "owner" | "admin")
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ResetMode {
+    Online,
+    Key,
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BlockedReason {
+    Google,
+    Admin,
+}
+
+impl BlockedReason {
+    pub fn of(account: &AccountInfo) -> Option<Self> {
+        if account.idp != Idp::Local {
+            Some(Self::Google)
+        } else if account.is_admin() {
+            Some(Self::Admin)
+        } else {
+            None
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ResetOptions {
+    pub mode: ResetMode,
+    pub accounts: Vec<String>,
+    pub blocked_reason: Option<BlockedReason>,
+}
+
 // Device id, recovery keys and the last account seen: everything the launcher keeps per OS user.
 pub trait MachineStore: Send + Sync {
     fn device_id(&self) -> String;

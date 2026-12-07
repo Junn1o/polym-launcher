@@ -243,7 +243,8 @@ async fn single_account_needs_no_email() {
 async fn up_that_connects_without_browser_goes_home() {
     let cli = FakeCli::new("idle");
     cli.plan(UpPlan { login_url: None, ..UpPlan::connects() });
-    let mut h = start_full(cli, FakeOnboard::new(), FakePrivate::new(), FakeStore::with_keys(&["an@cty.vn"]), true);
+    let mut h =
+        start_full(cli, FakeOnboard::new(), FakePrivate::new(), FakeStore::with_keys(&["an@cty.vn"]), true);
     h.wait_state(S, "Welcome").await;
     reset(&h, None, NEW_PW).await.unwrap();
     h.wait_state(20 * S, "Connected").await;
