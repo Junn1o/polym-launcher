@@ -220,3 +220,71 @@ async fn open_files_keep_the_old_drive() {
     assert_eq!(snap.get(DriveKind::Tool).error.unwrap().code, LauncherError::DriveInUse);
     assert_eq!(w.os.count("map T"), 0);
 }
+
+// US3: commands from the drives screen.
+#[tokio::test]
+async fn reconnecting_one_drive_touches_only_that_drive() {
+    let w = world(connected());
+    settle(&w, |s| all(s, DriveState::Connected)).await;
+    w.os.set('R', polym_core::drives::LetterState::Free);
+    w.os.set('T', polym_core::drives::LetterState::Free);
+    w.drives.reconnect(Some(DriveKind::Release));
+    settle(&w, |_| w.os.count("map R") == 2).await;
+    assert_eq!(w.os.count("map T"), 1, "ổ khác không bị đụng");
+
+    w.drives.reconnect(None);
+    settle(&w, |s| all(s, DriveState::Connected) && w.os.count("map T") == 2).await;
+}
+
+#[tokio::test]
+async fn commands_are_ignored_while_offline() {
+    let w = world(offline());
+    w.drives.reconnect(None);
+    w.drives.clear_conflict();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(w.os.calls().is_empty());
+    assert!(all(&w.drives.snapshot(), DriveState::Waiting));
+}
+
+#[tokio::test]
+async fn changing_a_letter_moves_the_drive_and_remembers_it() {
+    let w = world(connected());
+    settle(&w, |s| all(s, DriveState::Connected)).await;
+    assert!(!w.drives.free_letters().contains(&'P'), "không gợi ý ký tự đang cấu hình");
+    assert!(w.drives.free_letters().contains(&'Y'));
+
+    w.drives.change_letter(DriveKind::Tool, 'Y').await.unwrap();
+    let snap = settle(&w, |s| s.get(DriveKind::Tool).letter == 'Y' && all(s, DriveState::Connected)).await;
+    assert_eq!(snap.get(DriveKind::Tool).state, DriveState::Connected);
+    assert_eq!(w.config.letters().tool, 'Y');
+    assert_eq!(w.os.state('T'), polym_core::drives::LetterState::Free);
+    assert!(w.os.calls().contains(&format!("map Y {} polym", DriveKind::Tool.unc(SERVER_IP))));
+}
+
+#[tokio::test]
+async fn changing_to_a_used_letter_or_with_open_files_keeps_everything() {
+    let w = world(connected());
+    settle(&w, |s| all(s, DriveState::Connected)).await;
+    w.os.set('E', polym_core::drives::LetterState::Local);
+    let calls = w.os.calls().len();
+    assert_eq!(w.drives.change_letter(DriveKind::Tool, 'E').await, Err(LauncherError::DriveLetterTaken));
+    assert_eq!(w.drives.change_letter(DriveKind::Tool, 'P').await, Err(LauncherError::DriveLetterTaken));
+    assert_eq!(w.drives.change_letter(DriveKind::Tool, '3').await, Err(LauncherError::DriveLetterTaken));
+    assert_eq!(w.os.calls().len(), calls, "không gỡ gì");
+
+    w.os.fail_unmap('T', &[2401]);
+    assert_eq!(w.drives.change_letter(DriveKind::Tool, 'Y').await, Err(LauncherError::DriveInUse));
+    assert_eq!(w.config.letters().tool, 'T');
+    assert_eq!(w.os.count("map Y"), 0);
+}
+
+#[tokio::test]
+async fn commands_sent_while_busy_wait_their_turn() {
+    let os = FakeDriveOs::new();
+    os.fail_map('P', &[53; 2]);
+    let w = world_with(os, FakeConfig::new(), FakePrivate::new(), connected());
+    w.drives.reconnect(Some(DriveKind::Tool));
+    let snap = settle(&w, |s| all(s, DriveState::Connected) && w.os.count("map T") >= 1).await;
+    assert!(!snap.busy);
+    assert_eq!(w.os.count("map P"), 3);
+}
