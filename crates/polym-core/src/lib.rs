@@ -1,4 +1,5 @@
 pub mod diag;
+pub mod drives;
 pub mod error;
 pub mod features;
 pub mod flow;

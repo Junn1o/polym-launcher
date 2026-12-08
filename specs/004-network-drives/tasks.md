@@ -29,8 +29,8 @@ thuộc story nào, nằm ở Polish.
 
 **Purpose**: Dependency Win32 và khung module
 
-- [ ] T001 Thêm `windows-sys` vào `[target.'cfg(windows)'.dependencies]` của `launcher/src-tauri/Cargo.toml` với đúng các feature ở plan.md (Technical Context), dùng version đã có trong `Cargo.lock` để không kéo bản thứ hai; build `cargo build -p polym-launcher` xanh
-- [ ] T002 Tạo khung `crates/polym-core/src/drives/{mod.rs,reconcile.rs,errors.rs,worker.rs,cleanup.rs}` (rỗng, `pub mod drives` trong `crates/polym-core/src/lib.rs`) và `launcher/src-tauri/src/drives_win.rs` (`#[cfg(windows)] mod drives_win` trong `main.rs`)
+- [X] T001 Thêm `windows-sys` vào `[target.'cfg(windows)'.dependencies]` của `launcher/src-tauri/Cargo.toml` với đúng các feature ở plan.md (Technical Context), dùng version đã có trong `Cargo.lock` để không kéo bản thứ hai; build `cargo build -p polym-launcher` xanh
+- [X] T002 Tạo khung `crates/polym-core/src/drives/{mod.rs,reconcile.rs,errors.rs,worker.rs,cleanup.rs}` (rỗng, `pub mod drives` trong `crates/polym-core/src/lib.rs`) và `launcher/src-tauri/src/drives_win.rs` (`#[cfg(windows)] mod drives_win` trong `main.rs`)
 
 ---
 
