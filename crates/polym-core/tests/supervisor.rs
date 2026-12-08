@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use polym_core::error::LauncherError;
 use polym_core::flow::state::{Notice, Tone};
-use polym_core::flow::supervisor::{ApproveOrigin, Command};
+use polym_core::flow::supervisor::{ApproveOrigin, CONNECTED_POLL_INTERVAL, Command};
 use support::*;
 
 const S: Duration = Duration::from_secs(1);
@@ -407,4 +407,34 @@ async fn approve_from_menu_while_connected_keeps_the_connection() {
     assert_eq!(h.cli.ups(), 0);
     assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 0);
     assert_eq!(h.onboard.approve_calls.load(Ordering::SeqCst), 1);
+}
+
+// ---------- watching NetBird while connected ----------
+
+#[tokio::test(start_paused = true)]
+async fn disconnect_outside_the_launcher_leaves_connected() {
+    let mut h = start(FakeCli::new("connected"), FakeOnboard::new());
+    h.wait_state(S, "Connected").await;
+    h.cli.set_status("idle");
+    let s = h.wait_state(CONNECTED_POLL_INTERVAL + 2 * S, "Welcome").await;
+    assert_eq!(s.notice, None);
+    assert_eq!(h.cli.ups(), 0, "ngắt từ ngoài thì không tự chạy lại up");
+}
+
+#[tokio::test(start_paused = true)]
+async fn expired_session_while_connected_shows_the_notice() {
+    let mut h = start(FakeCli::new("connected"), FakeOnboard::new());
+    h.wait_state(S, "Connected").await;
+    h.cli.set_status("sessionexpired");
+    let s = h.wait_state(CONNECTED_POLL_INTERVAL + 2 * S, "Welcome").await;
+    assert_eq!(s.notice, Some(Notice::SessionExpired));
+}
+
+#[tokio::test(start_paused = true)]
+async fn status_error_while_connected_keeps_connected() {
+    let mut h = start(FakeCli::new("connected"), FakeOnboard::new());
+    h.wait_state(S, "Connected").await;
+    *h.cli.status_error.lock().unwrap() = Some(LauncherError::NetbirdCliFailed);
+    tokio::time::sleep(3 * CONNECTED_POLL_INTERVAL).await;
+    assert_eq!(h.now().state, "Connected");
 }
