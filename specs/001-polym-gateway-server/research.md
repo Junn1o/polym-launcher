@@ -229,6 +229,10 @@ Nguồn: `docs/spikes.md` (đo trên server thật ngày 2026-12-06), `/netbird-
   xác nhận `sudo` → `docker exec` hoạt động; nếu `docker exec` không kết nối được `/run/docker.sock` thì thêm
   `-/run/docker.sock` vào `ReadWritePaths`.
 - **Rationale**: Phân tích U1. `NoNewPrivileges=yes` làm `sudo` thất bại.
+- **Sửa 2026-12-08** (E2E của 003): với `User=` khác root, systemd tự bật NoNewPrivileges khi có
+  `RestrictAddressFamilies=`, `ProtectKernelTunables=`, `ProtectKernelModules=` hoặc `LockPersonality=` (và các
+  mục liệt kê trong comment của unit), dù đã ghi `NoNewPrivileges=no`. Tiến trình thật có `NoNewPrivs: 1`, wrapper
+  báo `The "no new privileges" flag is set`. Đã bỏ các mục đó khỏi unit; `install.bats` chặn chúng quay lại.
 
 ## R19. Dọn `share`
 
