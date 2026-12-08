@@ -297,7 +297,8 @@ async fn samba_password_stays_out_of_logs_and_diagnostics() {
         }),
     )
     .await
-    .expect("ổ mạng không xong");
+    .expect("ổ mạng không xong")
+    .unwrap();
     assert_eq!(os.creds.lock().unwrap().get(&SERVER_IP).map(String::as_str), Some(SAMBA_PASSWORD));
 
     let snap = serde_json::to_string(&drives.snapshot()).unwrap();
