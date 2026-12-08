@@ -8,7 +8,8 @@ Thêm nút "Ổ mạng" (icon Lucide `HardDrive`) giữa "Trang chủ" và "Tài
 
 ## Màn "Ổ mạng"
 
-- Tiêu đề "Ổ mạng", nút "Kết nối lại tất cả" (tắt khi `busy` hoặc không `Connected`).
+- Tiêu đề "Ổ mạng". Hành động chính (hiến chương VIII): nút "Kết nối lại tất cả", kiểu nút `primary`, tắt khi
+  `busy` hoặc không `Connected`. Các nút trên thẻ là nút phụ.
 - Ba thẻ theo thứ tự Share, Release, Tool:
   - dòng 1: `P:` + "Share"; dòng 2: "Đọc và ghi" / "Chỉ đọc";
   - trạng thái: "Đã kết nối" (xanh), "Đang kết nối…" (vàng), "Chờ kết nối mạng" (xám), "Lỗi" (đỏ) + câu lỗi;

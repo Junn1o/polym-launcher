@@ -119,7 +119,7 @@ Khi gắn ổ thất bại, người dùng thấy một câu tiếng Việt nói
 - Người dùng hoặc chính sách công ty đã tự thêm mục vào vùng Intranet: launcher không sửa hay xoá các mục đó.
 - Hai người dùng Windows trên cùng máy: mỗi người có ổ và thông tin đăng nhập riêng trong phiên của mình.
 - Máy chạy launcher ở chế độ quản trị (bị chạy "Run as administrator"): không gắn ổ (ổ gắn từ phiên quản trị không hiện trong Explorer của người dùng); báo người dùng đóng và mở lại launcher bình thường.
-- Máy ngủ rồi thức dậy: ổ được kiểm tra lại khi mạng công ty kết nối trở lại.
+- Máy ngủ rồi thức dậy: nếu mạng công ty bị ngắt rồi kết nối lại, ổ được kiểm tra lại như User Story 2. Nếu mạng không bị ngắt, Windows tự nối lại ổ; ổ nào vẫn lỗi thì người dùng bấm "Kết nối lại".
 - Lấy thông tin đăng nhập ổ mạng từ máy chủ thất bại: giữ thông tin cũ trong kho bí mật nếu có và vẫn thử gắn; báo lỗi chỉ khi gắn thất bại.
 - Fedora: launcher không gắn ổ, không lấy thông tin đăng nhập ổ mạng, ẩn màn và thẻ "Ổ mạng"; xem FR-040.
 
@@ -141,7 +141,7 @@ Khi gắn ổ thất bại, người dùng thấy một câu tiếng Việt nói
 - **FR-013**: Launcher MUST đưa đúng một địa chỉ IP của máy chủ ổ mạng (không phải một dải, không phải tên miền) vào vùng tin cậy nội bộ (Intranet) của người dùng hiện tại, không cần quyền quản trị, để mở chương trình hoặc script trên ổ không bị cảnh báo bảo mật. Launcher MUST NOT hạ mức tin cậy của bất kỳ vùng nào khác, MUST NOT sửa hay xoá mục vùng không do launcher thêm, và MUST gỡ mục đã thêm khi địa chỉ máy chủ đổi.
 - **FR-014**: Launcher MUST kiểm tra và sửa ổ khi: mở launcher, mạng công ty chuyển sang đã kết nối, và khi người dùng bấm "Kết nối lại". Chỉ ổ bị mất, ngắt, hoặc trỏ sai đích mới bị gắn lại.
 - **FR-015**: Launcher MUST NOT cố gắn ổ khi chưa kết nối mạng công ty; ổ hiện trạng thái "Chờ kết nối mạng".
-- **FR-016**: Launcher MUST NOT gỡ hay ghi đè ổ không do launcher quản lý (USB, ổ cứng, ổ mạng khác, ổ Polym gắn tay ở ký tự khác).
+- **FR-016**: Launcher MUST NOT gỡ hay ghi đè ổ không do launcher quản lý (USB, ổ cứng, ổ mạng khác, ổ Polym gắn tay ở ký tự khác). Ngoại lệ: khi người dùng bấm "Gỡ kết nối cũ và thử lại" (User Story 4, kịch bản 4), launcher gỡ mọi kết nối tới máy chủ ổ mạng, kể cả kết nối gắn tay.
 - **FR-017**: Khi máy chủ chưa phản hồi ngay sau khi kết nối, launcher MUST thử lại trong tối đa 30 giây trước khi báo lỗi.
 - **FR-018**: Khi gỡ cài đặt launcher, bộ gỡ cài đặt MUST gỡ các ổ do launcher quản lý, xoá thông tin đăng nhập ổ mạng khỏi kho bí mật, và gỡ mục vùng Intranet launcher đã thêm; MUST NOT đụng tới ổ, thông tin đăng nhập hay mục vùng không do launcher thêm. Gỡ cài đặt không bị chặn nếu bước dọn lỗi (ví dụ ổ có file đang mở); lỗi được bỏ qua.
 
