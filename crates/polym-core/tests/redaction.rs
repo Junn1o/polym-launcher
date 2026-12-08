@@ -238,3 +238,82 @@ fn bundle_shows_the_failing_drive_only_when_there_is_one() {
     let unknown = drive_line('P', "polym-share", None, None);
     assert_eq!(unknown, "Ổ: P: (polym-share) — Máy chủ: không rõ — Mã Windows: không có");
 }
+
+const SAMBA_PASSWORD: &str = "Samba-Rat-De-Nhan-Ra 4242";
+
+// SC-006: the shared Samba password never reaches the log, the drives snapshot or the admin bundle.
+#[tokio::test]
+async fn samba_password_stays_out_of_logs_and_diagnostics() {
+    use std::time::Duration;
+
+    use polym_core::drives::worker::{DrivesDeps, DrivesHandle};
+    use polym_core::drives::{DriveKind, DriveState};
+    use polym_core::flow::state::{AppState, ConnectedInfo, Snapshot};
+    use polym_core::private::{Private, PrivateClient};
+    use support::{FakeConfig, FakeDriveOs, SERVER_IP};
+
+    let dir = tempfile::tempdir().unwrap();
+    let log_path = dir.path().join("launcher.log");
+    let file = FileWriter(Arc::new(Mutex::new(std::fs::File::create(&log_path).unwrap())));
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::DEBUG)
+        .with_ansi(false)
+        .with_writer(move || file.clone())
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path_regex("^/smb-credential$"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(
+            json!({"host":"polym-server.netbird.selfhosted","ip":"100.89.253.110","user":"polym","password":SAMBA_PASSWORD}),
+        ))
+        .mount(&server)
+        .await;
+    let private = Arc::new(PrivateClient::new(&server.uri()));
+    let cred = private.smb_credential().await.unwrap();
+    assert!(!format!("{cred:?}").contains(SAMBA_PASSWORD), "Debug in ra mật khẩu");
+
+    let os = FakeDriveOs::new();
+    os.fail_map('P', &[1326]);
+    os.fail_map('R', &[53, 53, 53, 53, 53]);
+    let info = ConnectedInfo { ip: "100.89.10.5".into(), name: "may-an".into(), peers_online: 1 };
+    let (_net, rx) = tokio::sync::watch::channel(Snapshot::new(&AppState::Connected(info), false, None));
+    let deps = DrivesDeps {
+        os: os.clone(),
+        config: FakeConfig::new(),
+        private,
+        retry_delays: vec![Duration::from_millis(1); 4],
+    };
+    let drives = DrivesHandle::start(deps, rx);
+    let mut watch = drives.subscribe();
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        watch.wait_for(|s| {
+            !s.busy
+                && s.drives
+                    .iter()
+                    .all(|d| d.state != DriveState::Connecting && d.state != DriveState::Waiting)
+        }),
+    )
+    .await
+    .expect("ổ mạng không xong");
+    assert_eq!(os.creds.lock().unwrap().get(&SERVER_IP).map(String::as_str), Some(SAMBA_PASSWORD));
+
+    let snap = serde_json::to_string(&drives.snapshot()).unwrap();
+    assert!(!snap.contains(SAMBA_PASSWORD), "{snap}");
+    let log = std::fs::read_to_string(&log_path).unwrap();
+    assert!(log.contains("ổ mạng"), "{log}");
+    assert!(log.contains("1326"), "log phải có mã lỗi gốc:\n{log}");
+    assert!(!log.contains(SAMBA_PASSWORD), "log chứa mật khẩu Samba:\n{log}");
+
+    let bundle = DiagnosticBundle {
+        code: "SMB_UNREACHABLE".into(),
+        launcher_version: "0.1.0".into(),
+        os: "test".into(),
+        netbird_version: None,
+        drive: Some(drive_line('R', DriveKind::Release.share(), Some("100.89.253.110"), Some(53))),
+        log_tail: read_log_tail(&log_path, LOG_TAIL_LINES),
+    };
+    assert!(!bundle.render().contains(SAMBA_PASSWORD));
+}
