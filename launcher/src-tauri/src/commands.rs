@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, read_log_tail};
 use polym_core::error::LauncherError;
@@ -6,6 +7,7 @@ use polym_core::flow::state::Snapshot;
 use polym_core::flow::supervisor::{ApproveOrigin, Command, Handle};
 use polym_core::invite::client::Invite;
 use polym_core::onboard::PendingAccount;
+use polym_core::recovery::ResetOptions;
 use polym_core::secret::Secret;
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
@@ -22,7 +24,7 @@ pub const STATE_EVENT: &str = "state-changed";
 pub struct Ctx {
     pub handle: Handle,
     pub log_dir: PathBuf,
-    pub settings: Settings,
+    pub settings: Arc<Settings>,
 }
 
 impl Ctx {
@@ -133,6 +135,32 @@ pub async fn pending_approve(
         Origin::Menu => ApproveOrigin::Menu,
     };
     ctx.handle.pending_approve(&user_id, origin).await
+}
+
+#[tauri::command]
+pub fn reset_open(ctx: State<'_, Ctx>) {
+    ctx.send(Command::ResetOpen);
+}
+
+#[tauri::command]
+pub fn reset_cancel(ctx: State<'_, Ctx>) {
+    ctx.send(Command::ResetCancel);
+}
+
+#[tauri::command]
+pub fn reset_options(ctx: State<'_, Ctx>) -> ResetOptions {
+    ctx.handle.reset_options()
+}
+
+// The arguments are deliberately not logged: they hold the new password.
+#[tauri::command]
+pub async fn password_reset(
+    ctx: State<'_, Ctx>,
+    email: Option<String>,
+    password: Secret,
+    confirm: Secret,
+) -> Result<(), LauncherError> {
+    ctx.handle.password_reset(email, password, confirm).await
 }
 
 #[tauri::command]

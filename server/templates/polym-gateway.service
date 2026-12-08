@@ -13,16 +13,16 @@ RestartSec=5
 Environment=RUST_LOG=info
 
 # Research R18: sudo is setuid, so NoNewPrivileges must stay off for the password wrapper.
+# For a non-root User=, systemd turns it on anyway when any of SystemCallFilter, SystemCallArchitectures,
+# RestrictAddressFamilies, RestrictNamespaces, PrivateDevices, ProtectKernelTunables, ProtectKernelModules,
+# ProtectKernelLogs, ProtectClock, MemoryDenyWriteExecute, RestrictRealtime, RestrictSUIDSGID, DynamicUser or
+# LockPersonality is set, so none of them may appear here.
 NoNewPrivileges=no
 ProtectSystem=strict
 ReadWritePaths=/var/lib/polym -/run/sudo
 ProtectHome=yes
 PrivateTmp=yes
-ProtectKernelTunables=yes
-ProtectKernelModules=yes
 ProtectControlGroups=yes
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
-LockPersonality=yes
 
 [Install]
 WantedBy=multi-user.target

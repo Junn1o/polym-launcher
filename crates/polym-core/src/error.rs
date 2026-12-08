@@ -38,10 +38,21 @@ pub enum LauncherError {
     UpstreamUnavailable,
     #[error("BUSY")]
     Busy,
+    #[error("INVALID_KEY")]
+    InvalidKey,
+    #[error("ADMIN_RESET_FORBIDDEN")]
+    AdminResetForbidden,
+    #[error("NOT_LOCAL_USER")]
+    NotLocalUser,
+    #[error("NO_RECOVERY_KEY")]
+    NoRecoveryKey,
+    // Internal only: the private gateway did not recognise this peer, so the caller falls back to the key path.
+    #[error("UNKNOWN_PEER")]
+    UnknownPeer,
 }
 
 impl LauncherError {
-    pub const ALL: [LauncherError; 18] = [
+    pub const ALL: [LauncherError; 22] = [
         Self::NotInvite,
         Self::InviteExpired,
         Self::InviteInvalid,
@@ -60,6 +71,10 @@ impl LauncherError {
         Self::ApprovedStillPending,
         Self::UpstreamUnavailable,
         Self::Busy,
+        Self::InvalidKey,
+        Self::AdminResetForbidden,
+        Self::NotLocalUser,
+        Self::NoRecoveryKey,
     ];
 
     pub fn code(&self) -> &'static str {
@@ -82,6 +97,11 @@ impl LauncherError {
             Self::ApprovedStillPending => "APPROVED_STILL_PENDING",
             Self::UpstreamUnavailable => "UPSTREAM_UNAVAILABLE",
             Self::Busy => "BUSY",
+            Self::InvalidKey => "INVALID_KEY",
+            Self::AdminResetForbidden => "ADMIN_RESET_FORBIDDEN",
+            Self::NotLocalUser => "NOT_LOCAL_USER",
+            Self::NoRecoveryKey => "NO_RECOVERY_KEY",
+            Self::UnknownPeer => "UNKNOWN_PEER",
         }
     }
 

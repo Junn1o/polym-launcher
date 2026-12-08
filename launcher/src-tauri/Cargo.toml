@@ -12,6 +12,8 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+keyring = "4.2"
+keyring-core = "1"
 polym-core = { path = "../../crates/polym-core" }
 polym-pwpolicy = { path = "../../crates/polym-pwpolicy", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }

@@ -19,7 +19,11 @@ export type ErrorCode =
   | "APPROVE_NOT_PENDING"
   | "APPROVED_STILL_PENDING"
   | "UPSTREAM_UNAVAILABLE"
-  | "BUSY";
+  | "BUSY"
+  | "INVALID_KEY"
+  | "ADMIN_RESET_FORBIDDEN"
+  | "NOT_LOCAL_USER"
+  | "NO_RECOVERY_KEY";
 
 export interface LauncherError {
   code: ErrorCode;
@@ -30,6 +34,7 @@ export type StateName =
   | "NotInstalled"
   | "Welcome"
   | "Register"
+  | "Reset"
   | "LoggingIn"
   | "Connecting"
   | "Pending"
@@ -41,12 +46,13 @@ export type Tone = "ok" | "warning" | "error" | "neutral";
 
 export interface Snapshot {
   state: StateName;
-  notice: null | "session_expired" | "login_incomplete";
+  notice: null | "session_expired" | "login_incomplete" | "password_changed";
   login_url: string | null;
   email: string | null;
   connected: { ip: string; name: string; peers_online: number } | null;
   error: LauncherError | null;
   approve_menu: boolean;
+  account: Account | null;
   status_bar: { tone: Tone; text: string };
 }
 
@@ -79,6 +85,20 @@ export interface PendingAccount {
 
 export type ApproveOrigin = "auto" | "menu";
 
+export interface Account {
+  email: string;
+  name: string;
+  idp: Idp;
+  role: string;
+  can_reset: boolean;
+}
+
+export interface ResetOptions {
+  mode: "online" | "key" | "none";
+  accounts: string[];
+  blocked_reason: null | "google" | "admin";
+}
+
 export function errorCode(e: unknown): ErrorCode {
   if (e && typeof e === "object" && "code" in e) return (e as LauncherError).code;
   return "SERVER_ERROR";
@@ -102,6 +122,11 @@ export const ipc = {
   pendingList: () => invoke<PendingAccount[]>("pending_list"),
   pendingApprove: (userId: string, origin: ApproveOrigin) =>
     invoke<void>("pending_approve", { userId, origin }),
+  resetOpen: () => invoke<void>("reset_open"),
+  resetCancel: () => invoke<void>("reset_cancel"),
+  resetOptions: () => invoke<ResetOptions>("reset_options"),
+  passwordReset: (email: string | null, password: string, confirm: string) =>
+    invoke<void>("password_reset", { email, password, confirm }),
   retry: () => invoke<void>("retry"),
   diagnosticsCopy: (code: string) => invoke<void>("diagnostics_copy", { code }),
 };

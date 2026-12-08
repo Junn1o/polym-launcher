@@ -1,12 +1,16 @@
 <script lang="ts">
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import House from "@lucide/svelte/icons/house";
+  import UserRound from "@lucide/svelte/icons/user-round";
+  import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import { ipc, type Snapshot } from "../lib/ipc";
+  import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
   import Pending from "./Pending.svelte";
 
   let { snapshot }: { snapshot: Snapshot } = $props();
-  let page = $state<"home" | "approve">("home");
+  let page = $state<"home" | "approve" | "account">("home");
   let background = $state(true);
+  let editing = $state(false);
 
   ipc.backgroundGet().then((v) => (background = v));
 
@@ -25,10 +29,41 @@
         <BadgeCheck size={18} /> Duyệt TK
       </button>
     {/if}
+    <button class:active={page === "account"} onclick={() => (page = "account")}>
+      <UserRound size={18} /> Tài khoản
+    </button>
   </nav>
   <main>
     {#if page === "approve"}
       <Pending origin="menu" />
+    {:else if page === "account"}
+      <section class="card">
+        <h1>Tài khoản</h1>
+        {#if !snapshot.account}
+          <p class="muted">Đang tải thông tin tài khoản…</p>
+        {:else}
+          <p>Email: <strong>{snapshot.account.email}</strong></p>
+          <p>
+            Loại tài khoản:
+            <strong>{snapshot.account.idp === "local" ? "Email và mật khẩu" : "Google"}</strong>
+          </p>
+          {#if !snapshot.account.can_reset}
+            <p class="muted">{snapshot.account.idp === "local" ? ADMIN_TEXT : GOOGLE_TEXT}</p>
+          {:else if editing}
+            <NewPasswordForm
+              submitLabel="Đổi"
+              busyLabel="Đang đổi…"
+              cancelLabel="Huỷ"
+              onsubmit={(pw, confirm) => ipc.passwordReset(null, pw, confirm)}
+              oncancel={() => (editing = false)}
+            />
+          {:else}
+            <div class="actions">
+              <button class="primary" onclick={() => (editing = true)}>Đổi/Đặt lại mật khẩu</button>
+            </div>
+          {/if}
+        {/if}
+      </section>
     {:else if snapshot.connected}
       <section class="card">
         <h1>Đã kết nối mạng công ty</h1>

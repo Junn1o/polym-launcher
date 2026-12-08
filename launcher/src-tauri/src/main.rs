@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod keystore;
 mod logging;
 mod settings;
 
@@ -11,11 +12,13 @@ use polym_core::flow::supervisor::{Deps, Handle};
 use polym_core::invite::client::InviteClient;
 use polym_core::netbird::process::ProcessNetbirdCli;
 use polym_core::onboard::OnboardClient;
+use polym_core::private::PrivateClient;
 use polym_core::site::Site;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindowBuilder};
 
+use crate::keystore::OsStore;
 use crate::settings::Settings;
 
 fn main() {
@@ -30,11 +33,14 @@ fn main() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(move |app| {
             let site = Site::default();
+            let settings = Arc::new(Settings::load(log_dir.with_file_name("settings.json")));
             let deps = Deps {
                 cli: Arc::new(ProcessNetbirdCli::new(&site.domain)),
                 onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
                 invites: Arc::new(InviteClient::new(&site.api_base)),
                 features: Arc::new(FileFeatureSource::from_env()),
+                private: Arc::new(PrivateClient::new(&site.private_base)),
+                store: Arc::new(OsStore { settings: Arc::clone(&settings) }),
                 site,
             };
             let handle = {
@@ -42,7 +48,6 @@ fn main() {
                 Handle::start(deps)
             };
             commands::forward_snapshots(app.handle().clone(), handle.subscribe());
-            let settings = Settings::load(log_dir.with_file_name("settings.json"));
             app.manage(commands::Ctx { handle, log_dir: log_dir.clone(), settings });
             build_tray(app.handle())?;
             Ok(())
@@ -60,6 +65,10 @@ fn main() {
             commands::invite_accept,
             commands::pending_list,
             commands::pending_approve,
+            commands::reset_open,
+            commands::reset_cancel,
+            commands::reset_options,
+            commands::password_reset,
             commands::retry,
             commands::diagnostics_copy,
         ])

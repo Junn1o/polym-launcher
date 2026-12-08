@@ -16,4 +16,5 @@
     <button class="primary" onclick={() => ipc.loginStart()}>Đăng nhập</button>
     <button onclick={() => ipc.registerOpen()}>Đăng ký bằng link mời</button>
   </div>
+  <button class="link" onclick={() => ipc.resetOpen()}>Quên mật khẩu?</button>
 </section>

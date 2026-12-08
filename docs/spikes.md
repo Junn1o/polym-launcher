@@ -14,7 +14,8 @@
 | netbird-dashboard | **v2.100.0**, `sha256:0b06599c1ce9…` | label `org.opencontainers.image.version` |
 | Traefik | **3.6.25** (`traefik:v3.6`) | `docker exec netbird-traefik traefik version` |
 | NetBird client trên host | 0.83.2, IP `wt0` = `100.89.253.110/16` | `netbird version`, `ip -br addr` |
-| NetBird client trên máy dev | 0.84.1 | `netbird version` |
+| NetBird client trên máy dev | 0.84.1 (2026-12-08: 0.85.0) | `netbird version` |
+| netbird-server sau nâng cấp (2026-12-08) | **0.85.0**, image `latest` build 2026-12-07 | `install.sh` preflight |
 | Samba | 4.17.12-Debian | `/usr/sbin/smbd -V` |
 | Máy dev Windows | Windows 11, DisplayVersion 26H2 | registry `CurrentVersion` |
 
@@ -110,7 +111,7 @@ Parser phải match theo chuỗi con không phân biệt hoa thường, và luô
 
 ## S4: Admin CLI change-password
 
-**Kết luận: Cú pháp khớp docs, đã xác minh bằng `--help` trên container thật. Chưa chạy đổi mật khẩu thật.**
+**Kết luận: Cú pháp khớp docs. Đã chạy đổi mật khẩu thật qua gateway trên server 0.85.0 (E2E của 003, 2026-12-08). Đổi mật khẩu không cắt phiên của peer: `netbird up` sau khi đổi kết nối lại mà không mở trình duyệt.**
 
 Lệnh cho wrapper `polym-nb-passwd` (mật khẩu đi qua stdin):
 ```bash
@@ -138,7 +139,8 @@ Ghi chú:
 - Tên container là `netbird-server`, binary `/go/bin/netbird-server`, config `/etc/netbird/config.yaml` (mount từ `/home/junnio/netbird/config.yaml`). Bố cục khớp mục "Combined container" trong `selfhosted/maintenance/admin-cli.mdx`.
 - Nên dùng `--user-id` thay cho `--email` để tránh nhầm user. Gateway đã có `user_id` từ API.
 - Không dùng `--password`, vì mật khẩu sẽ lộ trong process list.
-- Lệnh xoá session local đang active, user phải đăng nhập lại. Launcher đã chạy lại 3.2 nên phù hợp.
+- Docs nói lệnh xoá session local đang active. Thực tế ở 0.85.0: phiên của peer NetBird vẫn còn; `down` rồi `up`
+  kết nối lại trong khoảng 6 giây, không cần đăng nhập. Phiên dashboard chưa kiểm.
 - CLI cùng version với server. Sau khi nâng cấp image, phải start server một lần trước khi dùng CLI (cảnh báo trong docs).
 - Docs không cung cấp REST API cho admin đặt lại mật khẩu. `PUT /api/users/{userId}/password` cần `old_password` và chỉ dùng cho chính user, nên không dùng được cho reset.
 - User `junnio` thuộc group `docker` (tương đương root). Khi chạy `sudo` thì phải nhập mật khẩu. Wrapper chạy qua sudoers, đúng như thiết kế.
@@ -263,6 +265,27 @@ Chủ dự án chạy `specs/002-register-and-approve/quickstart.md` mục 3 tr�
   Parser vẫn match chuỗi con và có nhánh fallback gọi `/pending`. `docs/design.md` 3.2 giữ nguyên.
 - Chưa có fixture thật (`invite-0.84.0-*.json`, `up-0.84.1-pending.txt`, `status-0.84.1-pending.json`,
   `up-0.84.1-blocked.txt`). Test vẫn dùng fixture dựng từ source.
+
+## E2E của 003-password-self-service (2026-12-08)
+
+Chạy `specs/003-password-self-service/quickstart.md` §3 trên server thật (0.85.0), tài khoản local test (role
+`user`) trên profile NetBird riêng, máy dev Windows 11, launcher bản release:
+
+| # | Kết quả |
+|---|---|
+| 1 | Pass. Khoá đăng ký 1,3 giây sau khi vào Connected; có mục `Polym/recovery` |
+| 2 | Pass sau khi sửa unit gateway (xem dưới). Đổi qua gateway private; `down` rồi `up` về Connected sau ~6 giây, không mở trình duyệt (S4) |
+| 3 | Pass. Đặt lại bằng khoá khi đã ngắt VPN: 6–7 giây từ lúc mở màn đặt lại tới khi xong (SC-001 < 2 phút). Mật khẩu mới vào được dashboard |
+| 4 | Pass. Sau `polym-admin revoke-recovery`: `INVALID_KEY` (401), câu "Máy này không còn quyền…", khoá trên máy bị xoá; kết nối lại thì có khoá mới sau 1 giây |
+| 5 | Tài khoản Google (`/me` → `idp=google`) và `owner`: không đăng ký khoá, `can_reset=false`. Chưa chụp câu trên màn |
+
+Lỗi tìm thấy:
+- **Unit gateway (001)**: `RestrictAddressFamilies`, `ProtectKernelTunables`, `ProtectKernelModules`,
+  `LockPersonality` làm systemd bật NoNewPrivileges ngầm cho `User=polym-gw`, `sudo` không chạy được wrapper
+  (`The "no new privileges" flag is set`). Đổi mật khẩu theo cả hai đường chưa từng chạy được trên server.
+  Đã sửa unit, `install.bats` chặn tái phát (research R18 của 001).
+- Server đã tự lên 0.85.0 (image `latest`); `install.sh` từ chối cho tới khi thêm 0.85.0 vào danh sách hỗ trợ.
+- Chưa ghi: mật khẩu cũ có bị từ chối sau khi đổi không (chủ dự án chỉ xác nhận mật khẩu mới vào được).
 
 ## Việc còn mở
 

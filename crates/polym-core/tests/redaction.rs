@@ -8,7 +8,7 @@ use polym_core::invite::client::InviteClient;
 use polym_core::onboard::OnboardClient;
 use polym_core::site::Site;
 use serde_json::json;
-use support::{FakeCli, Flag, secret};
+use support::{FakeCli, FakePrivate, FakeStore, Flag, secret};
 use wiremock::matchers::{method, path_regex};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -72,13 +72,19 @@ async fn logs_and_diagnostics_never_hold_the_password_or_full_token() {
         .mount(&server)
         .await;
 
-    let site =
-        Site::with_bases("vpn.junnio.online", &server.uri(), &format!("{}/polym/onboard", server.uri()));
+    let site = Site::with_bases(
+        "vpn.junnio.online",
+        &server.uri(),
+        &format!("{}/polym/onboard", server.uri()),
+        &server.uri(),
+    );
     let deps = Deps {
         cli: FakeCli::new("idle") as _,
         onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
         invites: Arc::new(InviteClient::new(&site.api_base)),
         features: Arc::new(Flag(true)),
+        private: FakePrivate::new() as _,
+        store: FakeStore::new() as _,
         site,
     };
     let handle = Handle::start(deps);
@@ -112,4 +118,96 @@ async fn logs_and_diagnostics_never_hold_the_password_or_full_token() {
     let text = bundle.render();
     assert!(!text.contains(PASSWORD));
     assert!(!text.contains(&token));
+}
+
+const RECOVERY_KEY: &str = "RkEy-Rat-De-Nhan-Ra-0123456789abcdefghijk";
+const NEW_PASSWORD: &str = "Moi-Bi-Mat 2027 Qrs";
+
+#[tokio::test]
+async fn reset_logs_never_hold_the_recovery_key_or_new_password() {
+    use polym_core::private::PrivateClient;
+    use polym_core::recovery::MachineStore;
+
+    let dir = tempfile::tempdir().unwrap();
+    let log_path = dir.path().join("launcher.log");
+    let file = FileWriter(Arc::new(Mutex::new(std::fs::File::create(&log_path).unwrap())));
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::DEBUG)
+        .with_ansi(false)
+        .with_writer(move || file.clone())
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path_regex("^/me$"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!({"email":"an@cty.vn","name":"An","role":"user","idp":"local"})),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path_regex("^/recovery/enroll$"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"recovery_key": RECOVERY_KEY})))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path_regex("^/password/reset$"))
+        .respond_with(
+            ResponseTemplate::new(403).set_body_json(json!({"error":{"code":"UNKNOWN_PEER","message":""}})),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path_regex("^/polym/onboard/password/reset$"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+        .mount(&server)
+        .await;
+
+    let site = Site::with_bases(
+        "vpn.junnio.online",
+        &server.uri(),
+        &format!("{}/polym/onboard", server.uri()),
+        &server.uri(),
+    );
+    let store = FakeStore::new();
+    let deps = Deps {
+        cli: FakeCli::new("connected") as _,
+        onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
+        invites: Arc::new(InviteClient::new(&site.api_base)),
+        features: Arc::new(Flag(true)),
+        private: Arc::new(PrivateClient::new(&site.private_base)),
+        store: Arc::clone(&store) as _,
+        site,
+    };
+    let handle = Handle::start(deps);
+    for _ in 0..100 {
+        if store.entries().map(|e| !e.is_empty()).unwrap_or(false) {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(store.key("an@cty.vn").as_deref(), Some(RECOVERY_KEY), "khoá phải được đăng ký");
+
+    // Connected: the private gateway refuses the peer, so the key path runs as well.
+    handle.password_reset(None, secret(NEW_PASSWORD), secret(NEW_PASSWORD)).await.unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+
+    let log = std::fs::read_to_string(&log_path).unwrap();
+    assert!(log.contains("đã đặt lại mật khẩu"), "{log}");
+    assert!(!log.contains(RECOVERY_KEY), "log chứa khoá khôi phục:\n{log}");
+    assert!(!log.contains(NEW_PASSWORD), "log chứa mật khẩu mới:\n{log}");
+    assert!(!format!("{:?}", store.entries().unwrap()).contains(RECOVERY_KEY), "Debug in ra khoá");
+
+    let bundle = DiagnosticBundle {
+        code: "INVALID_KEY".into(),
+        launcher_version: "0.1.0".into(),
+        os: "test".into(),
+        netbird_version: None,
+        log_tail: read_log_tail(&log_path, LOG_TAIL_LINES),
+    };
+    let text = bundle.render();
+    assert!(!text.contains(RECOVERY_KEY));
+    assert!(!text.contains(NEW_PASSWORD));
 }

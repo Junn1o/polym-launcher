@@ -171,3 +171,13 @@ setup() {
     [ "$(ls -i "$dest" | awk '{print $1}')" != "$old_inode" ]
     [ ! -e "$dest.polym-new" ]
 }
+
+@test "gateway unit sets nothing that silently turns NoNewPrivileges on (R18)" {
+    unit="$SERVER_DIR/templates/polym-gateway.service"
+    grep -qx "NoNewPrivileges=no" "$unit"
+    for key in SystemCallFilter SystemCallArchitectures RestrictAddressFamilies RestrictNamespaces PrivateDevices \
+        ProtectKernelTunables ProtectKernelModules ProtectKernelLogs ProtectClock MemoryDenyWriteExecute \
+        RestrictRealtime RestrictSUIDSGID DynamicUser LockPersonality; do
+        ! grep -q "^$key=" "$unit" || { echo "$key bật NoNewPrivileges ngầm"; false; }
+    done
+}

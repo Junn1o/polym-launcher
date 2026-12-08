@@ -7,7 +7,8 @@
     code,
     onretry,
     onlogin,
-  }: { code: ErrorCode; onretry: () => void; onlogin?: () => void } = $props();
+    text,
+  }: { code: ErrorCode; onretry: () => void; onlogin?: () => void; text?: string } = $props();
 
   let copied = $state(false);
   const msg = $derived(messageFor(code));
@@ -24,7 +25,7 @@
 
 {#if msg}
   <div class="error-panel" role="alert">
-    <p class="text">{msg.text}</p>
+    <p class="text">{text ?? msg.text}</p>
     <div class="actions">
       {#if msg.primary === "login" && onlogin}
         <button class="primary" onclick={onlogin}>Đăng nhập</button>

@@ -202,8 +202,8 @@ START
   docker exec -i netbird-server /go/bin/netbird-server --config /etc/netbird/config.yaml \
     admin user change-password --email "$EMAIL" --password-file -
   ```
-  Không dùng `--password` (lộ trong process list). Lệnh xoá session local đang active, user phải đăng nhập lại. Sau khi nâng cấp image, server phải start một lần trước khi dùng CLI.
-- Xong thì launcher thông báo "Đã đổi mật khẩu" và chạy lại 3.2.
+  Không dùng `--password` (lộ trong process list). Sau khi nâng cấp image, server phải start một lần trước khi dùng CLI. Unit `polym-gateway.service` không được có mục nào làm systemd bật NoNewPrivileges ngầm, nếu không `sudo` sẽ thất bại.
+- Xong thì launcher thông báo "Đã đổi mật khẩu" và chạy lại 3.2. E2E trên 0.85.0: phiên của peer không bị cắt, `up` kết nối lại mà không mở trình duyệt; launcher chỉ hiện câu "cần đăng nhập lại" khi `up` trả link đăng nhập.
 - Máy chưa có key và đang mất kết nối: hiện "Không thể tự đặt lại trên máy này. Hãy liên hệ admin."
 - Tài khoản Google: ẩn chức năng này, hiện "Mật khẩu do Google quản lý".
 

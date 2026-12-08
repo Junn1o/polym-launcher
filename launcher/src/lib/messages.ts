@@ -8,6 +8,11 @@ export interface ErrorMessage {
   retry: string;
 }
 
+export const ADMIN_TEXT =
+  "Tài khoản quản trị không tự đặt lại qua launcher. Hãy đổi mật khẩu trên trang quản trị NetBird (mục Change Password), hoặc nhờ người quản trị server.";
+export const GOOGLE_TEXT = "Mật khẩu do Google quản lý. Hãy đổi mật khẩu trong tài khoản Google của bạn";
+export const WEAK_ON_SERVER_TEXT = "Mật khẩu chưa đủ mạnh theo máy chủ";
+
 // contracts/ui-screens.md §Câu lỗi theo mã. Every user-facing error carries a retry action (constitution VIII).
 export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, ErrorMessage> = {
   NOT_INVITE: { text: "Đây không phải link mời", primary: "retry", retry: "Xoá ô nhập, đặt con trỏ vào ô" },
@@ -66,6 +71,22 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
     retry: "Làm mới danh sách",
   },
   APPROVED_STILL_PENDING: { text: "Đã duyệt nhưng chưa vào được mạng", primary: "retry", retry: "Chạy lại đăng nhập" },
+  INVALID_KEY: {
+    text: "Máy này không còn quyền tự đặt lại mật khẩu. Hãy liên hệ admin",
+    primary: "copy",
+    retry: "Kiểm tra lại khoá của máy",
+  },
+  ADMIN_RESET_FORBIDDEN: { text: ADMIN_TEXT, primary: "retry", retry: "Gửi lại" },
+  NOT_LOCAL_USER: {
+    text: "Tài khoản này không đăng nhập bằng email và mật khẩu, nên không đặt lại được ở đây",
+    primary: "copy",
+    retry: "Gửi lại",
+  },
+  NO_RECOVERY_KEY: {
+    text: "Không thể tự đặt lại trên máy này. Hãy liên hệ admin",
+    primary: "copy",
+    retry: "Kiểm tra lại khoá của máy",
+  },
 };
 
 export const NOT_PENDING_TEXT = "Tài khoản này đã được duyệt";
