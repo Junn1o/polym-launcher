@@ -118,7 +118,7 @@ Khi gắn ổ thất bại, người dùng thấy một câu tiếng Việt nói
 - Máy không phân giải được tên máy chủ trong mạng công ty: không ảnh hưởng, vì ổ gắn theo địa chỉ IP.
 - Người dùng hoặc chính sách công ty đã tự thêm mục vào vùng Intranet: launcher không sửa hay xoá các mục đó.
 - Hai người dùng Windows trên cùng máy: mỗi người có ổ và thông tin đăng nhập riêng trong phiên của mình.
-- Máy chạy launcher ở chế độ quản trị (bị chạy "Run as administrator"): vẫn gắn ổ cho phiên người dùng thường, để ổ hiện trong Explorer.
+- Máy chạy launcher ở chế độ quản trị (bị chạy "Run as administrator"): không gắn ổ (ổ gắn từ phiên quản trị không hiện trong Explorer của người dùng); báo người dùng đóng và mở lại launcher bình thường.
 - Máy ngủ rồi thức dậy: ổ được kiểm tra lại khi mạng công ty kết nối trở lại.
 - Lấy thông tin đăng nhập ổ mạng từ máy chủ thất bại: giữ thông tin cũ trong kho bí mật nếu có và vẫn thử gắn; báo lỗi chỉ khi gắn thất bại.
 - Fedora: launcher không gắn ổ, không lấy thông tin đăng nhập ổ mạng, ẩn màn và thẻ "Ổ mạng"; xem FR-040.

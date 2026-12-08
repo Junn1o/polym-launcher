@@ -24,8 +24,7 @@ server.
 - **Gỡ cài đặt**: hook NSIS gọi `polym-launcher.exe --cleanup-drives` (R10).
 - **Fedora**: không có phần ổ (Clarify Q1).
 
-**Lệch spec cần chốt**: Edge Case "launcher chạy bằng quyền quản trị vẫn gắn ổ cho phiên thường" không làm được
-nếu không có admin (R9). Plan thay bằng: báo `DRIVE_ELEVATED`, không gắn ổ.
+**Launcher chạy bằng quyền quản trị**: báo `DRIVE_ELEVATED`, không gắn ổ (R9; spec Edge Case đã sửa theo).
 
 Chi tiết quyết định ở [research.md](./research.md).
 

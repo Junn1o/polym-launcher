@@ -125,8 +125,7 @@ Feature: `specs/004-network-drives/spec.md`. Ngày: 2026-12-09.
 - **Rationale**: Ổ gắn trong phiên elevated không hiện ở Explorer của phiên thường (trừ khi bật
   `EnableLinkedConnections` ở HKLM, cần admin, trái hiến chương II). Không có cách gắn hộ phiên thường mà không
   cần admin.
-- **Lệch spec**: Edge Case "vẫn gắn ổ cho phiên người dùng thường" không làm được. Cần sửa spec thành "báo
-  người dùng mở lại launcher bình thường" (đề xuất kèm plan, chờ người dùng đồng ý).
+- Spec Edge Case đã sửa theo quyết định này (2026-12-09).
 
 ## R10. Dọn khi gỡ cài đặt
 
