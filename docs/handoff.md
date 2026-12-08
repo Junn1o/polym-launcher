@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-08 (003-password-self-service gần xong, chờ E2E)
+# Bàn giao phiên làm việc — 2026-12-08 (003-password-self-service xong, E2E pass)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -7,8 +7,12 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - Feature 001 (gateway + server) đã merge (PR #1, #2), đã cài lên server thật.
 - Feature 002 (`002-register-and-approve`): code xong, đã push, chủ dự án đồng ý mở PR, **chưa merge**.
   Bộ cài NSIS 3,98 MiB. CI `launcher.yml` chưa ai xem kết quả. Máy dev không có `gh`.
-- Feature 003 (`003-password-self-service`, nhánh tạo từ 002): T001–T030 `[X]`, đã push. Còn T031 (một phần),
-  T032, T033, xem §5. PR chưa mở: mở sau khi 002 merge, hoặc mở với base `002-register-and-approve`.
+- Feature 003 (`003-password-self-service`, nhánh tạo từ 002): 33/33 task `[X]`, E2E pass trên server thật
+  (`docs/spikes.md` mục "E2E của 003"). Đã push. PR chưa mở: mở sau khi 002 merge, hoặc mở với base
+  `002-register-and-approve`. Nhánh có cả bản sửa unit gateway của 001 (`f5d095b`), đã cài lên server bằng
+  `install.sh` (cherry-pick trên nhánh `fix/samba-bind-all` của repo server).
+- Server NetBird đã tự lên **0.85.0** (image `latest`). `SUPPORTED_NETBIRD_VERSIONS` mặc định giờ là
+  `0.84.0 0.85.0`.
 
 ## 2. Quy tắc bắt buộc (từ người dùng)
 
@@ -68,15 +72,19 @@ warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --p
 | RAM màn đã kết nối, bản release | `polym-launcher.exe` private working set 8,3 MB (cổng 80 MB: đạt). `msedgewebview2.exe` 6 tiến trình, tổng private bytes ~178 MB (đo bằng `Get-Process`, không cùng thước với 231,7 MB của 002) |
 | Cài lại (FR-001) | Cài `/S` → chạy → gỡ `/S` → cài lại: `device_id` giữ nguyên. Bộ gỡ chỉ xoá file của app; `settings.json` và `logs` ở lại. Dữ liệu WebView nằm ở `%LOCALAPPDATA%\online.junnio.polym`, tách khỏi `settings.json`. Chưa kiểm khoá `Polym/recovery` qua cài lại vì tài khoản máy dev là `owner`, không có khoá |
 
-Còn mở:
-- **T032 E2E** theo `specs/003-password-self-service/quickstart.md` §3, cần tài khoản local thường (chủ dự án
-  sẽ đổi tài khoản). Tài khoản `owner` đúng là không đăng ký khoá và không có nút đổi mật khẩu.
-- Khi đo lần hai, máy dev không tới được gateway private `100.89.253.110:7000` (curl timeout): tài khoản lúc đó
-  chưa được gắn group, nên policy NetBird không cho tới peer server. Không phải lỗi launcher: log `NO_NETWORK` ở
-  `/me`, vẫn ở Connected, không đăng ký khoá. Tài khoản E2E phải có group được phép tới server.
-- **T033**: sau E2E, đóng S4 trong `docs/spikes.md` (phiên cũ có bị huỷ không, `up` sau khi đổi có mở trình duyệt
-  không), sửa `docs/design.md` 3.6 nếu khác, cập nhật file này.
-- Kho bí mật Fedora mới chạy trong CI (`dbus-run-session` + `gnome-keyring-daemon`), chưa thử trên máy Fedora thật.
+Lỗi và việc còn mở tìm thấy khi chạy E2E (chưa sửa, chờ chủ dự án quyết):
+- **Launcher không theo dõi `netbird status` khi đã Connected** (supervisor chỉ poll lúc `up` chạy hoặc
+  Connecting). `netbird down` từ ngoài thì launcher vẫn hiện "đã kết nối" tới khi mở lại. Lỗi có từ 002.
+- **Trình duyệt còn phiên Google** thì link đăng nhập nhảy thẳng sang Google, người dùng local không chọn được
+  email/mật khẩu. Cách tạm: log out dashboard trước. Gợi ý: thêm nút "Copy link" ở màn đăng nhập.
+- Có lần thấy một `up` thừa ngay sau khi vào Connected (Connected → LoggingIn → Connected trong 0,2 giây,
+  15:23:38). Chưa rõ do bấm nút hay do supervisor.
+- Lỗi của gateway private được log dưới target `polym_core::onboard` vì dùng chung `error_from`; dễ đọc nhầm.
+- Chưa kiểm: mật khẩu cũ bị từ chối sau khi đổi; khoá `Polym/recovery` còn qua cài lại (lúc đó tài khoản là
+  `owner`); câu Google/admin trên màn Tài khoản (logic đã kiểm qua `/me`).
+- Kho bí mật Fedora mới chạy trong CI, chưa thử trên máy Fedora thật.
+- Máy dev đang ở profile NetBird `test1` (tài khoản test). Quay về: `netbird profile select default`. Admin
+  xoá hoặc khoá tài khoản test.
 
 Điểm thiết kế cần nhớ của 003:
 - Khoá lưu ở Credential Manager target `Polym/recovery` (Fedora: Secret Service, service `Polym`), JSON

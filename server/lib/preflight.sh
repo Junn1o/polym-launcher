@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # FR-057: stop with exit 2 and guidance when a prerequisite is missing.
 
-SUPPORTED_NETBIRD_VERSIONS="${SUPPORTED_NETBIRD_VERSIONS:-0.84.0}"
+SUPPORTED_NETBIRD_VERSIONS="${SUPPORTED_NETBIRD_VERSIONS:-0.84.0 0.85.0}"
 
 WT0_IP=""
 TRAEFIK_IP=""
