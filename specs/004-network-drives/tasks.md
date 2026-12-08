@@ -40,9 +40,9 @@ thuộc story nào, nằm ở Polish.
 
 ### Tests (viết trước, phải FAIL)
 
-- [ ] T003 [P] Thêm test `smb_credential` vào `crates/polym-core/tests/private_client.rs` (wiremock): 200 đầy đủ → `SmbCredential` đúng `host`, `ip`, `user`, mật khẩu chỉ đọc qua `expose()`; `ip` sai định dạng hoặc thiếu trường → `SERVER_ERROR`; 403 `UNKNOWN_PEER` và lỗi mạng đi qua `error_from` như `me` (contracts/drive-os.md "Gateway")
-- [ ] T004 [P] Viết `crates/polym-core/tests/drive_errors.rs`: mỗi mã Win32 trong bảng research.md R8 ra đúng mã launcher; mã lạ → `SMB_OTHER`; mã gốc giữ nguyên trong lỗi trả về
-- [ ] T005 [P] Thêm 9 mã mới vào `launcher/tests/messages.test.ts`: mỗi mã có câu đúng contracts/ui-screens.md "Câu lỗi", `{L}` được thay bằng ký tự ổ, không câu nào chứa mã số thô (SC-004)
+- [X] T003 [P] Thêm test `smb_credential` vào `crates/polym-core/tests/private_client.rs` (wiremock): 200 đầy đủ → `SmbCredential` đúng `host`, `ip`, `user`, mật khẩu chỉ đọc qua `expose()`; `ip` sai định dạng hoặc thiếu trường → `SERVER_ERROR`; 403 `UNKNOWN_PEER` và lỗi mạng đi qua `error_from` như `me` (contracts/drive-os.md "Gateway")
+- [X] T004 [P] Viết `crates/polym-core/tests/drive_errors.rs`: mỗi mã Win32 trong bảng research.md R8 ra đúng mã launcher; mã lạ → `SMB_OTHER`; mã gốc giữ nguyên trong lỗi trả về
+- [X] T005 [P] Thêm 9 mã mới vào `launcher/tests/messages.test.ts`: mỗi mã có câu đúng contracts/ui-screens.md "Câu lỗi", `{L}` được thay bằng ký tự ổ, không câu nào chứa mã số thô (SC-004)
 
 ### Implementation
 
