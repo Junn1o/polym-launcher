@@ -174,7 +174,7 @@ Khi gắn ổ thất bại, người dùng thấy một câu tiếng Việt nói
 
 ### Measurable Outcomes
 
-- **SC-001**: Ba ổ sẵn sàng trong dưới 30 giây sau khi máy kết nối mạng công ty lần đầu, không cần người dùng thao tác.
+- **SC-001**: Ba ổ sẵn sàng trong dưới 30 giây sau khi máy kết nối mạng công ty lần đầu, không cần người dùng thao tác, khi máy chủ phản hồi bình thường (lúc máy chủ chậm, thời gian thử lại theo FR-017 tính thêm).
 - **SC-002**: Trên ít nhất 95% lần mở launcher (đã kết nối), ba ổ ở trạng thái dùng được mà người dùng không phải bấm gì.
 - **SC-003**: Sau khi admin đổi mật khẩu ổ mạng, 100% máy tự dùng được ổ ở lần mở launcher tiếp theo, không cần hỗ trợ.
 - **SC-004**: 100% nhóm lỗi đã liệt kê hiện thông báo tiếng Việt cụ thể, không hiện mã lỗi thô cho người dùng (kiểm bằng bộ test).

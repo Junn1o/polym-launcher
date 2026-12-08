@@ -21,6 +21,8 @@
 
 ## DriveSettings (thêm vào `settings.json`)
 
+Trong spec gọi là "Cấu hình ký tự ổ" (Key Entities), cộng thêm `server_ip`.
+
 ```json
 { "drives": { "letters": { "share": "P", "release": "R", "tool": "T" }, "server_ip": "100.89.253.110" } }
 ```

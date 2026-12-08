@@ -130,7 +130,7 @@ thuộc story nào, nằm ở Polish.
 
 ### Tests (viết trước, phải FAIL)
 
-- [ ] T029 [P] [US4] Mở rộng test `DiagnosticBundle` (trong `crates/polym-core/src/diag.rs` hoặc `tests/redaction.rs` theo chỗ test hiện có): có dòng ổ thì render `Ổ: T: (polym-tool) — Máy chủ: <ip> — Mã Windows: <n>`; không có thì giữ nguyên định dạng cũ
+- [ ] T029 [P] [US4] Mở rộng test `DiagnosticBundle` trong `crates/polym-core/tests/redaction.rs` (nơi đang có test của `DiagnosticBundle`): có dòng ổ thì render `Ổ: T: (polym-tool) — Máy chủ: <ip> — Mã Windows: <n>`; không có thì giữ nguyên định dạng cũ
 - [ ] T030 [P] [US4] Mở rộng `crates/polym-core/tests/drives_worker.rs` cho `clear_conflict`: gọi `unmap_server(ip)` rồi kết nối lại cả ba; `map` trả 1219 → ổ lỗi `SMB_CONFLICT`
 
 ### Implementation
