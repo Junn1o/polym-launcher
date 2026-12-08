@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
+  import ErrorPanel from "./ErrorPanel.svelte";
   import { errorCode, ipc, type DriveStatus, type ErrorCode } from "../lib/ipc";
   import { messageFor } from "../lib/messages";
 
@@ -11,6 +12,13 @@
   let changeError = $state<ErrorCode | null>(null);
 
   const info = $derived(DRIVE_NAMES[drive.kind]);
+  const extra = $derived(
+    drive.error?.code === "DRIVE_LETTER_TAKEN"
+      ? { label: "Đổi ký tự ổ", onclick: startPick }
+      : drive.error?.code === "SMB_CONFLICT"
+        ? { label: "Gỡ kết nối cũ và thử lại", onclick: () => ipc.drivesClearConflict() }
+        : undefined,
+  );
 
   async function startPick() {
     changeError = null;
@@ -37,6 +45,15 @@
     <span class="muted">{info.access}</span>
   </header>
   <p class="state">{STATE_TEXT[drive.state]}</p>
+  {#if drive.state === "error" && drive.error}
+    <ErrorPanel
+      code={drive.error.code}
+      letter={drive.letter}
+      drive={drive.kind}
+      {extra}
+      onretry={() => ipc.drivesReconnect(drive.kind)}
+    />
+  {/if}
   <div class="actions">
     {#if drive.state === "connected"}
       <button onclick={() => ipc.drivesOpen(drive.kind)}>Mở</button>

@@ -85,6 +85,7 @@ fn main() {
             commands::drives_free_letters,
             commands::drives_change_letter,
             commands::drives_open,
+            commands::drives_clear_conflict,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")

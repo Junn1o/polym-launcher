@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ErrorCode } from "../lib/ipc";
+  import type { DriveKind, ErrorCode } from "../lib/ipc";
   import { ipc } from "../lib/ipc";
   import { messageFor } from "../lib/messages";
 
@@ -8,14 +8,25 @@
     onretry,
     onlogin,
     text,
-  }: { code: ErrorCode; onretry: () => void; onlogin?: () => void; text?: string } = $props();
+    letter,
+    drive,
+    extra,
+  }: {
+    code: ErrorCode;
+    onretry: () => void;
+    onlogin?: () => void;
+    text?: string;
+    letter?: string;
+    drive?: DriveKind;
+    extra?: { label: string; onclick: () => void };
+  } = $props();
 
   let copied = $state(false);
-  const msg = $derived(messageFor(code));
+  const msg = $derived(messageFor(code, letter));
 
   async function copy() {
     try {
-      await ipc.diagnosticsCopy(code);
+      await ipc.diagnosticsCopy(code, drive ?? null);
       copied = true;
     } catch {
       copied = false;
@@ -38,6 +49,7 @@
         <button class="primary" onclick={onretry}>Thử lại</button>
         <button class="link" onclick={copy}>Copy thông tin gửi admin</button>
       {/if}
+      {#if extra}<button onclick={extra.onclick}>{extra.label}</button>{/if}
       {#if copied}<span class="muted">Đã copy</span>{/if}
     </div>
   </div>

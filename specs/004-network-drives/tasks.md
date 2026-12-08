@@ -135,9 +135,9 @@ thuộc story nào, nằm ở Polish.
 
 ### Implementation
 
-- [ ] T031 [US4] Thêm dòng ổ vào `DiagnosticBundle` trong `crates/polym-core/src/diag.rs`; `diagnostics_copy` trong `launcher/src-tauri/src/commands.rs` nhận `drive` theo contracts/tauri-ipc.md; T029 xanh
-- [ ] T032 [US4] Cài `DrivesHandle::clear_conflict` trong `crates/polym-core/src/drives/worker.rs`, `WinDriveOs::unmap_server` (research.md R8, `WNetOpenEnumW`) trong `launcher/src-tauri/src/drives_win.rs`, lệnh `drives_clear_conflict` trong `commands.rs`; T030 xanh
-- [ ] T033 [US4] Hiện `ErrorPanel` trong `launcher/src/components/DriveCard.svelte` cho ổ `error`: câu lỗi, "Thử lại", "Copy thông tin gửi admin" (với `drive`), nút phụ "Đổi ký tự ổ" (`DRIVE_LETTER_TAKEN`) và "Gỡ kết nối cũ và thử lại" (`SMB_CONFLICT`)
+- [X] T031 [US4] Thêm dòng ổ vào `DiagnosticBundle` trong `crates/polym-core/src/diag.rs`; `diagnostics_copy` trong `launcher/src-tauri/src/commands.rs` nhận `drive` theo contracts/tauri-ipc.md; T029 xanh
+- [X] T032 [US4] Cài `DrivesHandle::clear_conflict` trong `crates/polym-core/src/drives/worker.rs`, `WinDriveOs::unmap_server` (research.md R8, `WNetOpenEnumW`) trong `launcher/src-tauri/src/drives_win.rs`, lệnh `drives_clear_conflict` trong `commands.rs`; T030 xanh
+- [X] T033 [US4] Hiện `ErrorPanel` trong `launcher/src/components/DriveCard.svelte` cho ổ `error`: câu lỗi, "Thử lại", "Copy thông tin gửi admin" (với `drive`), nút phụ "Đổi ký tự ổ" (`DRIVE_LETTER_TAKEN`) và "Gỡ kết nối cũ và thử lại" (`SMB_CONFLICT`)
 
 **Checkpoint**: quickstart.md §5 đạt.
 

@@ -156,7 +156,9 @@ export const ipc = {
   passwordReset: (email: string | null, password: string, confirm: string) =>
     invoke<void>("password_reset", { email, password, confirm }),
   retry: () => invoke<void>("retry"),
-  diagnosticsCopy: (code: string) => invoke<void>("diagnostics_copy", { code }),
+  diagnosticsCopy: (code: string, drive: DriveKind | null = null) =>
+    invoke<void>("diagnostics_copy", { code, drive }),
+  drivesClearConflict: () => invoke<void>("drives_clear_conflict"),
   drivesReconnect: (kind: DriveKind | null) => invoke<void>("drives_reconnect", { kind }),
   drivesFreeLetters: () => invoke<string[]>("drives_free_letters"),
   drivesChangeLetter: (kind: DriveKind, letter: string) => invoke<void>("drives_change_letter", { kind, letter }),

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, read_log_tail};
+use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, drive_line, read_log_tail};
 use polym_core::drives::worker::DrivesHandle;
 use polym_core::drives::{DriveKind, DrivesSnapshot};
 use polym_core::error::LauncherError;
@@ -205,6 +205,12 @@ pub fn drives_open(app: AppHandle, ctx: State<'_, Ctx>, kind: DriveKind) -> Resu
 }
 
 #[tauri::command]
+pub fn drives_clear_conflict(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
+    drives(&ctx)?.clear_conflict();
+    Ok(())
+}
+
+#[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
 }
@@ -214,7 +220,14 @@ pub async fn diagnostics_copy(
     app: AppHandle,
     ctx: State<'_, Ctx>,
     code: String,
+    drive: Option<DriveKind>,
 ) -> Result<(), LauncherError> {
+    let drive = drive.zip(ctx.drives.as_ref()).map(|(kind, d)| {
+        let snap = d.snapshot();
+        let status = snap.get(kind);
+        let ip = snap.server.as_ref().map(|s| s.ip.clone());
+        drive_line(status.letter, kind.share(), ip.as_deref(), status.error.and_then(|e| e.win32))
+    });
     let log_tail =
         latest_log_file(&ctx.log_dir).map(|p| read_log_tail(&p, LOG_TAIL_LINES)).unwrap_or_default();
     let bundle = DiagnosticBundle {
@@ -222,6 +235,7 @@ pub async fn diagnostics_copy(
         launcher_version: env!("CARGO_PKG_VERSION").to_string(),
         os: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         netbird_version: ctx.handle.deps().cli.version().await,
+        drive,
         log_tail,
     };
     app.clipboard().write_text(bundle.render()).map_err(|e| {

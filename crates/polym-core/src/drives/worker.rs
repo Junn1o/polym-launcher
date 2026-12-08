@@ -151,7 +151,19 @@ impl Worker {
                     }
                 }
             }
-            Cmd::ClearConflict => {}
+            Cmd::ClearConflict => {
+                if !self.connected {
+                    return;
+                }
+                let ip = self.deps.config.server_ip();
+                if let Some(ip) = ip {
+                    tracing::info!(%ip, "gỡ các kết nối cũ tới máy chủ ổ mạng");
+                    if let Err(code) = self.os(move |os| os.unmap_server(ip)).await {
+                        tracing::warn!(win32 = code, "không gỡ hết kết nối cũ");
+                    }
+                }
+                self.pass(None).await;
+            }
         }
     }
 

@@ -227,17 +227,13 @@ fn bundle_shows_the_failing_drive_only_when_there_is_one() {
     };
     let plain = bundle.render();
     assert!(!plain.contains("Ổ:"), "{plain}");
-    assert!(plain.starts_with("Mã lỗi: DRIVE_LETTER_TAKEN
-Polym launcher: 0.1.0
-Hệ điều hành: test
-NetBird: không rõ
-"));
+    assert!(plain.starts_with(
+        "Mã lỗi: DRIVE_LETTER_TAKEN\nPolym launcher: 0.1.0\nHệ điều hành: test\nNetBird: không rõ\n---"
+    ));
 
     bundle.drive = Some(drive_line('T', "polym-tool", Some("100.89.253.110"), Some(85)));
     let text = bundle.render();
-    assert!(text.contains("
-Ổ: T: (polym-tool) — Máy chủ: 100.89.253.110 — Mã Windows: 85
-"), "{text}");
+    assert!(text.contains("\nỔ: T: (polym-tool) — Máy chủ: 100.89.253.110 — Mã Windows: 85\n---"), "{text}");
 
     let unknown = drive_line('P', "polym-share", None, None);
     assert_eq!(unknown, "Ổ: P: (polym-share) — Máy chủ: không rõ — Mã Windows: không có");
