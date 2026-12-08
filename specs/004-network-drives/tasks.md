@@ -94,8 +94,8 @@ thuộc story nào, nằm ở Polish.
 
 ### Implementation
 
-- [ ] T022 [US2] Hoàn thiện `crates/polym-core/src/drives/reconcile.rs` cho `Remap`, `Taken`, IP đổi theo research.md R6 (dùng `DriveSettings.server_ip` — data-model.md — để nhận ổ do launcher gắn); T020 xanh
-- [ ] T023 [US2] Hoàn thiện `crates/polym-core/src/drives/worker.rs`: lấy lại credential một lần khi `SMB_AUTH`, thử lại có backoff khi `SMB_UNREACHABLE`, trạng thái `waiting`, xử lý IP đổi; `unmap` không ép, `DRIVE_IN_USE` giữ ổ cũ và báo lỗi (FR-023); T021 xanh
+- [X] T022 [US2] Hoàn thiện `crates/polym-core/src/drives/reconcile.rs` cho `Remap`, `Taken`, IP đổi theo research.md R6 (dùng `DriveSettings.server_ip` — data-model.md — để nhận ổ do launcher gắn); T020 xanh
+- [X] T023 [US2] Hoàn thiện `crates/polym-core/src/drives/worker.rs`: lấy lại credential một lần khi `SMB_AUTH`, thử lại có backoff khi `SMB_UNREACHABLE`, trạng thái `waiting`, xử lý IP đổi; `unmap` không ép, `DRIVE_IN_USE` giữ ổ cũ và báo lỗi (FR-023); T021 xanh
 
 **Checkpoint**: quickstart.md §2 bước 4–5 và §4 chạy được.
 

@@ -194,14 +194,52 @@ impl Worker {
             self.busy = false;
             return self.publish();
         };
+        let mut cred = cred;
         if let Some(c) = &cred {
-            self.apply_credential(c).await;
+            self.apply_credential(c, old_ip).await;
         }
 
-        let user = cred.as_ref().map_or_else(|| SMB_USER.to_string(), |c| c.user.clone());
-        let password = cred.as_ref().map(|c| c.password.expose().to_string());
+        // FR-003: a refused password is fetched again once per pass; FR-017: an unreachable server is
+        // waited for once per pass, so the next drives fail fast instead of waiting again.
+        let (mut refetched, mut gave_up) = (false, false);
         for kind in kinds {
-            match self.ensure(kind, ip, old_ip, &user, password.as_deref()).await {
+            let mut attempt = 0;
+            let result = loop {
+                let user = cred.as_ref().map_or_else(|| SMB_USER.to_string(), |c| c.user.clone());
+                let password = cred.as_ref().map(|c| c.password.expose().to_string());
+                match self.ensure(kind, ip, old_ip, &user, password.as_deref()).await {
+                    Err(e) if e.code == LauncherError::SmbAuth && !refetched => {
+                        refetched = true;
+                        match self.deps.private.smb_credential().await {
+                            Ok(c) => {
+                                self.apply_credential(&c, old_ip).await;
+                                cred = Some(c);
+                            }
+                            Err(fe) => {
+                                tracing::warn!(
+                                    code = fe.code(),
+                                    "không lấy lại được thông tin đăng nhập ổ mạng"
+                                );
+                                break Err(e);
+                            }
+                        }
+                    }
+                    Err(e)
+                        if e.code == LauncherError::SmbUnreachable
+                            && !gave_up
+                            && attempt < self.deps.retry_delays.len() =>
+                    {
+                        tokio::time::sleep(self.deps.retry_delays[attempt]).await;
+                        attempt += 1;
+                    }
+                    Err(e) => {
+                        gave_up |= e.code == LauncherError::SmbUnreachable;
+                        break Err(e);
+                    }
+                    Ok(()) => break Ok(()),
+                }
+            };
+            match result {
                 Ok(()) => self.set(kind, DriveState::Connected, None),
                 Err(e) => self.set(kind, DriveState::Error, Some(e)),
             }
@@ -211,8 +249,21 @@ impl Worker {
         self.publish();
     }
 
-    async fn apply_credential(&mut self, c: &SmbCredential) {
+    // Saves the credential under the server IP and moves what the launcher owns when that IP changed.
+    async fn apply_credential(&mut self, c: &SmbCredential, old_ip: Option<Ipv4Addr>) {
         let (ip, user, pw) = (c.ip, c.user.clone(), c.password.expose().to_string());
+        if let Some(old) = old_ip.filter(|o| *o != ip) {
+            tracing::info!(%old, new = %ip, "máy chủ ổ mạng đổi địa chỉ");
+            self.os(move |os| {
+                if let Err(code) = os.delete_credential(old) {
+                    tracing::warn!(win32 = code, "không xoá được thông tin đăng nhập cũ");
+                }
+                for kind in DriveKind::ALL {
+                    os.clear_label(old, kind.share());
+                }
+            })
+            .await;
+        }
         if let Err(code) = self.os(move |os| os.save_credential(ip, &user, &Secret::new(pw))).await {
             tracing::warn!(win32 = code, "không lưu được thông tin đăng nhập ổ mạng");
         }
