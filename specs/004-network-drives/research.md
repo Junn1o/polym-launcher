@@ -107,7 +107,7 @@ Feature: `specs/004-network-drives/spec.md`. Ngày: 2026-12-09.
 | 1219 | đã có kết nối khác tới máy chủ bằng tài khoản khác | `SMB_CONFLICT` |
 | 2401, 2404 | có file đang mở | `DRIVE_IN_USE` |
 | 5 | không có quyền | `SMB_DENIED` |
-| 1240, 1272, 2148073478 (`SEC_E_ALGORITHM_MISMATCH`), 50 | không đáp ứng yêu cầu bảo mật / giao thức | `SMB_SECURITY` |
+| 1240, 1272, 0x80090331 (`SEC_E_ALGORITHM_MISMATCH`), 50 | không đáp ứng yêu cầu bảo mật / giao thức | `SMB_SECURITY` |
 | khác | — | `SMB_OTHER` |
 
 - Mã gốc đi kèm vào log và "Copy thông tin gửi admin" (FR-031, FR-032).

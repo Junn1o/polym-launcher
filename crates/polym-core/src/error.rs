@@ -46,13 +46,31 @@ pub enum LauncherError {
     NotLocalUser,
     #[error("NO_RECOVERY_KEY")]
     NoRecoveryKey,
+    #[error("SMB_UNREACHABLE")]
+    SmbUnreachable,
+    #[error("SMB_AUTH")]
+    SmbAuth,
+    #[error("DRIVE_LETTER_TAKEN")]
+    DriveLetterTaken,
+    #[error("SMB_CONFLICT")]
+    SmbConflict,
+    #[error("DRIVE_IN_USE")]
+    DriveInUse,
+    #[error("SMB_DENIED")]
+    SmbDenied,
+    #[error("SMB_SECURITY")]
+    SmbSecurity,
+    #[error("SMB_OTHER")]
+    SmbOther,
+    #[error("DRIVE_ELEVATED")]
+    DriveElevated,
     // Internal only: the private gateway did not recognise this peer, so the caller falls back to the key path.
     #[error("UNKNOWN_PEER")]
     UnknownPeer,
 }
 
 impl LauncherError {
-    pub const ALL: [LauncherError; 22] = [
+    pub const ALL: [LauncherError; 31] = [
         Self::NotInvite,
         Self::InviteExpired,
         Self::InviteInvalid,
@@ -75,6 +93,15 @@ impl LauncherError {
         Self::AdminResetForbidden,
         Self::NotLocalUser,
         Self::NoRecoveryKey,
+        Self::SmbUnreachable,
+        Self::SmbAuth,
+        Self::DriveLetterTaken,
+        Self::SmbConflict,
+        Self::DriveInUse,
+        Self::SmbDenied,
+        Self::SmbSecurity,
+        Self::SmbOther,
+        Self::DriveElevated,
     ];
 
     pub fn code(&self) -> &'static str {
@@ -101,6 +128,15 @@ impl LauncherError {
             Self::AdminResetForbidden => "ADMIN_RESET_FORBIDDEN",
             Self::NotLocalUser => "NOT_LOCAL_USER",
             Self::NoRecoveryKey => "NO_RECOVERY_KEY",
+            Self::SmbUnreachable => "SMB_UNREACHABLE",
+            Self::SmbAuth => "SMB_AUTH",
+            Self::DriveLetterTaken => "DRIVE_LETTER_TAKEN",
+            Self::SmbConflict => "SMB_CONFLICT",
+            Self::DriveInUse => "DRIVE_IN_USE",
+            Self::SmbDenied => "SMB_DENIED",
+            Self::SmbSecurity => "SMB_SECURITY",
+            Self::SmbOther => "SMB_OTHER",
+            Self::DriveElevated => "DRIVE_ELEVATED",
             Self::UnknownPeer => "UNKNOWN_PEER",
         }
     }

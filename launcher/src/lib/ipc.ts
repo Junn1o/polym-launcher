@@ -23,7 +23,16 @@ export type ErrorCode =
   | "INVALID_KEY"
   | "ADMIN_RESET_FORBIDDEN"
   | "NOT_LOCAL_USER"
-  | "NO_RECOVERY_KEY";
+  | "NO_RECOVERY_KEY"
+  | "SMB_UNREACHABLE"
+  | "SMB_AUTH"
+  | "DRIVE_LETTER_TAKEN"
+  | "SMB_CONFLICT"
+  | "DRIVE_IN_USE"
+  | "SMB_DENIED"
+  | "SMB_SECURITY"
+  | "SMB_OTHER"
+  | "DRIVE_ELEVATED";
 
 export interface LauncherError {
   code: ErrorCode;

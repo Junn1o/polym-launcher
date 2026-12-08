@@ -1,3 +1,4 @@
+use std::net::Ipv4Addr;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -17,6 +18,16 @@ pub trait Private: Send + Sync {
     async fn me(&self) -> Result<AccountInfo, LauncherError>;
     async fn enroll(&self, device_id: &str) -> Result<Secret, LauncherError>;
     async fn password_reset(&self, new_password: &Secret) -> Result<(), LauncherError>;
+    async fn smb_credential(&self) -> Result<SmbCredential, LauncherError>;
+}
+
+// The shared Samba account (design D10). Shares are mapped by `ip`; `host` is only shown.
+#[derive(Debug, Deserialize)]
+pub struct SmbCredential {
+    pub host: String,
+    pub ip: Ipv4Addr,
+    pub user: String,
+    pub password: Secret,
 }
 
 pub struct PrivateClient {
@@ -78,5 +89,10 @@ impl Private for PrivateClient {
             .timeout(RESET_TIMEOUT)
             .json(&serde_json::json!({ "new_password": new_password.expose() }));
         self.send(req).await.map(|_| ())
+    }
+
+    async fn smb_credential(&self) -> Result<SmbCredential, LauncherError> {
+        let resp = self.send(self.http.get(format!("{}/smb-credential", self.base))).await?;
+        resp.json().await.map_err(|_| LauncherError::ServerError)
     }
 }
