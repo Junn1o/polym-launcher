@@ -36,6 +36,12 @@ dịch theo research R8.
 `FakeDriveOs` (`crates/polym-core/tests/support/`) giữ bảng ký tự trong bộ nhớ, cho cấu hình mã lỗi trả về
 theo từng lần gọi và ghi lại thứ tự lời gọi để test khẳng định "không gỡ ổ không phải của launcher".
 
+## `DriveConfig` (trait trong `crates/polym-core/src/drives/`)
+
+Đọc/ghi `DriveSettings` ([data-model.md](../data-model.md)): `letters() -> Letters`, `set_letter(kind, letter)`,
+`server_ip() -> Option<Ipv4Addr>`, `set_server_ip(ip)`. Bản thật ở `launcher/src-tauri/src/settings.rs`; lỗi ghi
+chỉ log. `FakeConfig` trong `tests/support/`.
+
 ## `drives::Worker` và `DrivesHandle`
 
 - `drives::spawn(deps, snapshot_rx) -> (DrivesHandle, watch::Receiver<DrivesSnapshot>)`.
