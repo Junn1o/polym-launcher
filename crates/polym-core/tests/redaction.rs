@@ -2,7 +2,7 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
-use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, read_log_tail};
+use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, drive_line, read_log_tail};
 use polym_core::flow::supervisor::{ApproveOrigin, Deps, Handle};
 use polym_core::invite::client::InviteClient;
 use polym_core::onboard::OnboardClient;
@@ -113,6 +113,7 @@ async fn logs_and_diagnostics_never_hold_the_password_or_full_token() {
         launcher_version: "0.1.0".into(),
         os: "test".into(),
         netbird_version: None,
+        drive: None,
         log_tail: format!("{}\nlookup {token}", read_log_tail(&log_path, LOG_TAIL_LINES)),
     };
     let text = bundle.render();
@@ -205,9 +206,39 @@ async fn reset_logs_never_hold_the_recovery_key_or_new_password() {
         launcher_version: "0.1.0".into(),
         os: "test".into(),
         netbird_version: None,
+        drive: None,
         log_tail: read_log_tail(&log_path, LOG_TAIL_LINES),
     };
     let text = bundle.render();
     assert!(!text.contains(RECOVERY_KEY));
     assert!(!text.contains(NEW_PASSWORD));
+}
+
+// specs/004-network-drives/contracts/tauri-ipc.md: drive line in the admin bundle.
+#[test]
+fn bundle_shows_the_failing_drive_only_when_there_is_one() {
+    let mut bundle = DiagnosticBundle {
+        code: "DRIVE_LETTER_TAKEN".into(),
+        launcher_version: "0.1.0".into(),
+        os: "test".into(),
+        netbird_version: None,
+        drive: None,
+        log_tail: String::new(),
+    };
+    let plain = bundle.render();
+    assert!(!plain.contains("Ổ:"), "{plain}");
+    assert!(plain.starts_with("Mã lỗi: DRIVE_LETTER_TAKEN
+Polym launcher: 0.1.0
+Hệ điều hành: test
+NetBird: không rõ
+"));
+
+    bundle.drive = Some(drive_line('T', "polym-tool", Some("100.89.253.110"), Some(85)));
+    let text = bundle.render();
+    assert!(text.contains("
+Ổ: T: (polym-tool) — Máy chủ: 100.89.253.110 — Mã Windows: 85
+"), "{text}");
+
+    let unknown = drive_line('P', "polym-share", None, None);
+    assert_eq!(unknown, "Ổ: P: (polym-share) — Máy chủ: không rõ — Mã Windows: không có");
 }

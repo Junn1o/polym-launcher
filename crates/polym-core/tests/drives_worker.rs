@@ -288,3 +288,19 @@ async fn commands_sent_while_busy_wait_their_turn() {
     assert!(!snap.busy);
     assert_eq!(w.os.count("map P"), 3);
 }
+
+// US4: "Gỡ kết nối cũ và thử lại" (research.md R8).
+#[tokio::test]
+async fn clearing_a_conflict_drops_old_connections_then_maps_again() {
+    let os = FakeDriveOs::new();
+    os.fail_map('P', &[1219]);
+    let w = world_with(os, FakeConfig::new(), FakePrivate::new(), connected());
+    let snap = settle(&w, |s| s.get(DriveKind::Share).state == DriveState::Error).await;
+    assert_eq!(snap.get(DriveKind::Share).error.unwrap().code, LauncherError::SmbConflict);
+
+    w.drives.clear_conflict();
+    settle(&w, |s| all(s, DriveState::Connected)).await;
+    let calls = w.os.calls();
+    let at = calls.iter().position(|c| *c == format!("unmap_server {SERVER_IP}")).expect("gỡ kết nối cũ");
+    assert!(calls[at..].iter().any(|c| c.starts_with("map P")), "{calls:?}");
+}
