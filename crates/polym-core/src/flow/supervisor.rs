@@ -20,6 +20,7 @@ use crate::secret::Secret;
 use crate::site::Site;
 
 pub const POLL_INTERVAL: Duration = Duration::from_millis(1500);
+pub const CONNECTED_POLL_INTERVAL: Duration = Duration::from_secs(10);
 pub const LOGIN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 pub const AFTER_APPROVE_WINDOW: Duration = Duration::from_secs(30);
 pub const AFTER_APPROVE_RETRY: Duration = Duration::from_secs(5);

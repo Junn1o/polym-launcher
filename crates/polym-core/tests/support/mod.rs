@@ -74,6 +74,7 @@ pub struct FakeCli {
     pub plans: Mutex<VecDeque<UpPlan>>,
     pub up_calls: AtomicUsize,
     pub down_calls: AtomicUsize,
+    pub status_error: Mutex<Option<LauncherError>>,
 }
 
 impl FakeCli {
@@ -84,6 +85,7 @@ impl FakeCli {
             plans: Mutex::new(VecDeque::new()),
             up_calls: AtomicUsize::new(0),
             down_calls: AtomicUsize::new(0),
+            status_error: Mutex::new(None),
         })
     }
 
@@ -107,6 +109,9 @@ impl NetbirdCli for FakeCli {
     }
 
     async fn status(&self) -> Result<NetbirdStatus, LauncherError> {
+        if let Some(e) = *self.status_error.lock().unwrap() {
+            return Err(e);
+        }
         Ok(self.status.lock().unwrap().clone())
     }
 
