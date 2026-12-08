@@ -65,9 +65,9 @@ thuộc story nào, nằm ở Polish.
 
 ### Tests (viết trước, phải FAIL)
 
-- [ ] T012 [P] [US1] Viết `crates/polym-core/tests/drives_reconcile.rs` phần gắn lần đầu: ba ký tự `Free` → ba `Map` đúng đích `\\<ip>\polym-*`; ký tự đã gắn đúng đích và `available` → `Keep`
-- [ ] T013 [P] [US1] Viết `crates/polym-core/tests/drives_worker.rs` phần lần đầu (tokio time pause, fake): snapshot chuyển sang `Connected` → gọi `smb_credential` một lần, `save_credential(ip, "polym", pw)`, `set_zone(ip)`, ba `map` với mật khẩu, ba `set_label`, `set_server_ip(ip)`; `DrivesSnapshot` đi `waiting` → `connecting` → `connected` cho cả ba; `is_elevated()` true → không gọi `map`, cả ba ổ lỗi `DRIVE_ELEVATED`
-- [ ] T014 [P] [US1] Viết test `#[ignore]` trong `launcher/src-tauri/src/drives_win.rs`: khi đang kết nối, gắn một ký tự trống tới `\\100.89.253.110\polym-tool` bằng credential đã lưu, `letter_state` trả `Network { available: true }`, gỡ, `letter_state` trả `Free`; ghi rồi xoá khoá `ZoneMap\Ranges\Polym-selftest`
+- [X] T012 [P] [US1] Viết `crates/polym-core/tests/drives_reconcile.rs` phần gắn lần đầu: ba ký tự `Free` → ba `Map` đúng đích `\\<ip>\polym-*`; ký tự đã gắn đúng đích và `available` → `Keep`
+- [X] T013 [P] [US1] Viết `crates/polym-core/tests/drives_worker.rs` phần lần đầu (tokio time pause, fake): snapshot chuyển sang `Connected` → gọi `smb_credential` một lần, `save_credential(ip, "polym", pw)`, `set_zone(ip)`, ba `map` với mật khẩu, ba `set_label`, `set_server_ip(ip)`; `DrivesSnapshot` đi `waiting` → `connecting` → `connected` cho cả ba; `is_elevated()` true → không gọi `map`, cả ba ổ lỗi `DRIVE_ELEVATED`
+- [X] T014 [P] [US1] Viết test `#[ignore]` trong `launcher/src-tauri/src/drives_win.rs`: khi đang kết nối, gắn một ký tự trống tới `\\100.89.253.110\polym-tool` bằng credential đã lưu, `letter_state` trả `Network { available: true }`, gỡ, `letter_state` trả `Free`; ghi rồi xoá khoá `ZoneMap\Ranges\Polym-selftest`
 
 ### Implementation
 
