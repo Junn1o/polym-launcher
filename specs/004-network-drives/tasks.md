@@ -89,8 +89,8 @@ thuộc story nào, nằm ở Polish.
 
 ### Tests (viết trước, phải FAIL)
 
-- [ ] T020 [P] [US2] Mở rộng `crates/polym-core/tests/drives_reconcile.rs`: ổ do launcher gắn (`\\<server_ip cũ hoặc mới>\polym-*`) sai đích hoặc `available = false` → `Remap`; ký tự `Local` hoặc ổ mạng tới đích khác → `Taken`, không bao giờ `Remap`; ổ Polym gắn tay ở ký tự khác không xuất hiện trong kết quả (FR-016); IP đổi → `Remap` cả ba
-- [ ] T021 [P] [US2] Mở rộng `crates/polym-core/tests/drives_worker.rs`: (a) `map` trả 1326 → gọi `smb_credential` lần hai, ghi credential, thử lại đúng một lần; lần hai vẫn 1326 → `SMB_AUTH` (FR-003); (b) `smb_credential` lỗi → vẫn `map` với mật khẩu `None`, chỉ báo lỗi nếu `map` lỗi; (c) `map` trả 53 → thử lại sau 2, 4, 8, 16 s rồi `SMB_UNREACHABLE` (FR-017); (d) snapshot rời `Connected` → mọi ổ `waiting`, không gọi `DriveOs` (FR-015); (e) mọi ổ đã đúng → không `map`/`unmap` (US2.5); (f) IP đổi → `clear_label` IP cũ, `set_zone` IP mới, `save_credential` IP mới, `delete_credential` IP cũ
+- [X] T020 [P] [US2] Mở rộng `crates/polym-core/tests/drives_reconcile.rs`: ổ do launcher gắn (`\\<server_ip cũ hoặc mới>\polym-*`) sai đích hoặc `available = false` → `Remap`; ký tự `Local` hoặc ổ mạng tới đích khác → `Taken`, không bao giờ `Remap`; ổ Polym gắn tay ở ký tự khác không xuất hiện trong kết quả (FR-016); IP đổi → `Remap` cả ba
+- [X] T021 [P] [US2] Mở rộng `crates/polym-core/tests/drives_worker.rs`: (a) `map` trả 1326 → gọi `smb_credential` lần hai, ghi credential, thử lại đúng một lần; lần hai vẫn 1326 → `SMB_AUTH` (FR-003); (b) `smb_credential` lỗi → vẫn `map` với mật khẩu `None`, chỉ báo lỗi nếu `map` lỗi; (c) `map` trả 53 → thử lại sau 2, 4, 8, 16 s rồi `SMB_UNREACHABLE` (FR-017); (d) snapshot rời `Connected` → mọi ổ `waiting`, không gọi `DriveOs` (FR-015); (e) mọi ổ đã đúng → không `map`/`unmap` (US2.5); (f) IP đổi → `clear_label` IP cũ, `set_zone` IP mới, `save_credential` IP mới, `delete_credential` IP cũ
 
 ### Implementation
 
