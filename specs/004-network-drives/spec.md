@@ -14,6 +14,14 @@ Tài liệu tham chiếu: `docs/design.md` (mục 3.1, 3.7, 5.2, D10), `docs/spi
 
 Ghi chú: mô tả gốc nói gắn ổ "theo tên DNS NetBird". Spike S5 cho thấy tên đó không phân giải được trên mọi máy (DNS của mạng công ty có thể bị tắt hoặc bị phần mềm khác ghi đè), nên spec này gắn ổ theo địa chỉ IP của máy chủ trong mạng công ty.
 
+## Clarifications
+
+### Session 2026-12-09
+
+- Q: Trên Fedora, 004 làm gì với ba ổ mạng? → A: 004 chỉ làm Windows; Fedora ẩn màn "Ổ mạng", ghi rõ chưa hỗ trợ, làm ở feature sau.
+- Q: Gỡ cài đặt launcher có tự dọn ổ, mật khẩu ổ mạng và mục Intranet không? → A: Có, dọn cả ba, chỉ những gì launcher đã thêm.
+- Q: Màn "Ổ mạng" đặt ở đâu, có cần màn "Cài đặt" riêng không? → A: Thêm mục "Ổ mạng" vào thanh điều hướng cạnh Trang chủ và Tài khoản; đổi ký tự ổ chỉ ở màn này; không làm màn Cài đặt.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Người dùng là nhân viên không rành máy tính. Họ cần ba ổ đĩa của công ty hiện trong "This PC" như ổ thường:
@@ -63,7 +71,7 @@ Mỗi lần mở launcher, và mỗi khi mạng công ty kết nối lại, laun
 
 ### User Story 3 - Màn "Ổ mạng" để xem và xử lý (Priority: P2)
 
-Người dùng mở mục "Ổ mạng" trong panel để xem trạng thái từng ổ, mở ổ trong Explorer, bấm "Kết nối lại" khi ổ lỗi, và đổi ký tự ổ nếu bị trùng với ổ khác của họ (ví dụ USB đã dùng P:).
+Người dùng mở mục "Ổ mạng" trên thanh điều hướng để xem trạng thái từng ổ, mở ổ trong Explorer, bấm "Kết nối lại" khi ổ lỗi, và đổi ký tự ổ nếu bị trùng với ổ khác của họ (ví dụ USB đã dùng P:).
 
 **Why this priority**: Phần lớn thời gian ổ tự hoạt động (User Story 1, 2); màn này dành cho lúc có sự cố hoặc nhu cầu riêng.
 
@@ -113,7 +121,7 @@ Khi gắn ổ thất bại, người dùng thấy một câu tiếng Việt nói
 - Máy chạy launcher ở chế độ quản trị (bị chạy "Run as administrator"): vẫn gắn ổ cho phiên người dùng thường, để ổ hiện trong Explorer.
 - Máy ngủ rồi thức dậy: ổ được kiểm tra lại khi mạng công ty kết nối trở lại.
 - Lấy thông tin đăng nhập ổ mạng từ máy chủ thất bại: giữ thông tin cũ trong kho bí mật nếu có và vẫn thử gắn; báo lỗi chỉ khi gắn thất bại.
-- Fedora: không có ký tự ổ; xem Assumptions.
+- Fedora: launcher không gắn ổ, không lấy thông tin đăng nhập ổ mạng, ẩn màn và thẻ "Ổ mạng"; xem FR-040.
 
 ## Requirements *(mandatory)*
 
@@ -135,12 +143,13 @@ Khi gắn ổ thất bại, người dùng thấy một câu tiếng Việt nói
 - **FR-015**: Launcher MUST NOT cố gắn ổ khi chưa kết nối mạng công ty; ổ hiện trạng thái "Chờ kết nối mạng".
 - **FR-016**: Launcher MUST NOT gỡ hay ghi đè ổ không do launcher quản lý (USB, ổ cứng, ổ mạng khác, ổ Polym gắn tay ở ký tự khác).
 - **FR-017**: Khi máy chủ chưa phản hồi ngay sau khi kết nối, launcher MUST thử lại trong tối đa 30 giây trước khi báo lỗi.
+- **FR-018**: Khi gỡ cài đặt launcher, bộ gỡ cài đặt MUST gỡ các ổ do launcher quản lý, xoá thông tin đăng nhập ổ mạng khỏi kho bí mật, và gỡ mục vùng Intranet launcher đã thêm; MUST NOT đụng tới ổ, thông tin đăng nhập hay mục vùng không do launcher thêm. Gỡ cài đặt không bị chặn nếu bước dọn lỗi (ví dụ ổ có file đang mở); lỗi được bỏ qua.
 
 **Màn "Ổ mạng"**
 
-- **FR-020**: Màn "Ổ mạng" MUST hiện một thẻ cho mỗi ổ với ký tự, tên, quyền, trạng thái (Đã kết nối / Đang kết nối / Chờ kết nối mạng / Lỗi + lý do) và nút "Mở", "Kết nối lại"; cùng nút "Kết nối lại tất cả".
+- **FR-020**: Màn "Ổ mạng" MUST mở từ mục "Ổ mạng" trên thanh điều hướng (cạnh Trang chủ, Tài khoản), và MUST hiện một thẻ cho mỗi ổ với ký tự, tên, quyền, trạng thái (Đã kết nối / Đang kết nối / Chờ kết nối mạng / Lỗi + lý do) và nút "Mở", "Kết nối lại"; cùng nút "Kết nối lại tất cả".
 - **FR-021**: "Mở" MUST mở Explorer tại gốc ổ.
-- **FR-022**: "Đổi ký tự ổ" MUST chỉ cho chọn ký tự đang trống, gỡ ký tự cũ, gắn ký tự mới, và lưu lựa chọn; ký tự cũng đổi được trong "Cài đặt".
+- **FR-022**: "Đổi ký tự ổ" MUST chỉ cho chọn ký tự đang trống, gỡ ký tự cũ, gắn ký tự mới, và lưu lựa chọn. Đổi ký tự ổ chỉ có ở màn "Ổ mạng".
 - **FR-023**: Khi ổ có file đang mở, đổi ký tự hoặc gắn lại MUST NOT ép gỡ; launcher hiện hướng dẫn đóng file rồi thử lại.
 - **FR-024**: Thanh dưới cùng của launcher MUST tóm tắt trạng thái ổ ("Ổ P: R: T: ✓" hoặc đánh dấu ổ lỗi); thẻ "Ổ mạng" ở Trang chủ hiện cùng thông tin.
 
@@ -152,7 +161,7 @@ Khi gắn ổ thất bại, người dùng thấy một câu tiếng Việt nói
 
 **Fedora**
 
-- **FR-040**: Trên Fedora, launcher SHOULD cung cấp truy cập tương đương tới ba thư mục chia sẻ trong trình quản lý file của người dùng (không có ký tự ổ); tính năng đổi ký tự ổ bị ẩn.
+- **FR-040**: Trên Fedora, launcher MUST NOT lấy thông tin đăng nhập ổ mạng hay gắn ổ, và MUST ẩn màn "Ổ mạng", thẻ "Ổ mạng" ở Trang chủ và phần ổ trên thanh dưới cùng. Ẩn có chủ đích theo hiến chương IX; truy cập share trên Fedora làm ở feature sau.
 
 ### Key Entities
 
@@ -181,7 +190,6 @@ Khi gắn ổ thất bại, người dùng thấy một câu tiếng Việt nói
 - Chưa kiểm trên Windows 10 22H2 và Windows 11 24H2; việc đo tốc độ chạy tool qua kết nối trực tiếp và qua relay thuộc feature chạy tool (005). Hai việc này không chặn feature này, nhưng SC-005 phải kiểm lại trên Windows 10 khi có máy.
 - Mô hình D10: mọi người dùng dùng chung một tài khoản ổ mạng; không phân quyền theo người.
 - Ký tự mặc định P:, R:, T:; người dùng tự đổi khi trùng. Launcher không tự chọn ký tự khác khi trùng.
-- Gỡ cài đặt launcher gỡ ba ổ do launcher quản lý, xoá thông tin đăng nhập ổ mạng khỏi kho bí mật, và gỡ mục vùng Intranet launcher đã thêm.
 - Địa chỉ IP máy chủ trong mạng công ty hiếm khi đổi; khi đổi, gateway trả địa chỉ mới và launcher xử lý ở lần kiểm tra kế tiếp.
 - Việc kết nối mạng công ty và báo trạng thái kết nối thuộc feature kết nối NetBird; feature này nhận sự kiện "đã kết nối / mất kết nối".
-- Trên Fedora, cách truy cập (ví dụ gắn vào thư mục trong home hoặc bookmark trình quản lý file) được chốt ở bước plan.
+- Ngoài phạm vi: ổ mạng trên Fedora (gắn vào thư mục trong home hoặc bookmark trình quản lý file) để feature sau.
