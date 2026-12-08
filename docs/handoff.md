@@ -73,8 +73,9 @@ warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --p
 | Cài lại (FR-001) | Cài `/S` → chạy → gỡ `/S` → cài lại: `device_id` giữ nguyên. Bộ gỡ chỉ xoá file của app; `settings.json` và `logs` ở lại. Dữ liệu WebView nằm ở `%LOCALAPPDATA%\online.junnio.polym`, tách khỏi `settings.json`. Chưa kiểm khoá `Polym/recovery` qua cài lại vì tài khoản máy dev là `owner`, không có khoá |
 
 Lỗi và việc còn mở tìm thấy khi chạy E2E (chưa sửa, chờ chủ dự án quyết):
-- **Launcher không theo dõi `netbird status` khi đã Connected** (supervisor chỉ poll lúc `up` chạy hoặc
-  Connecting). `netbird down` từ ngoài thì launcher vẫn hiện "đã kết nối" tới khi mở lại. Lỗi có từ 002.
+- Đã sửa trên nhánh `fix/watch-connected-status`: khi Connected, launcher hỏi `netbird status` mỗi 10 giây
+  (`CONNECTED_POLL_INTERVAL`), trừ lúc giữ màn "Đã đổi mật khẩu". Trước đó `netbird down` từ ngoài thì launcher
+  vẫn hiện "đã kết nối" tới khi mở lại (lỗi có từ 002).
 - **Trình duyệt còn phiên Google** thì link đăng nhập nhảy thẳng sang Google, người dùng local không chọn được
   email/mật khẩu. Cách tạm: log out dashboard trước. Gợi ý: thêm nút "Copy link" ở màn đăng nhập.
 - Có lần thấy một `up` thừa ngay sau khi vào Connected (Connected → LoggingIn → Connected trong 0,2 giây,

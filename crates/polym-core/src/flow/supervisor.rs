@@ -303,8 +303,9 @@ impl Supervisor {
     async fn run(mut self, mut commands: mpsc::UnboundedReceiver<Command>) {
         self.startup().await;
         let mut next_poll = Instant::now() + POLL_INTERVAL;
+        let mut poll_every = self.poll_interval();
         loop {
-            let polling = self.up.is_some() || self.state == AppState::Connecting;
+            let polling = poll_every.is_some();
             let deadline = self.up_started.filter(|_| self.up.is_some()).map(|t| t + LOGIN_TIMEOUT);
             let login_at = self.login_after.as_ref().map(|(at, _, _)| *at);
             tokio::select! {
@@ -315,7 +316,7 @@ impl Supervisor {
                 ev = next_up_event(&mut self.up) => self.on_up_event(ev).await,
                 _ = sleep_until(next_poll), if polling => {
                     self.poll().await;
-                    next_poll = Instant::now() + POLL_INTERVAL;
+                    next_poll = Instant::now() + self.poll_interval().unwrap_or(POLL_INTERVAL);
                 },
                 _ = sleep_opt(deadline) => self.on_timeout(),
                 _ = sleep_opt(self.retry_at) => {
@@ -328,11 +329,26 @@ impl Supervisor {
                     }
                 },
             }
-            if !(self.up.is_some() || self.state == AppState::Connecting) {
-                next_poll = Instant::now() + POLL_INTERVAL;
+            let every = self.poll_interval();
+            if every != poll_every {
+                poll_every = every;
+                next_poll = Instant::now() + every.unwrap_or(POLL_INTERVAL);
             }
         }
         self.kill_up();
+    }
+
+    // While connected the launcher still asks NetBird, so a `netbird down` or an expired session from outside
+    // the launcher does not leave the window saying "connected". Not during the hold after a password change:
+    // the launcher itself just ran `down` there.
+    fn poll_interval(&self) -> Option<Duration> {
+        if self.up.is_some() || self.state == AppState::Connecting {
+            Some(POLL_INTERVAL)
+        } else if matches!(self.state, AppState::Connected(_)) && self.login_after.is_none() {
+            Some(CONNECTED_POLL_INTERVAL)
+        } else {
+            None
+        }
     }
 
     fn set(&mut self, state: AppState) {

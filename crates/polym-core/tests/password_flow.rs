@@ -420,3 +420,19 @@ async fn server_refusals_keep_the_key_on_both_paths() {
         assert_eq!(h.store.emails(), ["an@cty.vn"], "{err:?}");
     }
 }
+
+#[tokio::test(start_paused = true)]
+async fn connected_watch_does_not_cut_the_done_message_short() {
+    // Start the 2 s hold at every second of the 10 s status check period, so one run overlaps a check.
+    for offset in 0..10 {
+        let h = connected_with_account(FakePrivate::new(), FakeStore::new()).await;
+        idle(offset * S).await;
+        reset(&h, None, NEW_PW).await.unwrap();
+        h.cli.set_status("needslogin");
+        for _ in 0..6 {
+            idle(S / 4).await;
+            let state = h.now().state;
+            assert!(state == "Connected" || state == "LoggingIn", "offset {offset}: {state}");
+        }
+    }
+}
