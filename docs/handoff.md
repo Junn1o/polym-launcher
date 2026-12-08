@@ -1,18 +1,21 @@
-# Bàn giao phiên làm việc — 2026-12-08 (003-password-self-service xong, E2E pass)
+# Bàn giao phiên làm việc — 2026-12-08 (chuyển sang 004-network-drives)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- Feature 001 (gateway + server) đã merge (PR #1, #2), đã cài lên server thật.
-- Feature 002 (`002-register-and-approve`): code xong, đã push, chủ dự án đồng ý mở PR, **chưa merge**.
-  Bộ cài NSIS 3,98 MiB. CI `launcher.yml` chưa ai xem kết quả. Máy dev không có `gh`.
-- Feature 003 (`003-password-self-service`, nhánh tạo từ 002): 33/33 task `[X]`, E2E pass trên server thật
-  (`docs/spikes.md` mục "E2E của 003"). Đã push. PR chưa mở: mở sau khi 002 merge, hoặc mở với base
-  `002-register-and-approve`. Nhánh có cả bản sửa unit gateway của 001 (`f5d095b`), đã cài lên server bằng
-  `install.sh` (cherry-pick trên nhánh `fix/samba-bind-all` của repo server).
-- Server NetBird đã tự lên **0.85.0** (image `latest`). `SUPPORTED_NETBIRD_VERSIONS` mặc định giờ là
-  `0.84.0 0.85.0`.
+- 001 (gateway + server), 002 (đăng ký, duyệt), 003 (tự đổi/đặt lại mật khẩu) đều đã merge vào `master`
+  (PR #1–#4). PR #5 (`fix/watch-connected-status`): khi Connected, launcher hỏi `netbird status` mỗi 10 giây
+  (`CONNECTED_POLL_INTERVAL`) nên biết `netbird down` hay hết phiên từ ngoài; đã merge.
+- Nhánh hiện tại: `004-network-drives`, tạo từ `master` (`17d3a40`), chưa có commit. `.specify/feature.json`
+  (gitignore) đã trỏ `specs/004-network-drives`.
+- Server NetBird đã tự lên **0.85.0** (image `latest`). `install.sh` chấp nhận `0.84.0 0.85.0`.
+- Unit `polym-gateway.service` đã sửa lỗi NoNewPrivileges (xem §7) và đã cài lên server. Repo trên server
+  (`/disk/polym-launcher`) đang ở nhánh `fix/samba-bind-all` cộng một cherry-pick `f5d095b`, có thư mục
+  `server/bin/` chưa track. Lần cài tới nên chuyển repo server về `master` trước (`git switch master && git pull`),
+  để `install.sh` không cài lại unit cũ.
+- Máy cài sẵn: `gh` chỉ có trên server (đã đăng nhập). Mở PR qua
+  `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md`.
 
 ## 2. Quy tắc bắt buộc (từ người dùng)
 
@@ -52,49 +55,46 @@ launcher/                app Tauri 2 + Svelte 5 (TypeScript 5)
 
 Build bộ cài: `npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`.
 
-## 4. Việc còn lại của 002
+## 4. Chuẩn bị cho 004-network-drives
 
-- T064 xong: `docs/spikes.md` mục "E2E của 002" ghi "pass, không ghi số". Chủ dự án không có số đo
-  SC-001/SC-002/SC-005, câu lỗi thật, bộ ký tự mã mời; chưa có fixture thật. Lần E2E kế tiếp nên lưu fixture.
-- Chưa thử bằng tay: bấm icon khay, mục "Thoát". Đo RAM (T062) làm ở màn Chào, chưa đo ở màn đã kết nối.
-- Fedora: icon khay cần `libayatana-appindicator-gtk3` lúc chạy; đã thêm vào `bundle.linux.rpm.depends` ở 003.
-- Constitution đã lên 1.0.1 (nguyên tắc I: 80 MB chỉ tính `polym-launcher.exe`, WebView2 ghi riêng).
-  Số đo: cửa sổ mở 9,5 MB / tổng 166 MB; chạy nền 9,4 MB, không còn WebView2.
+Bước tiếp theo: `/speckit-specify` (sửa spec có sẵn cho khớp thực tế, không viết lại) → clarify → plan → tasks →
+analyze → implement, như 002 và 003.
 
-## 5. Việc còn lại của 003
+`specs/004-network-drives/spec.md` (và `checklists/requirements.md`) có từ commit `1bb10fa`, viết trước spike.
+Ba chỗ lệch với thực tế cần sửa trong specify:
+1. **FR-010 "gắn theo tên máy chủ, không theo IP"** mâu thuẫn với contract
+   `specs/001-polym-gateway-server/contracts/private-api.md` `GET /smb-credential`:
+   `{host, ip, user:"polym", password}`, client map bằng `ip`. Lý do (S5): tên NetBird không phân giải được trên
+   máy dev (`wt0` không có DNS server, có thể do DNS management tắt hoặc Cloudflare WARP).
+2. **FR-013 vùng Intranet**: map bằng IP thì phải đưa IP vào zone (ZoneMap `Ranges`), không phải domain. Cần
+   chốt cách và kiểm không hiện "Open File – Security Warning" (SC-005).
+3. **Assumptions "S5 chưa xong"** đã cũ. Phần 004 cần đã kiểm (`docs/spikes.md` S5, lần chạy 2026-12-06):
+   smbd nghe `0.0.0.0:445` (`bind interfaces only = no`), nftables chặn 445/7000 từ LAN; `net use
+   \\100.89.253.110\polym-tool` bằng user `polym` chạy được; SMB 3.1.1, mã hoá AES-128-GCM (Windows báo
+   `Signed=False` vì phiên mã hoá); ghi vào `polym-tool`, `polym-release` bị từ chối, `polym-share` được.
+   Chưa làm: đo import Python P2P/relay và Win10 22H2 / Win11 24H2 (thuộc 005, không chặn 004).
 
-Kiểm tra đã chạy (2026-12-08, Windows): `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D
-warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test` đều sạch.
+Đã có ở server (001): ba share `polym-share` (rw), `polym-release`, `polym-tool` (ro) dưới `/disk/polym`, user
+`polym`, `polym-admin smb-rotate` đổi mật khẩu. Thiết kế: `docs/design.md` 3.1, 3.7 (D10), 5.2. Gateway private
+gọi được từ launcher qua `PrivateClient` (`crates/polym-core/src/private.rs`); 004 thêm `smb_credential()` vào
+trait `Private`. Mật khẩu Samba là secret: kiểu `Secret`, lưu Credential Manager (`cmdkey /add:<ip>`), thêm vào
+test quét log như `redaction.rs`.
 
-| Mục | Kết quả |
-|---|---|
-| Bộ cài NSIS | 4,15 MiB (002: 3,98; tăng do `keyring`) |
-| RAM màn đã kết nối, bản release | `polym-launcher.exe` private working set 8,3 MB (cổng 80 MB: đạt). `msedgewebview2.exe` 6 tiến trình, tổng private bytes ~178 MB (đo bằng `Get-Process`, không cùng thước với 231,7 MB của 002) |
-| Cài lại (FR-001) | Cài `/S` → chạy → gỡ `/S` → cài lại: `device_id` giữ nguyên. Bộ gỡ chỉ xoá file của app; `settings.json` và `logs` ở lại. Dữ liệu WebView nằm ở `%LOCALAPPDATA%\online.junnio.polym`, tách khỏi `settings.json`. Chưa kiểm khoá `Polym/recovery` qua cài lại vì tài khoản máy dev là `owner`, không có khoá |
+## 5. Việc còn nợ từ 002 và 003
 
-Lỗi và việc còn mở tìm thấy khi chạy E2E (chưa sửa, chờ chủ dự án quyết):
-- Đã sửa trên nhánh `fix/watch-connected-status`: khi Connected, launcher hỏi `netbird status` mỗi 10 giây
-  (`CONNECTED_POLL_INTERVAL`), trừ lúc giữ màn "Đã đổi mật khẩu". Trước đó `netbird down` từ ngoài thì launcher
-  vẫn hiện "đã kết nối" tới khi mở lại (lỗi có từ 002).
-- **Trình duyệt còn phiên Google** thì link đăng nhập nhảy thẳng sang Google, người dùng local không chọn được
-  email/mật khẩu. Cách tạm: log out dashboard trước. Gợi ý: thêm nút "Copy link" ở màn đăng nhập.
-- Có lần thấy một `up` thừa ngay sau khi vào Connected (Connected → LoggingIn → Connected trong 0,2 giây,
-  15:23:38). Chưa rõ do bấm nút hay do supervisor.
-- Lỗi của gateway private được log dưới target `polym_core::onboard` vì dùng chung `error_from`; dễ đọc nhầm.
-- Chưa kiểm: mật khẩu cũ bị từ chối sau khi đổi; khoá `Polym/recovery` còn qua cài lại (lúc đó tài khoản là
-  `owner`); câu Google/admin trên màn Tài khoản (logic đã kiểm qua `/me`).
-- Kho bí mật Fedora mới chạy trong CI, chưa thử trên máy Fedora thật.
-- Máy dev đang ở profile NetBird `test1` (tài khoản test). Quay về: `netbird profile select default`. Admin
-  xoá hoặc khoá tài khoản test.
+- Trình duyệt còn phiên Google thì link đăng nhập của `netbird up` nhảy thẳng sang Google, người dùng local không
+  chọn được email/mật khẩu. Cách tạm: log out dashboard trước. Gợi ý: nút "Copy link" ở màn đăng nhập.
+- Có lần thấy một `up` thừa ngay sau khi vào Connected (Connected → LoggingIn → Connected trong 0,2 giây). Chưa rõ
+  do bấm nút hay do supervisor.
+- Lỗi gateway private được log dưới target `polym_core::onboard` (dùng chung `error_from`); dễ đọc nhầm.
+- Chưa kiểm: mật khẩu cũ bị từ chối sau khi đổi; khoá `Polym/recovery` còn qua cài lại; câu Google/admin trên
+  màn Tài khoản (logic đã kiểm qua `/me`); khay "Thoát" bằng tay; kho bí mật trên máy Fedora thật.
+- 002: chưa có fixture thật (`invite-*.json`, chuỗi `netbird up` khi pending/blocked); lần E2E kế tiếp nên lưu.
+- Admin cần xoá hoặc khoá tài khoản local test của E2E 003. Máy dev còn profile NetBird `test`, `test1` và mục
+  `Polym/recovery` của tài khoản test (`cmdkey /delete:Polym/recovery`).
 
-Điểm thiết kế cần nhớ của 003:
-- Khoá lưu ở Credential Manager target `Polym/recovery` (Fedora: Secret Service, service `Polym`), JSON
-  `{"v":1,"accounts":[{"email","key"}]}`, tối đa 10 tài khoản. `settings.json` giữ `device_id` và `last_account`.
-- Đang kết nối: `POST /password/reset` qua gateway private; lỗi `UNKNOWN_PEER` hoặc `NO_NETWORK` thì chuyển sang
-  khoá của máy. Chưa kết nối: đường khoá qua onboard. `INVALID_KEY` xoá khoá cục bộ.
-- Đổi xong: giữ màn "Đã đổi mật khẩu" 2 giây, `netbird down` nếu đang kết nối, rồi `up` với notice
-  `password_changed`.
-- `POLYM_PRIVATE_BASE` cố định lúc build (mặc định `http://100.89.253.110:7000`, có comment `shortcut:`).
+Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.exe` 8,3 MB private working set ở màn
+đã kết nối (cổng 80 MB); WebView2 tổng ~178 MB private bytes. E2E 003: `docs/spikes.md` mục "E2E của 003".
 
 ## 6. Mẹo môi trường (Windows dev)
 
@@ -105,9 +105,25 @@ Lỗi và việc còn mở tìm thấy khi chạy E2E (chưa sửa, chờ chủ 
 - Đo RAM: đoạn PowerShell ở `specs/002-register-and-approve/quickstart.md` mục 4.
 - bats local: `npm i bats@1.11.0` vào scratchpad rồi `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối>`.
 - Bit thực thi: `git update-index --chmod=+x <file>`.
-- Skill `netbird-docs` tra API NetBird; management 0.84.0, client 0.84.1.
+- Skill `netbird-docs` tra docs NetBird ở `../docs/netbird-docs` (không có `Claude.md` trong skill; đọc
+  `CLAUDE.md` của repo docs rồi grep `src/pages/`). Server 0.85.0, client máy dev 0.85.0.
+- SSH vào server: `/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes local '<lệnh>'`. Báo `Permission denied
+  (publickey)` thì người dùng nạp lại khoá bằng `C:\Windows\System32\OpenSSH\ssh-add.exe`. `sudo` và
+  `journalctl -u polym-gateway` cần người dùng chạy; lệnh admin trên server thật (kể cả chạy thử) bị chế độ auto
+  chặn, nhờ người dùng chạy.
+- Test bằng tài khoản khác trên máy dev: `netbird profile add <tên>` / `netbird profile select <tên>`
+  (`netbird logout` bị server từ chối `PermissionDenied`). Quay về: `netbird profile select default`.
+- Sửa file bằng script: PowerShell có alias `R` (= `Invoke-History`), đừng đặt tên hàm như vậy. File trong repo
+  lẫn LF và CRLF (vd. `launcher/src/App.svelte` CRLF trong working tree): script thay chuỗi phải tự nhận kiểu
+  xuống dòng.
 
 ## 7. Bẫy đã gặp
+
+- systemd tự bật NoNewPrivileges cho service chạy `User=` khác root khi có `RestrictAddressFamilies`,
+  `ProtectKernelTunables`, `ProtectKernelModules`, `LockPersonality` (và các mục liệt kê trong comment của unit),
+  dù đã ghi `NoNewPrivileges=no`. Khi đó `sudo` trong gateway hỏng. `install.bats` chặn các mục này.
+- Test của server/gateway dùng stub cho `sudo`/`docker`: đường đổi mật khẩu chỉ lộ lỗi khi chạy trên server thật.
+  Feature nào gọi wrapper hay lệnh hệ thống mới thì E2E phải chạy thật.
 
 - reqwest đưa URL vào thông báo lỗi → luôn `e.without_url()` trước khi log (test `redaction.rs` bắt được).
 - `tokio::time::pause` + wiremock dễ làm timeout reqwest tự chạy; test supervisor dùng fake trait.
