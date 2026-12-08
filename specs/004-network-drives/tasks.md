@@ -109,14 +109,14 @@ thuộc story nào, nằm ở Polish.
 
 ### Tests (viết trước, phải FAIL)
 
-- [ ] T024 [P] [US3] Mở rộng `crates/polym-core/tests/drives_worker.rs` cho `DrivesHandle`: `reconnect(Some(kind))` chỉ đụng ổ đó; `reconnect(None)` như vào `Connected`; `change_letter` tới ký tự không trống → `DRIVE_LETTER_TAKEN`, không gỡ gì; tới ký tự trống → `unmap` cũ, `map` mới, `set_letter` được gọi; `unmap` trả 2401 → `DRIVE_IN_USE`, ký tự cũ giữ, `set_letter` không gọi; lệnh tới khi `busy` được xếp hàng
+- [X] T024 [P] [US3] Mở rộng `crates/polym-core/tests/drives_worker.rs` cho `DrivesHandle`: `reconnect(Some(kind))` chỉ đụng ổ đó; `reconnect(None)` như vào `Connected`; `change_letter` tới ký tự không trống → `DRIVE_LETTER_TAKEN`, không gỡ gì; tới ký tự trống → `unmap` cũ, `map` mới, `set_letter` được gọi; `unmap` trả 2401 → `DRIVE_IN_USE`, ký tự cũ giữ, `set_letter` không gọi; lệnh tới khi `busy` được xếp hàng
 
 ### Implementation
 
-- [ ] T025 [US3] Cài `DrivesHandle` (`reconnect`, `change_letter`, `open`) trong `crates/polym-core/src/drives/worker.rs` theo contracts/drive-os.md; T024 xanh
-- [ ] T026 [US3] Thêm lệnh `drives_reconnect`, `drives_free_letters`, `drives_change_letter`, `drives_open` vào `launcher/src-tauri/src/commands.rs` và `invoke_handler` trong `main.rs` theo contracts/tauri-ipc.md; `drives_open` dùng `tauri-plugin-opener`; thêm hàm gọi tương ứng vào `launcher/src/lib/ipc.ts`
-- [ ] T027 [P] [US3] Tạo `launcher/src/components/DriveCard.svelte` theo contracts/ui-screens.md "Màn Ổ mạng" (ký tự, tên, quyền, trạng thái, nút Mở/Kết nối lại/Đổi ký tự ổ, danh sách ký tự trống)
-- [ ] T028 [US3] Tạo `launcher/src/screens/Drives.svelte` (tiêu đề, "Kết nối lại tất cả", ba `DriveCard`); "Kết nối lại tất cả" là nút `primary` duy nhất của màn (hiến chương VIII); thêm mục "Ổ mạng" (icon `HardDrive`) giữa Trang chủ và Tài khoản và thẻ "Ổ mạng" ở Trang chủ trong `launcher/src/screens/Home.svelte`; ẩn cả hai khi snapshot `null`
+- [X] T025 [US3] Cài `DrivesHandle` (`reconnect`, `change_letter`, `open`) trong `crates/polym-core/src/drives/worker.rs` theo contracts/drive-os.md; T024 xanh
+- [X] T026 [US3] Thêm lệnh `drives_reconnect`, `drives_free_letters`, `drives_change_letter`, `drives_open` vào `launcher/src-tauri/src/commands.rs` và `invoke_handler` trong `main.rs` theo contracts/tauri-ipc.md; `drives_open` dùng `tauri-plugin-opener`; thêm hàm gọi tương ứng vào `launcher/src/lib/ipc.ts`
+- [X] T027 [P] [US3] Tạo `launcher/src/components/DriveCard.svelte` theo contracts/ui-screens.md "Màn Ổ mạng" (ký tự, tên, quyền, trạng thái, nút Mở/Kết nối lại/Đổi ký tự ổ, danh sách ký tự trống)
+- [X] T028 [US3] Tạo `launcher/src/screens/Drives.svelte` (tiêu đề, "Kết nối lại tất cả", ba `DriveCard`); "Kết nối lại tất cả" là nút `primary` duy nhất của màn (hiến chương VIII); thêm mục "Ổ mạng" (icon `HardDrive`) giữa Trang chủ và Tài khoản và thẻ "Ổ mạng" ở Trang chủ trong `launcher/src/screens/Home.svelte`; ẩn cả hai khi snapshot `null`
 
 **Checkpoint**: spec US3 Independent Test đạt.
 

@@ -55,7 +55,7 @@
   {:else if snapshot.state === "Blocked"}
     <Blocked />
   {:else if snapshot.state === "Connected"}
-    <Home {snapshot} />
+    <Home {snapshot} {drives} />
   {:else if snapshot.state === "Error" && snapshot.error}
     <ErrorScreen code={snapshot.error.code} />
   {:else}

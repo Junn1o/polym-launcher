@@ -1,4 +1,4 @@
-import type { DrivesSnapshot, Tone } from "./ipc";
+import type { DriveKind, DriveState, DrivesSnapshot, Tone } from "./ipc";
 
 // contracts/ui-screens.md "Thanh trạng thái"; null when nothing about the drives is worth showing.
 export function driveSummary(d: DrivesSnapshot | null): { tone: Tone; text: string } | null {
@@ -11,3 +11,16 @@ export function driveSummary(d: DrivesSnapshot | null): { tone: Tone; text: stri
   }
   return null;
 }
+
+export const DRIVE_NAMES: Record<DriveKind, { name: string; access: string }> = {
+  share: { name: "Share", access: "Đọc và ghi" },
+  release: { name: "Release", access: "Chỉ đọc" },
+  tool: { name: "Tool", access: "Chỉ đọc" },
+};
+
+export const STATE_TEXT: Record<DriveState, string> = {
+  connected: "Đã kết nối",
+  connecting: "Đang kết nối…",
+  waiting: "Chờ kết nối mạng",
+  error: "Lỗi",
+};

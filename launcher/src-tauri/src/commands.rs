@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, read_log_tail};
-use polym_core::drives::DrivesSnapshot;
 use polym_core::drives::worker::DrivesHandle;
+use polym_core::drives::{DriveKind, DrivesSnapshot};
 use polym_core::error::LauncherError;
 use polym_core::flow::state::Snapshot;
 use polym_core::flow::supervisor::{ApproveOrigin, Command, Handle};
@@ -166,6 +166,42 @@ pub async fn password_reset(
     confirm: Secret,
 ) -> Result<(), LauncherError> {
     ctx.handle.password_reset(email, password, confirm).await
+}
+
+fn drives(ctx: &Ctx) -> Result<&DrivesHandle, LauncherError> {
+    ctx.drives.as_ref().ok_or(LauncherError::ServerError)
+}
+
+#[tauri::command]
+pub fn drives_reconnect(ctx: State<'_, Ctx>, kind: Option<DriveKind>) -> Result<(), LauncherError> {
+    drives(&ctx)?.reconnect(kind);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn drives_free_letters(ctx: State<'_, Ctx>) -> Result<Vec<char>, LauncherError> {
+    let d = drives(&ctx)?.clone();
+    tauri::async_runtime::spawn_blocking(move || d.free_letters())
+        .await
+        .map_err(|_| LauncherError::ServerError)
+}
+
+#[tauri::command]
+pub async fn drives_change_letter(
+    ctx: State<'_, Ctx>,
+    kind: DriveKind,
+    letter: char,
+) -> Result<(), LauncherError> {
+    drives(&ctx)?.change_letter(kind, letter).await
+}
+
+#[tauri::command]
+pub fn drives_open(app: AppHandle, ctx: State<'_, Ctx>, kind: DriveKind) -> Result<(), LauncherError> {
+    let letter = drives(&ctx)?.snapshot().get(kind).letter;
+    app.opener().open_path(format!("{letter}:\\"), None::<&str>).map_err(|e| {
+        tracing::warn!(error = %e, "không mở được ổ");
+        LauncherError::ServerError
+    })
 }
 
 #[tauri::command]

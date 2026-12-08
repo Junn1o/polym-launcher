@@ -5,10 +5,10 @@ use std::time::Duration;
 use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::drives::errors::from_win32;
-use crate::drives::reconcile::{Action, decide};
+use crate::drives::reconcile::{Action, decide, is_ours};
 use crate::drives::{
-    DriveConfig, DriveError, DriveKind, DriveOs, DriveState, DriveStatus, DrivesSnapshot, SMB_USER,
-    ServerView,
+    DriveConfig, DriveError, DriveKind, DriveOs, DriveState, DriveStatus, DrivesSnapshot, LetterState,
+    SMB_USER, ServerView, is_valid_letter,
 };
 use crate::error::LauncherError;
 use crate::flow::state::Snapshot;
@@ -138,8 +138,18 @@ impl Worker {
                     self.pass(kind).await;
                 }
             }
-            Cmd::ChangeLetter(_, _, reply) => {
-                let _ = reply.send(Err(LauncherError::Busy));
+            Cmd::ChangeLetter(kind, letter, reply) => {
+                let result = self.change_letter(kind, letter).await;
+                let changed = result.is_ok();
+                let _ = reply.send(result);
+                if changed {
+                    let state = if self.connected { DriveState::Connecting } else { DriveState::Waiting };
+                    self.set(kind, state, None);
+                    self.publish();
+                    if self.connected {
+                        self.pass(Some(kind)).await;
+                    }
+                }
             }
             Cmd::ClearConflict => {}
         }
@@ -161,6 +171,30 @@ impl Worker {
     async fn os<T: Send + 'static>(&self, f: impl FnOnce(&dyn DriveOs) -> T + Send + 'static) -> T {
         let os = Arc::clone(&self.deps.os);
         tokio::task::spawn_blocking(move || f(os.as_ref())).await.expect("lời gọi ổ mạng bị lỗi")
+    }
+
+    // FR-022, FR-023: only a free letter, and the old drive is removed without forcing open files.
+    async fn change_letter(&mut self, kind: DriveKind, letter: char) -> Result<(), LauncherError> {
+        let letter = letter.to_ascii_uppercase();
+        let letters = self.deps.config.letters();
+        let free = self.os(|os| os.free_letters()).await;
+        if !is_valid_letter(letter) || letters.contains(letter) || !free.contains(&letter) {
+            return Err(LauncherError::DriveLetterTaken);
+        }
+        let old = letters.get(kind);
+        let ips: Vec<Ipv4Addr> = self.deps.config.server_ip().into_iter().collect();
+        if let LetterState::Network { remote, .. } = self.os(move |os| os.letter_state(old)).await
+            && is_ours(&remote, &ips)
+        {
+            if let Err(code) = self.os(move |os| os.unmap(old)).await {
+                let e = from_win32(code);
+                tracing::warn!(drive = ?kind, %old, code = e.code.code(), win32 = code, "không gỡ được ổ cũ");
+                return Err(e.code);
+            }
+        }
+        tracing::info!(drive = ?kind, %old, new = %letter, "đổi ký tự ổ");
+        self.deps.config.set_letter(kind, letter);
+        Ok(())
     }
 
     async fn pass(&mut self, only: Option<DriveKind>) {

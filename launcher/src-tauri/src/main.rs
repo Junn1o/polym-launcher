@@ -81,6 +81,10 @@ fn main() {
             commands::password_reset,
             commands::retry,
             commands::diagnostics_copy,
+            commands::drives_reconnect,
+            commands::drives_free_letters,
+            commands::drives_change_letter,
+            commands::drives_open,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")
