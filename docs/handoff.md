@@ -71,9 +71,9 @@ warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --p
 Còn mở:
 - **T032 E2E** theo `specs/003-password-self-service/quickstart.md` §3, cần tài khoản local thường (chủ dự án
   sẽ đổi tài khoản). Tài khoản `owner` đúng là không đăng ký khoá và không có nút đổi mật khẩu.
-- Khi đo, có lúc máy dev không tới được gateway private `100.89.253.110:7000` (curl timeout, NetBird 1/16 peer):
-  launcher log `NO_NETWORK` ở `/me` và vẫn ở Connected. Trước đó cùng bản build gọi `/me` được. Kiểm đường mạng
-  tới peer server trước khi chạy E2E.
+- Khi đo lần hai, máy dev không tới được gateway private `100.89.253.110:7000` (curl timeout): tài khoản lúc đó
+  chưa được gắn group, nên policy NetBird không cho tới peer server. Không phải lỗi launcher: log `NO_NETWORK` ở
+  `/me`, vẫn ở Connected, không đăng ký khoá. Tài khoản E2E phải có group được phép tới server.
 - **T033**: sau E2E, đóng S4 trong `docs/spikes.md` (phiên cũ có bị huỷ không, `up` sau khi đổi có mở trình duyệt
   không), sửa `docs/design.md` 3.6 nếu khác, cập nhật file này.
 - Kho bí mật Fedora mới chạy trong CI (`dbus-run-session` + `gnome-keyring-daemon`), chưa thử trên máy Fedora thật.
