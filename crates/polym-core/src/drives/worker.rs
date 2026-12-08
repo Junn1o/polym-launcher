@@ -1,1 +1,266 @@
+use std::net::Ipv4Addr;
+use std::sync::Arc;
+use std::time::Duration;
 
+use tokio::sync::{mpsc, oneshot, watch};
+
+use crate::drives::errors::from_win32;
+use crate::drives::reconcile::{Action, decide};
+use crate::drives::{
+    DriveConfig, DriveError, DriveKind, DriveOs, DriveState, DriveStatus, DrivesSnapshot, SMB_USER,
+    ServerView,
+};
+use crate::error::LauncherError;
+use crate::flow::state::Snapshot;
+use crate::private::{Private, SmbCredential};
+use crate::secret::Secret;
+
+// research.md R7: retried only while the server does not answer, 30 s in total (FR-017).
+pub const RETRY_DELAYS: [Duration; 4] =
+    [Duration::from_secs(2), Duration::from_secs(4), Duration::from_secs(8), Duration::from_secs(16)];
+
+pub struct DrivesDeps {
+    pub os: Arc<dyn DriveOs>,
+    pub config: Arc<dyn DriveConfig>,
+    pub private: Arc<dyn Private>,
+    pub retry_delays: Vec<Duration>,
+}
+
+enum Cmd {
+    Reconnect(Option<DriveKind>),
+    ChangeLetter(DriveKind, char, oneshot::Sender<Result<(), LauncherError>>),
+    ClearConflict,
+}
+
+#[derive(Clone)]
+pub struct DrivesHandle {
+    tx: mpsc::UnboundedSender<Cmd>,
+    rx: watch::Receiver<DrivesSnapshot>,
+    os: Arc<dyn DriveOs>,
+    config: Arc<dyn DriveConfig>,
+}
+
+impl DrivesHandle {
+    // Watches the supervisor's snapshots and keeps the three drives right while connected.
+    pub fn start(deps: DrivesDeps, net: watch::Receiver<Snapshot>) -> Self {
+        let (os, config) = (Arc::clone(&deps.os), Arc::clone(&deps.config));
+        let statuses = DriveKind::ALL.map(|kind| DriveStatus {
+            kind,
+            letter: config.letters().get(kind),
+            state: DriveState::Waiting,
+            error: None,
+        });
+        let (snap_tx, rx) =
+            watch::channel(DrivesSnapshot { drives: statuses.to_vec(), server: None, busy: false });
+        let (tx, cmd_rx) = mpsc::unbounded_channel();
+        let worker = Worker { deps, out: snap_tx, statuses, server: None, connected: false, busy: false };
+        tokio::spawn(worker.run(net, cmd_rx));
+        Self { tx, rx, os, config }
+    }
+
+    pub fn subscribe(&self) -> watch::Receiver<DrivesSnapshot> {
+        self.rx.clone()
+    }
+
+    pub fn snapshot(&self) -> DrivesSnapshot {
+        self.rx.borrow().clone()
+    }
+
+    pub fn reconnect(&self, kind: Option<DriveKind>) {
+        let _ = self.tx.send(Cmd::Reconnect(kind));
+    }
+
+    pub async fn change_letter(&self, kind: DriveKind, letter: char) -> Result<(), LauncherError> {
+        let (reply, rx) = oneshot::channel();
+        self.tx.send(Cmd::ChangeLetter(kind, letter, reply)).map_err(|_| LauncherError::Busy)?;
+        rx.await.map_err(|_| LauncherError::Busy)?
+    }
+
+    pub fn clear_conflict(&self) {
+        let _ = self.tx.send(Cmd::ClearConflict);
+    }
+
+    // Free letters the user may pick, without the three already configured.
+    pub fn free_letters(&self) -> Vec<char> {
+        let letters = self.config.letters();
+        self.os.free_letters().into_iter().filter(|c| !letters.contains(*c)).collect()
+    }
+}
+
+struct Worker {
+    deps: DrivesDeps,
+    out: watch::Sender<DrivesSnapshot>,
+    statuses: [DriveStatus; 3],
+    server: Option<ServerView>,
+    connected: bool,
+    busy: bool,
+}
+
+fn is_connected(s: &Snapshot) -> bool {
+    s.state == "Connected"
+}
+
+impl Worker {
+    async fn run(mut self, mut net: watch::Receiver<Snapshot>, mut cmds: mpsc::UnboundedReceiver<Cmd>) {
+        let now = is_connected(&net.borrow_and_update());
+        self.on_net(now).await;
+        loop {
+            tokio::select! {
+                changed = net.changed() => {
+                    if changed.is_err() {
+                        break;
+                    }
+                    let now = is_connected(&net.borrow_and_update());
+                    self.on_net(now).await;
+                }
+                Some(cmd) = cmds.recv() => self.on_cmd(cmd).await,
+            }
+        }
+    }
+
+    async fn on_net(&mut self, connected: bool) {
+        if connected && !self.connected {
+            self.connected = true;
+            self.pass(None).await;
+        } else if !connected && self.connected {
+            self.connected = false;
+            for kind in DriveKind::ALL {
+                self.set(kind, DriveState::Waiting, None);
+            }
+            self.publish();
+        }
+    }
+
+    async fn on_cmd(&mut self, cmd: Cmd) {
+        match cmd {
+            Cmd::Reconnect(kind) => {
+                if self.connected {
+                    self.pass(kind).await;
+                }
+            }
+            Cmd::ChangeLetter(_, _, reply) => {
+                let _ = reply.send(Err(LauncherError::Busy));
+            }
+            Cmd::ClearConflict => {}
+        }
+    }
+
+    fn set(&mut self, kind: DriveKind, state: DriveState, error: Option<DriveError>) {
+        let s = &mut self.statuses[DriveKind::ALL.iter().position(|k| *k == kind).unwrap()];
+        s.state = state;
+        s.error = error;
+    }
+
+    fn publish(&self) {
+        let letters = self.deps.config.letters();
+        let drives =
+            self.statuses.iter().map(|s| DriveStatus { letter: letters.get(s.kind), ..s.clone() }).collect();
+        self.out.send_replace(DrivesSnapshot { drives, server: self.server.clone(), busy: self.busy });
+    }
+
+    async fn os<T: Send + 'static>(&self, f: impl FnOnce(&dyn DriveOs) -> T + Send + 'static) -> T {
+        let os = Arc::clone(&self.deps.os);
+        tokio::task::spawn_blocking(move || f(os.as_ref())).await.expect("lời gọi ổ mạng bị lỗi")
+    }
+
+    async fn pass(&mut self, only: Option<DriveKind>) {
+        let kinds: Vec<DriveKind> = only.map_or_else(|| DriveKind::ALL.to_vec(), |k| vec![k]);
+        if self.os(|os| os.is_elevated()).await {
+            tracing::warn!("launcher chạy bằng quyền quản trị, không gắn ổ");
+            for kind in &kinds {
+                self.set(*kind, DriveState::Error, Some(DriveError::new(LauncherError::DriveElevated)));
+            }
+            return self.publish();
+        }
+        for kind in &kinds {
+            self.set(*kind, DriveState::Connecting, None);
+        }
+        self.busy = true;
+        self.publish();
+
+        let old_ip = self.deps.config.server_ip();
+        let (cred, fetch_error) = match self.deps.private.smb_credential().await {
+            Ok(c) => (Some(c), None),
+            Err(e) => {
+                tracing::warn!(code = e.code(), "không lấy được thông tin đăng nhập ổ mạng");
+                (None, Some(e))
+            }
+        };
+        let Some(ip) = cred.as_ref().map(|c| c.ip).or(old_ip) else {
+            let e = DriveError::new(fetch_error.unwrap_or(LauncherError::SmbUnreachable));
+            for kind in &kinds {
+                self.set(*kind, DriveState::Error, Some(e));
+            }
+            self.busy = false;
+            return self.publish();
+        };
+        if let Some(c) = &cred {
+            self.apply_credential(c).await;
+        }
+
+        let user = cred.as_ref().map_or_else(|| SMB_USER.to_string(), |c| c.user.clone());
+        let password = cred.as_ref().map(|c| c.password.expose().to_string());
+        for kind in kinds {
+            match self.ensure(kind, ip, old_ip, &user, password.as_deref()).await {
+                Ok(()) => self.set(kind, DriveState::Connected, None),
+                Err(e) => self.set(kind, DriveState::Error, Some(e)),
+            }
+            self.publish();
+        }
+        self.busy = false;
+        self.publish();
+    }
+
+    async fn apply_credential(&mut self, c: &SmbCredential) {
+        let (ip, user, pw) = (c.ip, c.user.clone(), c.password.expose().to_string());
+        if let Err(code) = self.os(move |os| os.save_credential(ip, &user, &Secret::new(pw))).await {
+            tracing::warn!(win32 = code, "không lưu được thông tin đăng nhập ổ mạng");
+        }
+        if let Err(code) = self.os(move |os| os.set_zone(ip)).await {
+            tracing::warn!(win32 = code, "không thêm được máy chủ ổ mạng vào vùng Intranet");
+        }
+        self.deps.config.set_server_ip(ip);
+        self.server = Some(ServerView { host: c.host.clone(), ip: ip.to_string() });
+    }
+
+    async fn ensure(
+        &self,
+        kind: DriveKind,
+        ip: Ipv4Addr,
+        old_ip: Option<Ipv4Addr>,
+        user: &str,
+        password: Option<&str>,
+    ) -> Result<(), DriveError> {
+        let letter = self.deps.config.letters().get(kind);
+        let state = self.os(move |os| os.letter_state(letter)).await;
+        let action = decide(kind, ip, old_ip, &state);
+        let (unc, user, pw) = (kind.unc(ip), user.to_string(), password.map(str::to_string));
+        let result = match action {
+            Action::Keep => Ok(()),
+            Action::Taken => Err(DriveError::new(LauncherError::DriveLetterTaken)),
+            Action::Map | Action::Remap => {
+                let remap = action == Action::Remap;
+                self.os(move |os| {
+                    if remap {
+                        os.unmap(letter)?;
+                    }
+                    os.map(letter, &unc, &user, pw.map(Secret::new).as_ref())
+                })
+                .await
+                .map_err(from_win32)
+            }
+        };
+        match &result {
+            Ok(()) => {
+                tracing::info!(drive = ?kind, %letter, ?action, "ổ mạng đã sẵn sàng");
+                if action != Action::Keep {
+                    self.os(move |os| os.set_label(ip, kind.share(), kind.label())).await;
+                }
+            }
+            Err(e) => {
+                tracing::warn!(drive = ?kind, %letter, ?action, code = e.code.code(), win32 = ?e.win32, "không gắn được ổ mạng")
+            }
+        }
+        result
+    }
+}

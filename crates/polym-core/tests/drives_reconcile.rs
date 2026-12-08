@@ -16,7 +16,11 @@ fn free_letter_is_mapped_and_a_healthy_one_is_kept() {
         let healthy = net(&kind.unc(SERVER_IP), true);
         assert_eq!(decide(kind, SERVER_IP, None, &healthy), Action::Keep, "{kind:?}");
     }
-    let upper = net(r"\100.89.253.110\POLYM-TOOL\", true);
-    assert_eq!(decide(DriveKind::Tool, SERVER_IP, None, &upper), Action::Keep, "so sánh không phân biệt hoa thường");
+    let upper = net(r"\\100.89.253.110\POLYM-TOOL\", true);
+    assert_eq!(
+        decide(DriveKind::Tool, SERVER_IP, None, &upper),
+        Action::Keep,
+        "so sánh không phân biệt hoa thường"
+    );
     let _ = OLD_IP;
 }

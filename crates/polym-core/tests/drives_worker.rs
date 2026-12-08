@@ -27,7 +27,12 @@ struct World {
     drives: DrivesHandle,
 }
 
-fn world_with(os: Arc<FakeDriveOs>, config: Arc<FakeConfig>, private: Arc<FakePrivate>, start: Snapshot) -> World {
+fn world_with(
+    os: Arc<FakeDriveOs>,
+    config: Arc<FakeConfig>,
+    private: Arc<FakePrivate>,
+    start: Snapshot,
+) -> World {
     let (net, rx) = watch::channel(start);
     let deps = DrivesDeps {
         os: os.clone(),
@@ -71,11 +76,14 @@ async fn waits_while_offline_then_maps_everything_on_connect() {
     for kind in DriveKind::ALL {
         let want = format!("map {} {} polym", kind.default_letter(), kind.unc(SERVER_IP));
         assert!(w.os.calls().contains(&want), "{want}: {:?}", w.os.calls());
-        assert_eq!(w.os.labels.lock().unwrap().get(&format!("{SERVER_IP}#{}", kind.share())).map(String::as_str), Some(kind.label()));
+        assert_eq!(
+            w.os.labels.lock().unwrap().get(&format!("{SERVER_IP}#{}", kind.share())).map(String::as_str),
+            Some(kind.label())
+        );
     }
     assert!(w.os.passwords.lock().unwrap().iter().all(|p| p.as_deref() == Some(SMB_PASSWORD)));
     assert_eq!(w.config.server_ip(), Some(SERVER_IP));
-    let server = snap.server.unwrap();
+    let server = snap.server.clone().unwrap();
     assert_eq!(server.ip, "100.89.253.110");
     assert_eq!(server.host, "polym-server.netbird.selfhosted");
     assert_eq!(snap.get(DriveKind::Share).letter, 'P');

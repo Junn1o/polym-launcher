@@ -71,11 +71,11 @@ thuộc story nào, nằm ở Polish.
 
 ### Implementation
 
-- [ ] T015 [US1] Cài phần gắn lần đầu của `drives::reconcile::plan(letters, ip, states) -> Vec<Action>` trong `crates/polym-core/src/drives/reconcile.rs` (data-model.md "Action"); T012 xanh
-- [ ] T016 [US1] Cài `drives::spawn` và `Worker` trong `crates/polym-core/src/drives/worker.rs` theo research.md R3, R7, R9 và contracts/drive-os.md: theo dõi `watch::Receiver<Snapshot>`, chạy khi vào `Connected`, lời gọi `DriveOs` qua `spawn_blocking`, phát `DrivesSnapshot` (data-model.md `DriveStatus.state`); log mỗi lần kiểm/gắn/gỡ với kết quả và mã Win32 (FR-032), không log mật khẩu; T013 xanh
-- [ ] T017 [US1] Cài `WinDriveOs` trong `launcher/src-tauri/src/drives_win.rs` theo contracts/drive-os.md và research.md R1, R2, R4, R5, R9: `is_elevated`, `letter_state` (truy cập gốc ổ timeout 5 s), `free_letters`, `map`, `unmap`, `save_credential`, `delete_credential`, `set_zone`/`clear_zone`, `set_label`/`clear_label`; chuỗi UTF-16 và buffer mật khẩu được xoá sau khi gọi; T014 xanh trên máy dev
-- [ ] T018 [US1] Nối trong `launcher/src-tauri/src/main.rs` và `commands.rs`: trên Windows tạo `WinDriveOs` + `Settings` làm `DriveConfig`, gọi `drives::spawn` với receiver snapshot của supervisor, forward sự kiện `drives-changed` và phát một lần ở `app_ready` (contracts/tauri-ipc.md); trên Fedora không spawn, `app_ready` phát `null` (FR-040)
-- [ ] T019 [US1] Thêm kiểu `DrivesSnapshot` và lắng nghe `drives-changed` vào `launcher/src/lib/ipc.ts`; phần ổ trên `launcher/src/components/StatusBar.svelte` theo contracts/ui-screens.md "Thanh trạng thái" (US1.5); ẩn khi snapshot `null`
+- [X] T015 [US1] Cài phần gắn lần đầu của `drives::reconcile::plan(letters, ip, states) -> Vec<Action>` trong `crates/polym-core/src/drives/reconcile.rs` (data-model.md "Action"); T012 xanh
+- [X] T016 [US1] Cài `drives::spawn` và `Worker` trong `crates/polym-core/src/drives/worker.rs` theo research.md R3, R7, R9 và contracts/drive-os.md: theo dõi `watch::Receiver<Snapshot>`, chạy khi vào `Connected`, lời gọi `DriveOs` qua `spawn_blocking`, phát `DrivesSnapshot` (data-model.md `DriveStatus.state`); log mỗi lần kiểm/gắn/gỡ với kết quả và mã Win32 (FR-032), không log mật khẩu; T013 xanh
+- [X] T017 [US1] Cài `WinDriveOs` trong `launcher/src-tauri/src/drives_win.rs` theo contracts/drive-os.md và research.md R1, R2, R4, R5, R9: `is_elevated`, `letter_state` (truy cập gốc ổ timeout 5 s), `free_letters`, `map`, `unmap`, `save_credential`, `delete_credential`, `set_zone`/`clear_zone`, `set_label`/`clear_label`; chuỗi UTF-16 và buffer mật khẩu được xoá sau khi gọi; T014 xanh trên máy dev
+- [X] T018 [US1] Nối trong `launcher/src-tauri/src/main.rs` và `commands.rs`: trên Windows tạo `WinDriveOs` + `Settings` làm `DriveConfig`, gọi `drives::spawn` với receiver snapshot của supervisor, forward sự kiện `drives-changed` và phát một lần ở `app_ready` (contracts/tauri-ipc.md); trên Fedora không spawn, `app_ready` phát `null` (FR-040)
+- [X] T019 [US1] Thêm kiểu `DrivesSnapshot` và lắng nghe `drives-changed` vào `launcher/src/lib/ipc.ts`; phần ổ trên `launcher/src/components/StatusBar.svelte` theo contracts/ui-screens.md "Thanh trạng thái" (US1.5); ẩn khi snapshot `null`
 
 **Checkpoint**: MVP — quickstart.md §2 bước 1–3 và §3 chạy được trên máy dev.
 

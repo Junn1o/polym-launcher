@@ -2,6 +2,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, read_log_tail};
+use polym_core::drives::DrivesSnapshot;
+use polym_core::drives::worker::DrivesHandle;
 use polym_core::error::LauncherError;
 use polym_core::flow::state::Snapshot;
 use polym_core::flow::supervisor::{ApproveOrigin, Command, Handle};
@@ -20,9 +22,11 @@ use crate::logging::latest_log_file;
 use crate::settings::Settings;
 
 pub const STATE_EVENT: &str = "state-changed";
+pub const DRIVES_EVENT: &str = "drives-changed";
 
 pub struct Ctx {
     pub handle: Handle,
+    pub drives: Option<DrivesHandle>,
     pub log_dir: PathBuf,
     pub settings: Arc<Settings>,
 }
@@ -36,6 +40,7 @@ impl Ctx {
 #[tauri::command]
 pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(STATE_EVENT, ctx.handle.snapshot());
+    let _ = app.emit(DRIVES_EVENT, ctx.drives.as_ref().map(DrivesHandle::snapshot));
 }
 
 #[tauri::command]
@@ -196,6 +201,15 @@ pub fn forward_snapshots(app: AppHandle, mut rx: watch::Receiver<Snapshot>) {
         while rx.changed().await.is_ok() {
             let snap = rx.borrow_and_update().clone();
             let _ = app.emit(STATE_EVENT, snap);
+        }
+    });
+}
+
+pub fn forward_drives(app: AppHandle, mut rx: watch::Receiver<DrivesSnapshot>) {
+    tauri::async_runtime::spawn(async move {
+        while rx.changed().await.is_ok() {
+            let snap = rx.borrow_and_update().clone();
+            let _ = app.emit(DRIVES_EVENT, Some(snap));
         }
     });
 }

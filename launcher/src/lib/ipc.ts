@@ -65,6 +65,23 @@ export interface Snapshot {
   status_bar: { tone: Tone; text: string };
 }
 
+export type DriveKind = "share" | "release" | "tool";
+export type DriveState = "connected" | "connecting" | "waiting" | "error";
+
+export interface DriveStatus {
+  kind: DriveKind;
+  letter: string;
+  state: DriveState;
+  error: { code: ErrorCode; win32: number | null } | null;
+}
+
+// null on Fedora: every drive element is hidden (specs/004-network-drives FR-040).
+export interface DrivesSnapshot {
+  drives: DriveStatus[];
+  server: { host: string; ip: string } | null;
+  busy: boolean;
+}
+
 export interface Invite {
   email: string;
   name: string;
@@ -116,6 +133,8 @@ export function errorCode(e: unknown): ErrorCode {
 export const ipc = {
   onState: (cb: (s: Snapshot) => void): Promise<UnlistenFn> =>
     listen<Snapshot>("state-changed", (e) => cb(e.payload)),
+  onDrives: (cb: (s: DrivesSnapshot | null) => void): Promise<UnlistenFn> =>
+    listen<DrivesSnapshot | null>("drives-changed", (e) => cb(e.payload)),
   appReady: () => invoke<void>("app_ready"),
   backgroundGet: () => invoke<boolean>("background_get"),
   backgroundSet: (enabled: boolean) => invoke<void>("background_set", { enabled }),
