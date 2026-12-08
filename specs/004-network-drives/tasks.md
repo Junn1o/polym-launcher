@@ -146,8 +146,8 @@ thuộc story nào, nằm ở Polish.
 ## Phase 7: Polish & Cross-Cutting Concerns
 
 - [X] T034 [P] Viết `crates/polym-core/tests/drives_cleanup.rs` (test-first, FR-018): chỉ `unmap` ký tự trong `DriveSettings.letters` (data-model.md) đang trỏ tới `\\<server_ip>\polym-*`; ổ khác không đụng; xoá credential, zone, ba nhãn; mọi lỗi bị nuốt, hàm vẫn chạy hết; `server_ip` trống → không gọi gì
-- [ ] T035 Cài `drives::cleanup` trong `crates/polym-core/src/drives/cleanup.rs` (T034 xanh); xử lý `--cleanup-drives` đầu `main()` trong `launcher/src-tauri/src/main.rs`, trước plugin single-instance, không mở cửa sổ, thoát mã 0 (research.md R10)
-- [ ] T036 Tạo `launcher/src-tauri/windows/hooks.nsh` với `NSIS_HOOK_PREUNINSTALL` chạy `ExecWait '"$INSTDIR\polym-launcher.exe" --cleanup-drives'`; khai báo ở `bundle.windows.nsis.installerHooks` trong `launcher/src-tauri/tauri.conf.json`; kiểm tên macro và khoá cấu hình với tài liệu Tauri 2 đang dùng
+- [X] T035 Cài `drives::cleanup` trong `crates/polym-core/src/drives/cleanup.rs` (T034 xanh); xử lý `--cleanup-drives` đầu `main()` trong `launcher/src-tauri/src/main.rs`, trước plugin single-instance, không mở cửa sổ, thoát mã 0 (research.md R10)
+- [X] T036 Tạo `launcher/src-tauri/windows/hooks.nsh` với `NSIS_HOOK_PREUNINSTALL` chạy `ExecWait '"$INSTDIR\polym-launcher.exe" --cleanup-drives'`; khai báo ở `bundle.windows.nsis.installerHooks` trong `launcher/src-tauri/tauri.conf.json`; kiểm tên macro và khoá cấu hình với tài liệu Tauri 2 đang dùng
 - [ ] T037 [P] Mở rộng `crates/polym-core/tests/redaction.rs` (SC-006): chạy worker với mật khẩu Samba mẫu dễ nhận qua các nhánh gắn, lỗi 1326, lấy lại; quét log, `DrivesSnapshot` serialize, `DiagnosticBundle` không chứa mật khẩu; `SmbCredential` không lộ mật khẩu qua `Debug`
 - [ ] T038 Cập nhật `docs/design.md` 3.7 theo research.md (Win32 thay `net use`/`cmdkey`, credential domain theo IP, `ZoneMap\Ranges\Polym`, nhãn `MountPoints2`, không có màn Cài đặt, Fedora ẩn)
 - [ ] T039 Chạy quickstart.md §1 và §8 (fmt, clippy `-D warnings`, test, `npm run check`, `npm test`, kích thước bộ cài, RAM `polym-launcher.exe` ở màn Ổ mạng ≤ 80 MB); ghi số vào mô tả PR và `docs/handoff.md`

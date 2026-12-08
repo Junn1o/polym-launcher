@@ -32,6 +32,12 @@ fn main() {
     let _log_guard = logging::init(&log_dir);
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "khởi động launcher");
 
+    // Run by the uninstaller before single-instance, so it never just wakes a running launcher.
+    if std::env::args().any(|a| a == "--cleanup-drives") {
+        cleanup_drives(&log_dir);
+        std::process::exit(0);
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_opener::init())
@@ -99,6 +105,16 @@ fn main() {
             }
         });
 }
+
+#[cfg(windows)]
+fn cleanup_drives(log_dir: &std::path::Path) {
+    tracing::info!("gỡ cài đặt: dọn ổ mạng");
+    let settings = Settings::load(log_dir.with_file_name("settings.json"));
+    polym_core::drives::cleanup::cleanup(&drives_win::WinDriveOs, &settings);
+}
+
+#[cfg(not(windows))]
+fn cleanup_drives(_: &std::path::Path) {}
 
 // Network drives exist only on Windows (spec FR-040: hidden on Fedora).
 #[cfg(windows)]
