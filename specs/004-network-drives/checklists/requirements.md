@@ -37,6 +37,10 @@
 - Không có [NEEDS CLARIFICATION]. Mặc định đã chọn: không tự đổi ký tự khi trùng; không đụng ổ không do
   launcher quản lý; thử lại 30 giây; thử lại credential đúng 1 lần; gỡ cài đặt thì gỡ ổ và credential;
   Fedora chốt ở plan.
-- **Chặn**: spike S5 chưa xong (Samba chưa nghe trên wt0, chưa test Win10 22H2 / Win11 24H2). Có thể plan,
-  nhưng không coi là hoàn thành trước khi S5 xong.
-- Phụ thuộc: `specs/001-polym-gateway-server` (Samba, smb-credential) và feature kết nối NetBird (chưa có spec).
+- Cập nhật 2026-12-09: gắn ổ theo địa chỉ IP máy chủ (khớp contract `GET /smb-credential`, client map
+  bằng `ip`); vùng Intranet nhận đúng một IP, launcher chỉ gỡ mục mình thêm; yêu cầu bảo mật đổi từ "ký gói"
+  sang "mã hoá phiên" theo kết quả S5; thêm edge case IP máy chủ đổi. Rà lại toàn bộ mục: vẫn đạt.
+- S5 không còn chặn: phần 004 cần đã kiểm trên Win11 26H2 (2026-12-06). Win10 22H2 và Win11 24H2 chưa kiểm;
+  SC-005 cần kiểm lại trên Win10 khi có máy. Đo import Python P2P/relay thuộc 005.
+- Phụ thuộc: `specs/001-polym-gateway-server` (Samba, smb-credential) và trạng thái kết nối NetBird của
+  supervisor (002).
