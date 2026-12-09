@@ -108,7 +108,8 @@ Nguồn: `docs/design.md` 3.8, 5.2, 5.3; spec 005 (đã clarify 2026-12-09); cod
   "<tên công cụ> gặp lỗi". Lỗi luôn được đặt vào hàng chờ trong `RunRegistry`; khi cửa sổ hiện lại, UI mở
   thông báo lỗi đó (FR-042).
 - **Chưa xác minh**: plugin v2 trên Windows có bắt được cú bấm vào toast để mở launcher không. **Fallback**:
-  toast chỉ báo; người dùng mở launcher từ khay và thấy lỗi đang chờ. Kiểm trong E2E (quickstart §6).
+  toast chỉ báo; người dùng mở launcher từ khay và thấy lỗi đang chờ. Spec FR-042 để phần bấm toast ở mức SHOULD.
+  Kiểm trong E2E (quickstart §3).
 - **Rationale**: design 6.3 đã liệt kê plugin notification. Kích thước nhỏ; đo bộ cài như 004.
 
 ## R10. Icon

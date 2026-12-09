@@ -27,7 +27,7 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 **Purpose**: dependency và khung module
 
-- [ ] T001 Thêm `tauri-plugin-notification = "2"` vào `[dependencies]` và features `Win32_System_JobObjects`, `Win32_System_Diagnostics_ToolHelp`, `Win32_Globalization` vào `windows-sys` trong `launcher/src-tauri/Cargo.toml`; đăng ký plugin trong `launcher/src-tauri/src/main.rs`; thêm `notification:default` vào `launcher/src-tauri/capabilities/` (file capability hiện có)
+- [ ] T001 Thêm `tauri-plugin-notification = "2"` vào `[dependencies]` và features `Win32_System_JobObjects`, `Win32_System_Diagnostics_ToolHelp`, `Win32_Globalization` vào `windows-sys` trong `launcher/src-tauri/Cargo.toml`; đăng ký plugin trong `launcher/src-tauri/src/main.rs`; thêm `notification:default` vào `launcher/src-tauri/capabilities/main.json.in` (`build.rs` sinh `main.json`)
 - [ ] T002 [P] Tạo khung `crates/polym-core/src/tools/{mod.rs,view.rs,launch.rs,runs.rs,worker.rs}` (module rỗng) và `pub mod tools;` trong `crates/polym-core/src/lib.rs`
 
 ---
@@ -44,9 +44,9 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 - [ ] T006 Định nghĩa kiểu và trait trong `crates/polym-core/src/tools/mod.rs` theo `contracts/tools-core.md`: `ToolFs`, `ProcessOs`, `Running`, `ToolCache`, `LogLine { stream: Out|Err, text }`, `ToolsView`, `ToolCard`, `ConfigError` (data-model.md `ToolsState.config_error`), `Platform`; serde theo `contracts/tauri-ipc.md` (`ToolsView`, `ToolCard`)
 - [ ] T007 [P] Thêm `FakeToolFs` (map đường dẫn → nội dung/lỗi/độ trễ, đếm số lần đọc), `FakeProcessOs` (mã thoát, dòng đầu ra, chờ tới khi dừng), `MemCache` vào `crates/polym-core/tests/support/`
 - [ ] T008 [P] Viết test fail trước `crates/polym-core/tests/tools_view.rs`: sắp nhóm/thẻ theo `order` rồi theo tên, mục không có `order` đứng sau, công cụ không nhóm vào "Khác" cuối, lọc `platforms` (rỗng hoặc có `windows`), ghim theo `home_pinned` bỏ mã không tồn tại hoặc bị lọc (data-model.md "Sắp xếp", `ToolConfig.ui.home_pinned`, `Tool.platforms`)
-- [ ] T009 Cài `tools::view::build` trong `crates/polym-core/src/tools/view.rs` cho T008 qua
+- [ ] T009 Cài `tools::view::build` trong `crates/polym-core/src/tools/view.rs` cho T008 qua, theo data-model.md "Sắp xếp", `Category.order`, `Tool.order`, `Tool.platforms`, `ToolConfig.ui.home_pinned`
 - [ ] T010 Viết test fail trước `crates/polym-core/tests/tools_worker.rs` (tokio time pause, fake T007), phần nạp cơ bản: có cache đúng → view có công cụ, `drive_ready = false`; ổ tool chuyển `Connected` → đọc `<T>:\launcher.toml`, `drive_ready = true`, ghi cache; nội dung không đổi → không phát lại; đọc quá `read_timeout` → `drive_ready = false`, không phải lỗi cấu hình; ổ rời `Connected` → `drive_ready = false`; `config_override` thay đường dẫn (data-model.md `ToolsState.config`, `ToolsState.source_text`, `ToolsState.drive_ready`, `ToolsState.read_at`)
-- [ ] T011 Cài task và `ToolsHandle::{start, subscribe, refresh}` trong `crates/polym-core/src/tools/worker.rs` cho T010 qua: đọc trong `spawn_blocking` + `timeout`, một lần đọc mỗi lúc (research R2), cache nguyên văn (R3), view qua `view::build`
+- [ ] T011 Cài task và `ToolsHandle::{start, subscribe, refresh}` trong `crates/polym-core/src/tools/worker.rs` cho T010 qua, giữ data-model.md `ToolsState.config`, `ToolsState.source_text`, `ToolsState.drive_ready`, `ToolsState.read_at`: đọc trong `spawn_blocking` + `timeout`, một lần đọc mỗi lúc (research R2), cache nguyên văn (R3), view qua `view::build`
 - [ ] T012 [P] Cài `WinToolFs` (đọc file, `exists`, `read_icon`) và `FileCache` (`%LOCALAPPDATA%\Polym\tools\launcher.toml`, ghi tạm rồi đổi tên) trong `launcher/src-tauri/src/tools_win.rs` (`cfg(windows)`)
 - [ ] T013 Khởi động task công cụ trong `launcher/src-tauri/src/main.rs` chỉ trên Windows (nhận `DrivesHandle::subscribe()` và `watch::Receiver<Snapshot>`, `POLYM_LAUNCHER_TOML` làm `config_override`); thêm `tools: Option<ToolsHandle>` vào `Ctx`, lệnh `tools_get`, `tools_refresh`, forward sự kiện `tools-changed` và gửi kèm trong `app_ready`, trong `launcher/src-tauri/src/commands.rs`; Fedora trả `ToolsView { supported: false }`
 - [ ] T014 [P] Thêm kiểu `ToolsView`, `ToolCard`, lệnh `toolsGet`, `toolsRefresh`, sự kiện `tools-changed` vào `launcher/src/lib/ipc.ts`; giữ `tools` trong state của `launcher/src/App.svelte` và truyền xuống `Home.svelte`
@@ -68,8 +68,8 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] Cài `tools::launch::{plan, check}` trong `crates/polym-core/src/tools/launch.rs` cho T015 qua
-- [ ] T018 [US1] Cài `RunRegistry` (trạng thái, id tăng dần) và `ToolsHandle::run` trong `crates/polym-core/src/tools/runs.rs`, `crates/polym-core/src/tools/worker.rs` cho T016 qua; `wait` trong `spawn_blocking`; phát `RunEvent::{Started, Ended}`; ghi log launcher mỗi lần chạy: bắt đầu (`tool`, `run`) và kết thúc (`exit_code`, `stopped_by_user`, thời lượng), không ghi tham số hay đầu ra (FR-043)
+- [ ] T017 [US1] Cài `tools::launch::{plan, check}` trong `crates/polym-core/src/tools/launch.rs` cho T015 qua, dựng data-model.md `LaunchSpec.program`, `LaunchSpec.args`, `LaunchSpec.cwd`, `LaunchSpec.env`, `LaunchSpec.output`, `LaunchSpec.hidden`
+- [ ] T018 [US1] Cài `RunRegistry` (data-model.md `Run.id`, `Run.tool_id`, `Run.tool_name`, `Run.console`, `Run.started_at`, `Run.ended_at`, `Run.state`, `Run.exit_code`) và `ToolsHandle::run` trong `crates/polym-core/src/tools/runs.rs`, `crates/polym-core/src/tools/worker.rs` cho T016 qua; `wait` trong `spawn_blocking`; phát `RunEvent::{Started, Ended}`; ghi log launcher mỗi lần chạy: bắt đầu (`tool`, `run`) và kết thúc (`exit_code`, `stopped_by_user`, thời lượng), không ghi tham số hay đầu ra (FR-043)
 - [ ] T019 [US1] Cài `WinProcessOs` trong `launcher/src-tauri/src/tools_win.rs` (research R6): `CreateProcessW` qua `std::process::Command` với `CREATE_SUSPENDED` (+ `CREATE_NO_WINDOW` khi `hidden`), job object không `KILL_ON_JOB_CLOSE`, gán job rồi resume luồng chính qua Toolhelp32; `Running::wait`, `stopper` = `TerminateJobObject`; `output = StderrFile` thì stdout `Stdio::null()`, stderr vào file trong `%LOCALAPPDATA%\Polym\runs\`
 - [ ] T020 [US1] Lệnh `tool_run(id)` trả run_id hoặc `{ code, win32 }`; forward `tool-run` (`started`, `ended`) trong `launcher/src-tauri/src/commands.rs`; nối `ProcessOs` và email từ `Snapshot` vào task trong `launcher/src-tauri/src/main.rs`
 - [ ] T021 [P] [US1] Thêm `toolRun`, kiểu `RunView`, `RunEvent`, sự kiện `tool-run` vào `launcher/src/lib/ipc.ts`; câu lỗi của 5 mã `TOOL_*` (contracts/ui-screens.md) vào `launcher/src/lib/messages.ts` và test trong `launcher/tests/messages.test.ts`
@@ -90,17 +90,17 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 ### Tests for User Story 2 ⚠️
 
 - [ ] T025 [P] [US2] Thêm test fail trước vào `crates/polym-core/tests/tools_worker.rs`: sau `reload_every` (300 s) đọc lại đúng một lần; `refresh()` đọc ngay; cấu hình mới đổi cờ → `SharedFeatures` đổi và `nudge` được gọi; không có cấu hình → mọi cờ `true` (data-model.md `ToolConfig.features`)
-- [ ] T026 [P] [US2] Sửa `crates/polym-core/tests/features.rs` theo `SharedFeatures` (mặc định bật, cập nhật từ `ToolConfig.features`); thêm test supervisor phát lại `Snapshot` với `approve_menu` mới khi nhận `Command::FeaturesChanged` trong test supervisor hiện có ở `crates/polym-core/tests/`
+- [ ] T026 [P] [US2] Sửa `crates/polym-core/tests/features.rs` theo `SharedFeatures` (mặc định bật, cập nhật từ `ToolConfig.features`); thêm test supervisor phát lại `Snapshot` với `approve_menu` mới khi nhận `Command::FeaturesChanged` trong `crates/polym-core/tests/supervisor.rs`
 
 ### Implementation for User Story 2
 
 - [ ] T027 [US2] Thay `FileFeatureSource` bằng `SharedFeatures` trong `crates/polym-core/src/features.rs`; thêm `Command::FeaturesChanged` (phát lại snapshot) trong `crates/polym-core/src/flow/supervisor.rs`; nối trong `launcher/src-tauri/src/main.rs`
-- [ ] T028 [US2] Cài đọc lại định kỳ, `refresh`, cập nhật cờ và `nudge` trong `crates/polym-core/src/tools/worker.rs` cho T025 qua
+- [ ] T028 [US2] Cài đọc lại định kỳ, `refresh`, cập nhật cờ từ data-model.md `ToolConfig.features` (thiếu thì `true`) và `nudge` trong `crates/polym-core/src/tools/worker.rs` cho T025 qua
 - [ ] T029 [US2] Khi `ToolsView.ui.title` đổi, gọi `set_title` cho cửa sổ `main` (nếu còn) trong `launcher/src-tauri/src/commands.rs` hoặc chỗ forward `tools-changed`
 - [ ] T030 [US2] Lệnh `tool_icon(id)` trong `launcher/src-tauri/src/commands.rs` + `ToolsHandle::icon`: chỉ `.png/.svg/.ico`, ≤ 512 KB, đọc có timeout, trả `tauri::ipc::Response` (research R10)
 - [ ] T031 [US2] Hoàn thiện `launcher/src/components/ToolIcon.svelte`: `lucide:<tên>` tải lười bằng `import.meta.glob` trên `@lucide/svelte/icons/*.svelte`; đường dẫn ảnh gọi `toolIcon` → blob URL, nhớ theo đường dẫn; lỗi hoặc tên không có → icon mặc định theo kiểu
-- [ ] T032 [US2] Trong `launcher/src/screens/Home.svelte`: khung `ui.announcement` (rỗng thì ẩn), hàng thẻ ghim từ `ToolsView.pinned` (bấm như màn Công cụ; tách logic bấm thẻ dùng chung với `Tools.svelte` vào `launcher/src/lib/tools.ts`); nút "Làm mới" trong `launcher/src/screens/Tools.svelte`
-- [ ] T033 [US2] Đặt biến CSS `--accent` từ `ToolsView.ui.accent` và tiêu đề thanh trên từ `ui.title` trong `launcher/src/App.svelte`, dùng `--accent` cho màu nhấn hiện có trong `launcher/src/app.css`
+- [ ] T032 [US2] Trong `launcher/src/screens/Home.svelte`: khung data-model.md `ToolConfig.ui.announcement` (rỗng thì ẩn), hàng thẻ ghim từ `ToolsView.pinned` (bấm như màn Công cụ; tách logic bấm thẻ dùng chung với `Tools.svelte` vào `launcher/src/lib/tools.ts`); nút "Làm mới" trong `launcher/src/screens/Tools.svelte`
+- [ ] T033 [US2] Đặt biến CSS `--accent` từ data-model.md `ToolConfig.ui.accent` (parser đã thay màu sai bằng mặc định) và tiêu đề thanh trên từ data-model.md `ToolConfig.ui.title` trong `launcher/src/App.svelte`, dùng `--accent` cho màu nhấn hiện có trong `launcher/src/app.css`
 
 **Checkpoint**: admin đổi file, launcher theo trong ≤ 5 phút.
 
@@ -118,13 +118,13 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 ### Implementation for User Story 3
 
-- [ ] T035 [US3] Cài buffer, lô dòng, `stop`, `list_runs`, `run_log`, `close_run`, `mark_seen`, giữ lần chạy và `decode` trong `crates/polym-core/src/tools/runs.rs` và `crates/polym-core/src/tools/worker.rs` cho T034 qua
+- [ ] T035 [US3] Cài data-model.md `Run.lines` (ring buffer), `Run.stderr_tail`, `Run.error_seen`, giữ lần chạy theo data-model.md "Run" (mục Giữ), lô dòng, `stop`, `list_runs`, `run_log`, `close_run`, `mark_seen`, giữ lần chạy và `decode` trong `crates/polym-core/src/tools/runs.rs` và `crates/polym-core/src/tools/worker.rs` cho T034 qua
 - [ ] T036 [US3] Trong `launcher/src-tauri/src/tools_win.rs`: `output = Piped` thì hai luồng đọc stdout/stderr theo dòng gửi `LogLine`; giải OEM bằng `MultiByteToWideChar(CP_OEMCP)`; dọn `%LOCALAPPDATA%\Polym\runs\` giữ 20 file; ghi `// shortcut:` về pipe gãy khi launcher thoát hẳn (research R7)
-- [ ] T037 [US3] Lệnh `tool_stop`, `tool_runs`, `run_log`, `run_close`, `run_seen`; forward `tool-run` `lines`; `diagnostics_copy` nhận `tool?: { id, run_id }` thêm dòng `Công cụ: <id> — Mã thoát: <n>` và `stderr_tail` (thêm `tool_line` vào `crates/polym-core/src/diag.rs`) trong `launcher/src-tauri/src/commands.rs`
+- [ ] T037 [US3] Lệnh `tool_stop`, `tool_runs`, `run_log`, `run_close`, `run_seen`; forward `tool-run` `lines`; `diagnostics_copy` nhận `tool?: { id, run_id }` và `tool_config?: true` thêm dòng `Công cụ: <id> — Mã thoát: <n>` và `stderr_tail` (thêm `tool_line` vào `crates/polym-core/src/diag.rs`) trong `launcher/src-tauri/src/commands.rs`
 - [ ] T038 [US3] Toast trong `launcher/src-tauri/src/commands.rs`: `ended` với `failed`, `console = false`, cửa sổ `main` không tồn tại/ẩn/thu nhỏ → `"<tool_name> gặp lỗi"`, `"Mở Polym để xem chi tiết."`; thử bắt cú bấm toast để hiện cửa sổ và phát `tool-error-open` (research R9, chưa xác minh; không bắt được thì bỏ, giữ fallback)
 - [ ] T039 [P] [US3] Thêm `toolStop`, `toolRuns`, `runLog`, `runClose`, `runSeen`, sự kiện `tool-error-open` vào `launcher/src/lib/ipc.ts`
-- [ ] T040 [US3] Tạo `launcher/src/screens/Runs.svelte`: hàng tab, log monospace, stderr màu khác, tự cuộn khi ở cuối, nút "Dừng", dòng kết thúc "Hoàn tất"/"Kết thúc với lỗi (mã X)"/"Đã dừng", "Copy log", "Đóng"; mở lại cửa sổ thì nạp từ `toolRuns` + `runLog`; thêm mục "Đang chạy" (icon `square-terminal`, chỉ khi có tab) vào `launcher/src/screens/Home.svelte`; `console = true` thì chuyển sang tab mới sau `tool_run`
-- [ ] T041 [US3] Thông báo lỗi công cụ ẩn trong `launcher/src/screens/Home.svelte` (dùng `ErrorPanel`): "<tên> gặp lỗi", "Xem chi tiết" (20 dòng `stderr_tail`), "Copy thông tin gửi admin" (truyền `tool`), "Đóng" → `runSeen`; khi cửa sổ mở lại, hiện các lần `failed` chưa xem
+- [ ] T040 [US3] Tạo `launcher/src/screens/Runs.svelte`: hàng tab, log monospace, stderr màu khác, tự cuộn khi ở cuối, nút "Dừng", dòng kết thúc "Hoàn tất"/"Kết thúc với lỗi (mã X)"/"Đã dừng", "Copy log", "Đóng"; kết thúc với lỗi thêm "Thử lại" (chạy lại, tab mới) và "Copy thông tin gửi admin" (truyền `tool`) (hiến chương VIII); mở lại cửa sổ thì nạp từ `toolRuns` + `runLog`; thêm mục "Đang chạy" (icon `square-terminal`, chỉ khi có tab) vào `launcher/src/screens/Home.svelte`; `console = true` thì chuyển sang tab mới sau `tool_run`
+- [ ] T041 [US3] Thông báo lỗi công cụ ẩn trong `launcher/src/screens/Home.svelte` (dùng `ErrorPanel`): "<tên> gặp lỗi", "Xem chi tiết" (20 dòng `stderr_tail`), "Thử lại" (`toolRun` lại rồi `runSeen`), "Copy thông tin gửi admin" (truyền `tool`), "Đóng" → `runSeen`; khi cửa sổ mở lại, hiện các lần `failed` chưa xem
 
 **Checkpoint**: log, Dừng, báo lỗi chạy đúng.
 
@@ -151,8 +151,8 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 **Independent Test**: quickstart §4 (phần file lỗi), §5.
 
 - [ ] T045 [P] [US5] Thêm test fail trước vào `crates/polym-core/tests/tools_worker.rs`: có bản đúng rồi file lỗi → giữ `config`, `config_error.lines` đúng, cache không đổi; lần đầu file lỗi, không cache → `config = None` và có `config_error`; `schema = 2` → `unsupported_schema = true`; sửa lại đúng → `config_error = None`; trường lạ không gây lỗi; khởi động lại với cache trong khi file vẫn lỗi → vẫn có bộ cũ (data-model.md `ToolsState.config_error`, `ToolsState.config`)
-- [ ] T046 [US5] Cài nhánh file lỗi trong `crates/polym-core/src/tools/worker.rs` cho T045 qua (lấy `unsupported_schema` từ thông điệp lỗi `schema` của parser, hoặc thêm cờ vào `LineError` trong `crates/polym-toolcfg/src/lib.rs` nếu cần, kèm test)
-- [ ] T047 [US5] Trong `launcher/src/screens/Tools.svelte`: dải vàng "Cấu hình công cụ có lỗi (dòng …)" hoặc "…: phiên bản cấu hình không được hỗ trợ"; `drive_ready = false` → "Ổ công cụ chưa sẵn sàng", thẻ mờ, bấm không chạy; không có cấu hình → "Chưa có công cụ nào. Hãy báo admin"; áp dụng trạng thái mờ cho thẻ ghim ở `launcher/src/screens/Home.svelte`
+- [ ] T046 [US5] Thêm test fail trước rồi cờ có cấu trúc cho lỗi `schema` (ví dụ `LineError.kind` hoặc `unsupported_schema`) trong `crates/polym-toolcfg/tests/validate.rs` và `crates/polym-toolcfg/src/lib.rs`, không so chuỗi thông điệp; cài nhánh file lỗi trong `crates/polym-core/src/tools/worker.rs` cho T045 qua, điền data-model.md `ToolsState.config_error` (`lines`, `unsupported_schema`) và giữ `ToolsState.config`
+- [ ] T047 [US5] Trong `launcher/src/screens/Tools.svelte`: dải vàng "Cấu hình công cụ có lỗi (dòng …)" hoặc "…: phiên bản cấu hình không được hỗ trợ", kèm "Làm mới" và "Copy thông tin gửi admin" (`diagnostics_copy` với `tool_config: true`, thêm dòng lỗi vào `crates/polym-core/src/diag.rs`); `drive_ready = false` → "Ổ công cụ chưa sẵn sàng", thẻ mờ, bấm không chạy; không có cấu hình → "Chưa có công cụ nào. Hãy báo admin"; áp dụng trạng thái mờ cho thẻ ghim ở `launcher/src/screens/Home.svelte`
 
 **Checkpoint**: mọi user story chạy độc lập.
 
@@ -163,7 +163,7 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 - [ ] T048 [P] Fedora: Trang chủ hiện "Công cụ chưa hỗ trợ trên Fedora", ẩn mục Công cụ, Đang chạy, thông báo, ghim khi `tools.supported = false` trong `launcher/src/screens/Home.svelte`
 - [ ] T049 [P] Cập nhật comment cũ ở `crates/polym-core/src/features.rs` (nói "Feature 005 points it at the tool drive") và `docs/design.md` 3.8 (cửa sổ log → tab "Đang chạy"; bat chạy qua Rust std thay `cmd.exe /c` tự ghép; Fedora ẩn ở 005)
 - [ ] T050 Chạy toàn bộ kiểm tra cục bộ: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`
-- [ ] T051 E2E trên máy thật theo `specs/005-tool-panel-runner/quickstart.md` §1–§8, gồm đo S5 (§7), cỡ bộ cài, RAM, và kiểm bấm toast (R9)
+- [ ] T051 E2E trên máy thật theo `specs/005-tool-panel-runner/quickstart.md` §1–§8, gồm đo S5 (§7), cỡ bộ cài, RAM launcher và RAM WebView2 (§8, hiến chương I), và kiểm bấm toast (R9)
 - [ ] T052 Ghi kết quả vào `docs/spikes.md` (mục S5 và "E2E của 005") và cập nhật `docs/handoff.md`
 
 ---

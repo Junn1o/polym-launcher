@@ -13,7 +13,8 @@ Thanh trái (`Home.svelte`): thêm "Công cụ" (icon `wrench`) ngay sau "Trang 
 
 - Trên cùng: ô "Tìm công cụ…" và nút "Làm mới".
 - Dải vàng khi `config_error`: "Cấu hình công cụ có lỗi (dòng 12, 30)"; `unsupported_schema` thì "Cấu hình công cụ
-  có lỗi: phiên bản cấu hình không được hỗ trợ".
+  có lỗi: phiên bản cấu hình không được hỗ trợ". Dải có "Làm mới" và "Copy thông tin gửi admin" (gói chẩn đoán thêm
+  dòng `Cấu hình công cụ: lỗi dòng 12, 30`).
 - `drive_ready = false`: dòng "Ổ công cụ chưa sẵn sàng", mọi thẻ mờ, bấm không chạy.
 - Không có cấu hình: "Chưa có công cụ nào. Hãy báo admin".
 - Lưới thẻ theo nhóm (`components/ToolCard.svelte`): icon 40 px, tên một dòng cắt "…", `title` = mô tả đầy đủ (và
@@ -39,12 +40,13 @@ Thanh trái (`Home.svelte`): thêm "Công cụ" (icon `wrench`) ngay sau "Trang 
 - Hàng tab: tên công cụ + trạng thái (xoay / ✓ / ✗ / ■).
 - Vùng log: font monospace, stderr màu đỏ nhạt, tự cuộn khi đang ở cuối (người dùng cuộn lên thì dừng tự cuộn).
 - Đang chạy: nút "Dừng". Kết thúc: dòng "Hoàn tất" / "Kết thúc với lỗi (mã X)" / "Đã dừng"; nút "Copy log" và
-  "Đóng" (đóng tab, gọi `run_close`).
+  "Đóng" (đóng tab, gọi `run_close`). Kết thúc với lỗi thì thêm "Thử lại" (chạy lại công cụ, tab mới) và "Copy thông tin gửi
+  admin" (truyền `tool`).
 
 ## Công cụ ẩn bị lỗi
 
 `ErrorPanel` (dạng thông báo nổi trên màn hiện tại): "<tên công cụ> gặp lỗi", nút "Xem chi tiết" (mở 20 dòng
-`stderr_tail`), "Copy thông tin gửi admin", "Đóng" (gọi `run_seen`). Mở cửa sổ lại mà còn lỗi chưa xem thì hiện
+`stderr_tail`), "Thử lại" (gọi `tool_run` lại, rồi `run_seen`), "Copy thông tin gửi admin", "Đóng" (gọi `run_seen`). Mở cửa sổ lại mà còn lỗi chưa xem thì hiện
 ngay.
 
 ## Trang chủ

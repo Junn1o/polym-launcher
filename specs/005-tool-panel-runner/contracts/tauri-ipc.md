@@ -47,7 +47,7 @@ type RunEvent =
 | `run_close` | `run_id` | – | đóng tab của lần đã xong |
 | `run_seen` | `run_id` | – | đã xem lỗi |
 | `tool_icon` | `id` | byte thô (`ArrayBuffer`) hoặc lỗi | png/svg/ico, ≤ 512 KB |
-| `diagnostics_copy` | thêm `tool?: { id, run_id }` | – | thêm dòng `Công cụ: <id> — Mã thoát: <n>` và 20 dòng stderr cuối |
+| `diagnostics_copy` | thêm `tool?: { id, run_id }`, `tool_config?: true` | – | `tool`: thêm dòng `Công cụ: <id> — Mã thoát: <n>` và 20 dòng stderr cuối; `tool_config`: thêm dòng `Cấu hình công cụ: lỗi dòng …` |
 
 ## Phía Rust ngoài lệnh
 

@@ -59,8 +59,8 @@ dừng cả cây). `vitest`: tìm kiếm bỏ dấu, câu lỗi mới. E2E thủ
 - Đường dẫn từ cấu hình chỉ trong ổ tool (parser đã chặn `..`, tuyệt đối, UNC).
 - Log launcher không ghi tham số hay đầu ra công cụ (có thể chứa dữ liệu người dùng).
 
-**Scale/Scope**: 15–50 user, tới 200 công cụ; 2 màn mới (Công cụ, Đang chạy), 2 khối Trang chủ, 5 mã lỗi, 10 lệnh
-IPC, 3 sự kiện.
+**Scale/Scope**: 15–50 user, tới 200 công cụ; 2 màn mới (Công cụ, Đang chạy), 2 khối Trang chủ, 5 mã lỗi, 9 lệnh
+IPC mới + mở rộng `diagnostics_copy`, 3 sự kiện.
 
 ## Constitution Check
 
@@ -132,7 +132,7 @@ crates/polym-core/
 launcher/
 ├── src-tauri/
 │   ├── Cargo.toml             # + tauri-plugin-notification; windows-sys features
-│   ├── capabilities/          # + notification:default
+│   ├── capabilities/main.json.in  # + notification:default (build.rs sinh main.json)
 │   └── src/
 │       ├── tools_win.rs       # mới: WinToolFs, WinProcessOs (job object), giải OEM
 │       ├── commands.rs        # + 9 lệnh, forward tools-changed/tool-run, set_title, toast, diagnostics_copy(tool)

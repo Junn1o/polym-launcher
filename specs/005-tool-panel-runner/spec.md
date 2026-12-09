@@ -17,7 +17,7 @@ Tài liệu tham chiếu: `docs/design.md` (mục 3.8, 5.1, 5.2, 5.3, D11, D13),
 - Q: Trên Fedora, 005 làm gì với bảng công cụ khi 004 không gắn ổ tool trên Fedora? → A: 005 chỉ làm Windows; Fedora ẩn mục "Công cụ", thẻ ghim và thông báo, ghi rõ chưa hỗ trợ; chạy công cụ trên Fedora làm ở feature sau cùng ổ mạng Fedora.
 - Q: Spike S5 chưa làm, xử lý SC-005 thế nào? → A: Đo S5 trong E2E của 005 bằng công cụ Python mẫu trên ổ tool, cả kết nối trực tiếp lẫn relay; 005 không chờ S5. Không đạt SC-005 thì ghi vào `docs/spikes.md` và mở feature sau (chép công cụ về máy hoặc cache).
 - Q: Log của công cụ `console=true` hiện ở đâu? → A: Màn "Đang chạy" trong cửa sổ launcher, mỗi lần chạy một tab log; không mở cửa sổ hệ điều hành mới; quay lại bảng công cụ thì công cụ vẫn chạy.
-- Q: Công cụ chạy ẩn lỗi khi cửa sổ launcher đang ẩn xuống khay hoặc thu nhỏ thì báo thế nào? → A: Hiện thông báo hệ thống "<tên công cụ> gặp lỗi"; bấm vào mở launcher tới thông báo lỗi. Cửa sổ đang hiện thì chỉ báo trong launcher.
+- Q: Công cụ chạy ẩn lỗi khi cửa sổ launcher đang ẩn xuống khay hoặc thu nhỏ thì báo thế nào? → A: Hiện thông báo hệ thống "<tên công cụ> gặp lỗi"; bấm vào mở launcher tới thông báo lỗi (nếu Windows hỗ trợ; không thì lỗi hiện khi mở launcher từ khay). Cửa sổ đang hiện thì chỉ báo trong launcher.
 - Q: Mọi người dùng có thấy cùng danh sách công cụ không? → A: Có; chỉ lọc theo nền tảng. Giới hạn công cụ theo nhóm hay email là ngoài phạm vi (ổ tool dùng chung một credential nên ẩn thẻ không chặn được quyền đọc file).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -78,10 +78,10 @@ Với công cụ được admin đánh dấu cần log, launcher mở một tab 
 
 1. **Given** công cụ khai báo cần log, **When** chạy, **Then** launcher chuyển sang màn "Đang chạy" với một tab log mới cho lần chạy đó, hiện trực tiếp cả đầu ra thường và đầu ra lỗi (đầu ra lỗi có màu khác), tự cuộn xuống dòng mới.
 2. **Given** tab log đang mở, **When** bấm "Dừng", **Then** công cụ và các tiến trình con của nó dừng trong vòng 5 giây, tab ghi "Đã dừng".
-3. **Given** công cụ kết thúc, **When** nhìn tab log, **Then** tab ghi "Hoàn tất" (mã thoát 0) hoặc "Kết thúc với lỗi (mã X)", giữ nguyên nội dung, có nút "Copy log" và "Đóng" (đóng tab).
-4. **Given** công cụ khai báo chạy ẩn, **When** kết thúc với mã khác 0, **Then** launcher hiện thông báo "<tên công cụ> gặp lỗi" kèm nút "Xem chi tiết" (hiện các dòng cuối đầu ra lỗi) và "Copy thông tin gửi admin".
+3. **Given** công cụ kết thúc, **When** nhìn tab log, **Then** tab ghi "Hoàn tất" (mã thoát 0) hoặc "Kết thúc với lỗi (mã X)", giữ nguyên nội dung, có nút "Copy log" và "Đóng" (đóng tab); khi kết thúc với lỗi có thêm "Thử lại" (chạy lại công cụ) và "Copy thông tin gửi admin".
+4. **Given** công cụ khai báo chạy ẩn, **When** kết thúc với mã khác 0, **Then** launcher hiện thông báo "<tên công cụ> gặp lỗi" kèm nút "Xem chi tiết" (hiện các dòng cuối đầu ra lỗi), "Thử lại" (chạy lại công cụ) và "Copy thông tin gửi admin".
 5. **Given** công cụ chạy ẩn kết thúc bình thường, **When** kết thúc, **Then** không có thông báo nào.
-6. **Given** cửa sổ launcher đang ẩn xuống khay hoặc thu nhỏ, **When** công cụ chạy ẩn kết thúc với mã khác 0, **Then** Windows hiện thông báo hệ thống "<tên công cụ> gặp lỗi"; bấm vào thì launcher mở ra tại thông báo lỗi của kịch bản 4.
+6. **Given** cửa sổ launcher đang ẩn xuống khay hoặc thu nhỏ, **When** công cụ chạy ẩn kết thúc với mã khác 0, **Then** Windows hiện thông báo hệ thống "<tên công cụ> gặp lỗi"; khi người dùng mở launcher (bấm thông báo nếu Windows hỗ trợ, hoặc từ khay), thông báo lỗi của kịch bản 4 hiện ngay.
 
 ---
 
@@ -124,15 +124,15 @@ Admin lưu file khai báo bị lỗi (sai cú pháp, thiếu trường, giá tr�
 
 - Công cụ Python khai báo runtime không có trong danh sách runtime, hoặc runtime không tồn tại trên ổ: thẻ vẫn hiện nhưng bấm vào báo "Thiếu môi trường chạy cho công cụ này. Hãy báo admin".
 - File chạy (entry) không tồn tại: báo "Không tìm thấy file của công cụ. Hãy báo admin".
-- Đường dẫn entry hoặc icon trỏ ra ngoài ổ tool (có `..` hoặc đường dẫn tuyệt đối): coi là lỗi cấu hình của công cụ đó; công cụ bị ẩn và ghi vào dải vàng.
+- Đường dẫn entry hoặc icon trỏ ra ngoài ổ tool (có `..` hoặc đường dẫn tuyệt đối): coi là lỗi cấu hình của cả file theo FR-003; giữ bộ hợp lệ gần nhất, dải vàng chỉ dòng lỗi.
 - Hai công cụ trùng mã, công cụ thuộc nhóm không tồn tại, kiểu công cụ không hợp lệ: coi là lỗi cấu hình (dòng tương ứng).
 - Màu nhấn không hợp lệ: dùng màu mặc định, không coi là lỗi toàn file.
 - Ổ tool bị ngắt khi công cụ đang chạy: công cụ có thể lỗi; launcher báo theo User Story 3 (mã thoát khác 0); không treo launcher.
-- Người dùng đóng launcher khi công cụ đang chạy: công cụ tiếp tục chạy (không bị giết); các tab log mất theo launcher.
+- Người dùng đóng launcher khi công cụ đang chạy: công cụ tiếp tục chạy (không bị giết); các tab log mất theo launcher. Đóng cửa sổ ở chế độ chạy nền không thoát launcher nên tab log vẫn còn. Riêng khi launcher thoát hẳn ("Thoát" ở khay, cập nhật) mà công cụ có log còn chạy, công cụ in thêm ra màn hình có thể bị lỗi; đây là giới hạn đã biết.
 - Admin cập nhật công cụ sang thư mục phiên bản mới trong khi có người đang chạy bản cũ: người đang chạy không bị ảnh hưởng; lần bấm sau dùng bản mới.
 - Công cụ cần ghi dữ liệu: ghi vào thư mục tạm, Documents hoặc ổ share; ghi vào ổ tool bị từ chối (ổ chỉ đọc) — đây là lỗi của công cụ, launcher chỉ hiện log.
 - Tên/mô tả công cụ rất dài: thẻ cắt bớt có dấu "…", tooltip hiện đầy đủ.
-- Ảnh icon quá lớn hoặc tải chậm: không chặn hiển thị thẻ; hiện icon mặc định cho tới khi ảnh tải xong.
+- Ảnh icon tải chậm: không chặn hiển thị thẻ; hiện icon mặc định cho tới khi ảnh tải xong. Ảnh lớn hơn 512 KB hoặc không phải png/svg/ico: dùng icon mặc định.
 - Công cụ in ra rất nhiều dòng: mỗi tab log giữ tối đa 10.000 dòng gần nhất, không làm treo launcher.
 - File khai báo bị đọc đúng lúc admin đang lưu dở: xử lý như file lỗi; lần đọc sau sẽ đúng.
 
@@ -145,15 +145,15 @@ Admin lưu file khai báo bị lỗi (sai cú pháp, thiếu trường, giá tr�
 - **FR-001**: Launcher MUST đọc file khai báo `launcher.toml` ở gốc ổ tool theo định dạng phiên bản 1 (`docs/design.md` 5.3).
 - **FR-002**: Launcher MUST đọc lại file khi mở launcher, khi người dùng bấm "Làm mới", và mỗi 5 phút khi đang chạy.
 - **FR-003**: Launcher MUST kiểm tra file và từ chối toàn bộ file khi có lỗi cú pháp, sai phiên bản định dạng, hoặc lỗi tham chiếu (trùng mã, nhóm không tồn tại, kiểu không hợp lệ, công cụ Python không có runtime, đường dẫn ra ngoài ổ tool); lỗi MUST có số dòng.
-- **FR-004**: Khi file lỗi, launcher MUST giữ và dùng bộ cấu hình hợp lệ gần nhất (kể cả qua các lần mở lại launcher) và hiện dải vàng "Cấu hình công cụ có lỗi (dòng X)".
+- **FR-004**: Khi file lỗi, launcher MUST giữ và dùng bộ cấu hình hợp lệ gần nhất (kể cả qua các lần mở lại launcher) và hiện dải vàng "Cấu hình công cụ có lỗi (dòng X)" kèm "Làm mới" (đọc lại) và "Copy thông tin gửi admin" (gồm các dòng lỗi).
 - **FR-005**: Launcher MUST bỏ qua trường không biết, và dùng giá trị mặc định cho trường tuỳ chọn bị thiếu hoặc màu nhấn không hợp lệ.
 - **FR-006**: Quy tắc kiểm tra MUST giống hệt quy tắc của lệnh kiểm tra phía admin (`specs/001-polym-gateway-server` FR-044), để file admin đã kiểm là file launcher chấp nhận.
 
 **Giao diện theo khai báo**
 
 - **FR-010**: Launcher MUST áp dụng tiêu đề, màu nhấn, thông báo (rỗng thì ẩn) và danh sách công cụ ghim ở Trang chủ theo file khai báo.
-- **FR-011**: Launcher MUST hiện hoặc ẩn các mục gửi file, đổi tên máy, duyệt tài khoản theo cờ tính năng.
-- **FR-012**: Mục "Công cụ" MUST hiện thẻ theo nhóm, nhóm và thẻ sắp theo thứ tự khai báo (không khai báo thì sau cùng, theo tên); mỗi thẻ có icon, tên, mô tả trong tooltip.
+- **FR-011**: Launcher MUST hiện hoặc ẩn các mục gửi file, đổi tên máy, duyệt tài khoản theo cờ tính năng. Ở 005 chỉ có mục duyệt tài khoản; cờ gửi file và đổi tên máy được đọc sẵn và áp dụng khi các mục này có (006, 007).
+- **FR-012**: Mục "Công cụ" MUST hiện thẻ theo nhóm, nhóm và thẻ sắp theo thứ tự khai báo (không khai báo thì sau cùng, theo tên); công cụ không thuộc nhóm nào nằm trong nhóm "Khác" ở cuối; mỗi thẻ có icon, tên, mô tả trong tooltip.
 - **FR-013**: Icon dạng `lucide:<tên>` MUST dùng bộ icon có sẵn trong launcher; còn lại là đường dẫn ảnh (png, svg, ico) tương đối trên ổ tool; ảnh lỗi hoặc tên icon không có MUST thay bằng icon mặc định theo kiểu công cụ.
 - **FR-014**: Công cụ có danh sách nền tảng không chứa hệ điều hành hiện tại MUST bị ẩn; không khai báo nền tảng nghĩa là mọi nền tảng.
 - **FR-015**: Khi ổ tool chưa sẵn sàng, thẻ MUST hiện mờ, không chạy được, kèm thông báo "Ổ công cụ chưa sẵn sàng".
@@ -177,8 +177,8 @@ Admin lưu file khai báo bị lỗi (sai cú pháp, thiếu trường, giá tr�
 **Log**
 
 - **FR-040**: Công cụ khai báo cần log MUST có một tab log riêng cho mỗi lần chạy trong màn "Đang chạy" bên trong cửa sổ launcher (không mở cửa sổ hệ điều hành mới), hiện trực tiếp đầu ra thường và đầu ra lỗi (phân biệt màu), tự cuộn, giữ tối đa 10.000 dòng gần nhất.
-- **FR-041**: Tab log MUST có nút "Dừng" dừng công cụ cùng mọi tiến trình con trong vòng 5 giây; khi kết thúc hiện trạng thái và mã thoát, có "Copy log" và "Đóng".
-- **FR-042**: Công cụ chạy ẩn MUST chỉ báo khi kết thúc với mã khác 0: thông báo kèm "Xem chi tiết" (các dòng cuối đầu ra lỗi) và "Copy thông tin gửi admin". Khi cửa sổ launcher đang ẩn hoặc thu nhỏ, launcher MUST hiện thêm thông báo hệ thống "<tên công cụ> gặp lỗi"; bấm vào MUST mở launcher tới thông báo đó.
+- **FR-041**: Tab log MUST có nút "Dừng" dừng công cụ cùng mọi tiến trình con trong vòng 5 giây; khi kết thúc hiện trạng thái và mã thoát, có "Copy log" và "Đóng"; kết thúc với lỗi thì MUST có thêm "Thử lại" và "Copy thông tin gửi admin" (hiến chương VIII).
+- **FR-042**: Công cụ chạy ẩn MUST chỉ báo khi kết thúc với mã khác 0: thông báo kèm "Xem chi tiết" (các dòng cuối đầu ra lỗi), "Thử lại" và "Copy thông tin gửi admin". Khi cửa sổ launcher đang ẩn hoặc thu nhỏ, launcher MUST hiện thêm thông báo hệ thống "<tên công cụ> gặp lỗi", và lỗi MUST hiện ngay khi cửa sổ được mở lại (từ khay hoặc từ thông báo). Bấm vào thông báo hệ thống SHOULD mở launcher tới thông báo lỗi (phụ thuộc khả năng của Windows, kiểm trong E2E).
 - **FR-043**: Log của launcher MUST ghi mỗi lần chạy: mã công cụ, thời điểm bắt đầu/kết thúc, mã thoát, có bị người dùng dừng hay không.
 
 **Fedora**

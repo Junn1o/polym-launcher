@@ -37,8 +37,8 @@ câu chữ: [data-model.md](./data-model.md), [contracts/](./contracts/).
 |---|---|
 | `child.bat`, bấm "Dừng" | Trong ≤ 5 s cả `cmd.exe` và `ping.exe` biến mất (Task Manager); tab ghi "Đã dừng" |
 | `spam.py` | Launcher không đơ; tab giữ 10.000 dòng cuối (dòng đầu tiên là 40.001) |
-| `fail.py` có log | Stderr màu khác; kết thúc "Kết thúc với lỗi (mã 3)"; "Copy log" chép đủ |
-| `fail.py` ẩn, cửa sổ đang mở | Thông báo "… gặp lỗi"; "Xem chi tiết" có dòng stderr; "Copy thông tin gửi admin" có `Công cụ: … — Mã thoát: 3` |
+| `fail.py` có log | Stderr màu khác; kết thúc "Kết thúc với lỗi (mã 3)"; "Copy log" chép đủ; có "Thử lại" (mở tab mới) và "Copy thông tin gửi admin" |
+| `fail.py` ẩn, cửa sổ đang mở | Thông báo "… gặp lỗi"; "Thử lại" chạy lại; "Xem chi tiết" có dòng stderr; "Copy thông tin gửi admin" có `Công cụ: … — Mã thoát: 3` |
 | `fail.py` ẩn, cửa sổ đã đóng xuống khay | Toast Windows "… gặp lỗi". Bấm toast: ghi lại có mở launcher không (R9). Mở từ khay: lỗi hiện ngay |
 | Đóng cửa sổ khi `child.bat` chạy, mở lại | Tab log vẫn còn, log tiếp tục |
 | "Thoát" ở khay khi một công cụ ẩn đang chạy | Công cụ vẫn chạy |
@@ -52,7 +52,7 @@ câu chữ: [data-model.md](./data-model.md), [contracts/](./contracts/).
 | Đổi lại, không bấm gì | Áp dụng trong ≤ 5 phút |
 | `announcement = ""` | Khung thông báo ẩn |
 | `approve_pending = false`, "Làm mới" | Mục Duyệt TK ẩn |
-| Gây lỗi cú pháp dòng 12, "Làm mới" | Thẻ cũ còn và chạy được; dải vàng "(dòng 12)" |
+| Gây lỗi cú pháp dòng 12, "Làm mới" | Thẻ cũ còn và chạy được; dải vàng "(dòng 12)" có "Làm mới" và "Copy thông tin gửi admin" (gói có dòng lỗi) |
 | Thoát hẳn rồi mở lại launcher khi file vẫn lỗi | Vẫn hiện bộ cũ (cache) và dải vàng |
 | `schema = 2` | Dải vàng "phiên bản cấu hình không được hỗ trợ" |
 | Thêm trường lạ `foo = 1` | Không lỗi |
@@ -84,4 +84,5 @@ Với ≥ 20 công cụ: gõ "resize", "anh", "ẢNH", tên nhóm, chuỗi khôn
 
 - Cỡ bộ cài NSIS (so với 4,19 MiB của 004; chênh do chunk icon Lucide và plugin notification).
 - RAM `polym-launcher.exe` (private working set) sau 2 phút ở màn Công cụ, và sau khi chạy `spam.py`; cổng 80 MB.
+- RAM WebView2 (tổng private bytes của `msedgewebview2.exe`) ở cùng hai thời điểm; ghi lại, không chặn (hiến chương I).
   Đoạn PowerShell đo ở `specs/002-register-and-approve/quickstart.md` mục 4.
