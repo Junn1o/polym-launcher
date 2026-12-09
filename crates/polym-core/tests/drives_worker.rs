@@ -41,7 +41,7 @@ fn world_with(
         config: config.clone(),
         private: private.clone(),
         retry_delays: vec![Duration::from_millis(5); 4],
-        offline_grace: GRACE,
+        offline_grace: Some(GRACE),
     };
     let drives = DrivesHandle::start(deps, rx);
     World { os, config, private, net, drives }

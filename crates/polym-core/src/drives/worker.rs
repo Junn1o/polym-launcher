@@ -27,7 +27,8 @@ pub struct DrivesDeps {
     pub config: Arc<dyn DriveConfig>,
     pub private: Arc<dyn Private>,
     pub retry_delays: Vec<Duration>,
-    pub offline_grace: Duration,
+    // None: never drop drives while offline.
+    pub offline_grace: Option<Duration>,
 }
 
 enum Cmd {
@@ -110,7 +111,7 @@ impl Worker {
         let now = is_connected(&net.borrow_and_update());
         self.on_net(now).await;
         if !now {
-            drop_at = Some(Instant::now() + self.deps.offline_grace);
+            drop_at = self.deps.offline_grace.map(|g| Instant::now() + g);
         }
         loop {
             tokio::select! {
@@ -124,7 +125,7 @@ impl Worker {
                     if now {
                         drop_at = None;
                     } else if was {
-                        drop_at = Some(Instant::now() + self.deps.offline_grace);
+                        drop_at = self.deps.offline_grace.map(|g| Instant::now() + g);
                     }
                 }
                 Some(cmd) = cmds.recv() => self.on_cmd(cmd).await,
