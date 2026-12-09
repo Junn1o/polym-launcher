@@ -27,8 +27,8 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 **Purpose**: dependency và khung module
 
-- [ ] T001 Thêm `tauri-plugin-notification = "2"` vào `[dependencies]` và features `Win32_System_JobObjects`, `Win32_System_Diagnostics_ToolHelp`, `Win32_Globalization` vào `windows-sys` trong `launcher/src-tauri/Cargo.toml`; đăng ký plugin trong `launcher/src-tauri/src/main.rs`; thêm `notification:default` vào `launcher/src-tauri/capabilities/main.json.in` (`build.rs` sinh `main.json`)
-- [ ] T002 [P] Tạo khung `crates/polym-core/src/tools/{mod.rs,view.rs,launch.rs,runs.rs,worker.rs}` (module rỗng) và `pub mod tools;` trong `crates/polym-core/src/lib.rs`
+- [X] T001 Thêm `tauri-plugin-notification = "2"` vào `[dependencies]` và features `Win32_System_JobObjects`, `Win32_System_Diagnostics_ToolHelp`, `Win32_Globalization` vào `windows-sys` trong `launcher/src-tauri/Cargo.toml`; đăng ký plugin trong `launcher/src-tauri/src/main.rs`; thêm `notification:default` vào `launcher/src-tauri/capabilities/main.json.in` (`build.rs` sinh `main.json`)
+- [X] T002 [P] Tạo khung `crates/polym-core/src/tools/{mod.rs,view.rs,launch.rs,runs.rs,worker.rs}` (module rỗng) và `pub mod tools;` trong `crates/polym-core/src/lib.rs`
 
 ---
 

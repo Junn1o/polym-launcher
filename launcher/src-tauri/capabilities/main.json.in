@@ -10,6 +10,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [{ "url": "https://{{POLYM_DOMAIN}}/*" }]
     },
-    "clipboard-manager:allow-write-text"
+    "clipboard-manager:allow-write-text",
+    "notification:default"
   ]
 }
