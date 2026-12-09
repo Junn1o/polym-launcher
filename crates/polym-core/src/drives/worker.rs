@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::sync::{mpsc, oneshot, watch};
+use tokio::time::{Instant, sleep_until};
 
 use crate::drives::errors::from_win32;
 use crate::drives::reconcile::{Action, decide, is_ours};
@@ -19,11 +20,14 @@ use crate::secret::Secret;
 pub const RETRY_DELAYS: [Duration; 4] =
     [Duration::from_secs(2), Duration::from_secs(4), Duration::from_secs(8), Duration::from_secs(16)];
 
+pub const OFFLINE_GRACE: Duration = Duration::from_secs(10);
+
 pub struct DrivesDeps {
     pub os: Arc<dyn DriveOs>,
     pub config: Arc<dyn DriveConfig>,
     pub private: Arc<dyn Private>,
     pub retry_delays: Vec<Duration>,
+    pub offline_grace: Duration,
 }
 
 enum Cmd {
@@ -102,18 +106,32 @@ fn is_connected(s: &Snapshot) -> bool {
 
 impl Worker {
     async fn run(mut self, mut net: watch::Receiver<Snapshot>, mut cmds: mpsc::UnboundedReceiver<Cmd>) {
+        let mut drop_at = None;
         let now = is_connected(&net.borrow_and_update());
         self.on_net(now).await;
+        if !now {
+            drop_at = Some(Instant::now() + self.deps.offline_grace);
+        }
         loop {
             tokio::select! {
                 changed = net.changed() => {
                     if changed.is_err() {
                         break;
                     }
+                    let was = self.connected;
                     let now = is_connected(&net.borrow_and_update());
                     self.on_net(now).await;
+                    if now {
+                        drop_at = None;
+                    } else if was {
+                        drop_at = Some(Instant::now() + self.deps.offline_grace);
+                    }
                 }
                 Some(cmd) = cmds.recv() => self.on_cmd(cmd).await,
+                _ = sleep_until(drop_at.unwrap_or_else(Instant::now)), if drop_at.is_some() => {
+                    drop_at = None;
+                    self.drop_ours().await;
+                }
             }
         }
     }
@@ -128,6 +146,29 @@ impl Worker {
                 self.set(kind, DriveState::Waiting, None);
             }
             self.publish();
+        }
+    }
+
+    // Dead drives hang Explorer, and a fresh mapping on reconnect logs in with the current password.
+    // Never forced: a drive with open files stays until the network is back.
+    async fn drop_ours(&mut self) {
+        let Some(ip) = self.deps.config.server_ip() else { return };
+        let letters = self.deps.config.letters();
+        for kind in DriveKind::ALL {
+            let letter = letters.get(kind);
+            let result = self
+                .os(move |os| match os.letter_state(letter) {
+                    LetterState::Network { remote, .. } if is_ours(&remote, &[ip]) => Some(os.unmap(letter)),
+                    _ => None,
+                })
+                .await;
+            match result {
+                Some(Ok(())) => tracing::info!(drive = ?kind, %letter, "mất mạng: đã tạm gỡ ổ"),
+                Some(Err(code)) => {
+                    tracing::warn!(drive = ?kind, %letter, win32 = code, "mất mạng: giữ ổ vì không gỡ được")
+                }
+                None => {}
+            }
         }
     }
 

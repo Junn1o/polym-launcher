@@ -284,6 +284,7 @@ async fn samba_password_stays_out_of_logs_and_diagnostics() {
         config: FakeConfig::new(),
         private,
         retry_delays: vec![Duration::from_millis(1); 4],
+        offline_grace: Duration::from_secs(3600),
     };
     let drives = DrivesHandle::start(deps, rx);
     let mut watch = drives.subscribe();

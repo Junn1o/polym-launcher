@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use polym_core::drives::worker::{DrivesDeps, DrivesHandle, RETRY_DELAYS};
-use polym_core::drives::{DriveConfig, DriveKind, DriveState, DrivesSnapshot};
+use polym_core::drives::{DriveConfig, DriveKind, DriveState, DrivesSnapshot, LetterState};
 use polym_core::error::LauncherError;
 use polym_core::flow::state::{AppState, ConnectedInfo, Snapshot};
 use support::{FakeConfig, FakeDriveOs, FakePrivate, OLD_IP, SERVER_IP, SMB_PASSWORD};
@@ -18,6 +18,8 @@ pub fn connected() -> Snapshot {
 pub fn offline() -> Snapshot {
     Snapshot::new(&AppState::Connecting, false, None)
 }
+
+const GRACE: Duration = Duration::from_millis(50);
 
 struct World {
     os: Arc<FakeDriveOs>,
@@ -39,6 +41,7 @@ fn world_with(
         config: config.clone(),
         private: private.clone(),
         retry_delays: vec![Duration::from_millis(5); 4],
+        offline_grace: GRACE,
     };
     let drives = DrivesHandle::start(deps, rx);
     World { os, config, private, net, drives }
@@ -162,15 +165,38 @@ async fn unreachable_server_is_retried_for_thirty_seconds_at_most() {
 
 // US2 (d): FR-015.
 #[tokio::test]
-async fn losing_the_network_puts_every_drive_on_hold() {
-    let w = world(connected());
+async fn losing_the_network_puts_every_drive_on_hold_then_drops_ours() {
+    let os = FakeDriveOs::new();
+    os.mapped('Z', &DriveKind::Share.unc(SERVER_IP));
+    os.fail_unmap('R', &[2401]);
+    let w = world_with(os, FakeConfig::new(), FakePrivate::new(), connected());
     settle(&w, |s| all(s, DriveState::Connected)).await;
     let calls = w.os.calls().len();
     w.net.send(offline()).unwrap();
     settle(&w, |s| all(s, DriveState::Waiting)).await;
-    assert_eq!(w.os.calls().len(), calls, "không gọi Windows khi mất mạng");
+    assert_eq!(w.os.calls().len(), calls, "chưa gỡ ngay khi vừa mất mạng");
+
+    tokio::time::sleep(GRACE * 4).await;
+    assert_eq!(w.os.state('P'), LetterState::Free);
+    assert_eq!(w.os.state('T'), LetterState::Free);
+    assert!(matches!(w.os.state('R'), LetterState::Network { .. }), "ổ còn file mở thì giữ");
+    assert!(matches!(w.os.state('Z'), LetterState::Network { .. }), "ổ gắn tay không đụng");
+    assert!(all(&w.drives.snapshot(), DriveState::Waiting));
+
     w.net.send(connected()).unwrap();
     settle(&w, |s| all(s, DriveState::Connected) && w.private.smb_calls() == 2).await;
+    assert!(w.os.calls().contains(&format!("map P {} polym", DriveKind::Share.unc(SERVER_IP))));
+}
+
+#[tokio::test]
+async fn a_short_network_blip_drops_nothing() {
+    let w = world(connected());
+    settle(&w, |s| all(s, DriveState::Connected)).await;
+    w.net.send(offline()).unwrap();
+    w.net.send(connected()).unwrap();
+    settle(&w, |s| all(s, DriveState::Connected)).await;
+    tokio::time::sleep(GRACE * 4).await;
+    assert_eq!(w.os.count("unmap"), 0);
 }
 
 // US2 (e): nothing to do when every drive is right.

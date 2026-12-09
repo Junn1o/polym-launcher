@@ -150,7 +150,7 @@ thuộc story nào, nằm ở Polish.
 - [X] T036 Tạo `launcher/src-tauri/windows/hooks.nsh` với `NSIS_HOOK_PREUNINSTALL` chạy `ExecWait '"$INSTDIR\polym-launcher.exe" --cleanup-drives'`; khai báo ở `bundle.windows.nsis.installerHooks` trong `launcher/src-tauri/tauri.conf.json`; kiểm tên macro và khoá cấu hình với tài liệu Tauri 2 đang dùng
 - [X] T037 [P] Mở rộng `crates/polym-core/tests/redaction.rs` (SC-006): chạy worker với mật khẩu Samba mẫu dễ nhận qua các nhánh gắn, lỗi 1326, lấy lại; quét log, `DrivesSnapshot` serialize, `DiagnosticBundle` không chứa mật khẩu; `SmbCredential` không lộ mật khẩu qua `Debug`
 - [X] T038 Cập nhật `docs/design.md` 3.7 theo research.md (Win32 thay `net use`/`cmdkey`, credential domain theo IP, `ZoneMap\Ranges\Polym`, nhãn `MountPoints2`, không có màn Cài đặt, Fedora ẩn)
-- [ ] T039 Chạy quickstart.md §1 và §8 (fmt, clippy `-D warnings`, test, `npm run check`, `npm test`, kích thước bộ cài, RAM `polym-launcher.exe` ở màn Ổ mạng ≤ 80 MB); ghi số vào mô tả PR và `docs/handoff.md`
+- [X] T039 Chạy quickstart.md §1 và §8 (fmt, clippy `-D warnings`, test, `npm run check`, `npm test`, kích thước bộ cài, RAM `polym-launcher.exe` ở màn Ổ mạng ≤ 80 MB); ghi số vào mô tả PR và `docs/handoff.md`
 - [ ] T040 E2E trên server thật theo quickstart.md §2–§7 (constitution TODO(STAGING_SERVER), ghi rõ trong PR); `smb-rotate` nhờ admin chạy; không sửa gì trên server
 - [ ] T041 Ghi kết quả E2E vào `docs/spikes.md` (R4 vùng Intranet theo IP, R5 nhãn, R8 mã nhóm bảo mật nếu thử được; bỏ "chưa xác minh" ở research.md cho mục đã thử, hoặc ghi fallback đã áp); cập nhật `docs/handoff.md`
 
@@ -219,3 +219,7 @@ Task: "test #[ignore] trong drives_win.rs (T014)"
 - Không bao giờ ép gỡ ổ; không đụng ổ, credential, khoá zone không do launcher thêm
 - Không sửa gateway hay server; lỗi hợp đồng thì ghi lại và hỏi
 - `reqwest` lỗi: `e.without_url()` trước khi log
+
+## Phase 8: Bổ sung sau E2E
+
+- [X] T042 [US2] Tạm gỡ ổ của launcher sau 10 giây mất mạng (FR-015a): test trong `crates/polym-core/tests/drives_worker.rs`, hẹn giờ và `drop_ours` trong `crates/polym-core/src/drives/worker.rs`, `OFFLINE_GRACE` trong `launcher/src-tauri/src/main.rs`

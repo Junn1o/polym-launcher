@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use polym_core::drives::worker::DrivesHandle;
 #[cfg(windows)]
-use polym_core::drives::worker::{DrivesDeps, RETRY_DELAYS};
+use polym_core::drives::worker::{DrivesDeps, OFFLINE_GRACE, RETRY_DELAYS};
 use polym_core::features::FileFeatureSource;
 use polym_core::flow::supervisor::{Deps, Handle};
 use polym_core::invite::client::InviteClient;
@@ -128,6 +128,7 @@ fn start_drives(
         config: settings.clone(),
         private,
         retry_delays: RETRY_DELAYS.to_vec(),
+        offline_grace: OFFLINE_GRACE,
     };
     let _rt = tauri::async_runtime::handle().inner().enter();
     Some(DrivesHandle::start(deps, handle.subscribe()))
