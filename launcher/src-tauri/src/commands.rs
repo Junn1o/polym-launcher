@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, read_log_tail};
+use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, drive_line, read_log_tail};
+use polym_core::drives::worker::DrivesHandle;
+use polym_core::drives::{DriveKind, DrivesSnapshot};
 use polym_core::error::LauncherError;
 use polym_core::flow::state::Snapshot;
 use polym_core::flow::supervisor::{ApproveOrigin, Command, Handle};
@@ -20,9 +22,11 @@ use crate::logging::latest_log_file;
 use crate::settings::Settings;
 
 pub const STATE_EVENT: &str = "state-changed";
+pub const DRIVES_EVENT: &str = "drives-changed";
 
 pub struct Ctx {
     pub handle: Handle,
+    pub drives: Option<DrivesHandle>,
     pub log_dir: PathBuf,
     pub settings: Arc<Settings>,
 }
@@ -36,6 +40,7 @@ impl Ctx {
 #[tauri::command]
 pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(STATE_EVENT, ctx.handle.snapshot());
+    let _ = app.emit(DRIVES_EVENT, ctx.drives.as_ref().map(DrivesHandle::snapshot));
 }
 
 #[tauri::command]
@@ -163,6 +168,48 @@ pub async fn password_reset(
     ctx.handle.password_reset(email, password, confirm).await
 }
 
+fn drives(ctx: &Ctx) -> Result<&DrivesHandle, LauncherError> {
+    ctx.drives.as_ref().ok_or(LauncherError::ServerError)
+}
+
+#[tauri::command]
+pub fn drives_reconnect(ctx: State<'_, Ctx>, kind: Option<DriveKind>) -> Result<(), LauncherError> {
+    drives(&ctx)?.reconnect(kind);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn drives_free_letters(ctx: State<'_, Ctx>) -> Result<Vec<char>, LauncherError> {
+    let d = drives(&ctx)?.clone();
+    tauri::async_runtime::spawn_blocking(move || d.free_letters())
+        .await
+        .map_err(|_| LauncherError::ServerError)
+}
+
+#[tauri::command]
+pub async fn drives_change_letter(
+    ctx: State<'_, Ctx>,
+    kind: DriveKind,
+    letter: char,
+) -> Result<(), LauncherError> {
+    drives(&ctx)?.change_letter(kind, letter).await
+}
+
+#[tauri::command]
+pub fn drives_open(app: AppHandle, ctx: State<'_, Ctx>, kind: DriveKind) -> Result<(), LauncherError> {
+    let letter = drives(&ctx)?.snapshot().get(kind).letter;
+    app.opener().open_path(format!("{letter}:\\"), None::<&str>).map_err(|e| {
+        tracing::warn!(error = %e, "không mở được ổ");
+        LauncherError::ServerError
+    })
+}
+
+#[tauri::command]
+pub fn drives_clear_conflict(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
+    drives(&ctx)?.clear_conflict();
+    Ok(())
+}
+
 #[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
@@ -173,7 +220,14 @@ pub async fn diagnostics_copy(
     app: AppHandle,
     ctx: State<'_, Ctx>,
     code: String,
+    drive: Option<DriveKind>,
 ) -> Result<(), LauncherError> {
+    let drive = drive.zip(ctx.drives.as_ref()).map(|(kind, d)| {
+        let snap = d.snapshot();
+        let status = snap.get(kind);
+        let ip = snap.server.as_ref().map(|s| s.ip.clone());
+        drive_line(status.letter, kind.share(), ip.as_deref(), status.error.and_then(|e| e.win32))
+    });
     let log_tail =
         latest_log_file(&ctx.log_dir).map(|p| read_log_tail(&p, LOG_TAIL_LINES)).unwrap_or_default();
     let bundle = DiagnosticBundle {
@@ -181,6 +235,7 @@ pub async fn diagnostics_copy(
         launcher_version: env!("CARGO_PKG_VERSION").to_string(),
         os: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         netbird_version: ctx.handle.deps().cli.version().await,
+        drive,
         log_tail,
     };
     app.clipboard().write_text(bundle.render()).map_err(|e| {
@@ -196,6 +251,15 @@ pub fn forward_snapshots(app: AppHandle, mut rx: watch::Receiver<Snapshot>) {
         while rx.changed().await.is_ok() {
             let snap = rx.borrow_and_update().clone();
             let _ = app.emit(STATE_EVENT, snap);
+        }
+    });
+}
+
+pub fn forward_drives(app: AppHandle, mut rx: watch::Receiver<DrivesSnapshot>) {
+    tauri::async_runtime::spawn(async move {
+        while rx.changed().await.is_ok() {
+            let snap = rx.borrow_and_update().clone();
+            let _ = app.emit(DRIVES_EVENT, Some(snap));
         }
     });
 }

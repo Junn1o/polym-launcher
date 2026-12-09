@@ -1,14 +1,18 @@
 <script lang="ts">
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
+  import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
   import UserRound from "@lucide/svelte/icons/user-round";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
-  import { ipc, type Snapshot } from "../lib/ipc";
+  import { driveSummary } from "../lib/drives";
+  import { ipc, type DrivesSnapshot, type Snapshot } from "../lib/ipc";
   import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
+  import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
 
-  let { snapshot }: { snapshot: Snapshot } = $props();
-  let page = $state<"home" | "approve" | "account">("home");
+  let { snapshot, drives }: { snapshot: Snapshot; drives: DrivesSnapshot | null } = $props();
+  let page = $state<"home" | "approve" | "drives" | "account">("home");
+  const summary = $derived(driveSummary(drives));
   let background = $state(true);
   let editing = $state(false);
 
@@ -16,6 +20,7 @@
 
   $effect(() => {
     if (!snapshot.approve_menu && page === "approve") page = "home";
+    if (!drives && page === "drives") page = "home";
   });
 </script>
 
@@ -29,6 +34,11 @@
         <BadgeCheck size={18} /> Duyệt TK
       </button>
     {/if}
+    {#if drives}
+      <button class:active={page === "drives"} onclick={() => (page = "drives")}>
+        <HardDrive size={18} /> Ổ mạng
+      </button>
+    {/if}
     <button class:active={page === "account"} onclick={() => (page = "account")}>
       <UserRound size={18} /> Tài khoản
     </button>
@@ -36,6 +46,8 @@
   <main>
     {#if page === "approve"}
       <Pending origin="menu" />
+    {:else if page === "drives" && drives}
+      <Drives {drives} online={snapshot.state === "Connected"} />
     {:else if page === "account"}
       <section class="card">
         <h1>Tài khoản</h1>
@@ -71,6 +83,12 @@
         <p>Địa chỉ trong mạng: <strong>{snapshot.connected.ip || "không rõ"}</strong></p>
         <p class="muted">{snapshot.connected.peers_online} máy đang online</p>
       </section>
+      {#if drives}
+        <button class="card drives-card" onclick={() => (page = "drives")}>
+          <HardDrive size={18} />
+          <span>Ổ mạng: {summary?.text ?? "Chờ kết nối mạng"}</span>
+        </button>
+      {/if}
     {/if}
     {#if page === "home"}
       <label class="toggle">
@@ -118,6 +136,16 @@
     border-radius: 12px;
     padding: 20px 24px;
     max-width: 520px;
+  }
+  .drives-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 12px;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
   }
   .toggle {
     display: flex;

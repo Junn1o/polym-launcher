@@ -30,7 +30,11 @@
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.png"],
     "windows": {
       "webviewInstallMode": { "type": "embedBootstrapper" },
-      "nsis": { "installMode": "currentUser", "languages": ["Vietnamese", "English"] }
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Vietnamese", "English"],
+        "installerHooks": "./windows/hooks.nsh"
+      }
     },
     "linux": {
       "rpm": { "depends": ["webkit2gtk4.1", "libayatana-appindicator-gtk3"] }

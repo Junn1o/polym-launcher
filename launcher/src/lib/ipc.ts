@@ -23,7 +23,16 @@ export type ErrorCode =
   | "INVALID_KEY"
   | "ADMIN_RESET_FORBIDDEN"
   | "NOT_LOCAL_USER"
-  | "NO_RECOVERY_KEY";
+  | "NO_RECOVERY_KEY"
+  | "SMB_UNREACHABLE"
+  | "SMB_AUTH"
+  | "DRIVE_LETTER_TAKEN"
+  | "SMB_CONFLICT"
+  | "DRIVE_IN_USE"
+  | "SMB_DENIED"
+  | "SMB_SECURITY"
+  | "SMB_OTHER"
+  | "DRIVE_ELEVATED";
 
 export interface LauncherError {
   code: ErrorCode;
@@ -54,6 +63,23 @@ export interface Snapshot {
   approve_menu: boolean;
   account: Account | null;
   status_bar: { tone: Tone; text: string };
+}
+
+export type DriveKind = "share" | "release" | "tool";
+export type DriveState = "connected" | "connecting" | "waiting" | "error";
+
+export interface DriveStatus {
+  kind: DriveKind;
+  letter: string;
+  state: DriveState;
+  error: { code: ErrorCode; win32: number | null } | null;
+}
+
+// null on Fedora: every drive element is hidden (specs/004-network-drives FR-040).
+export interface DrivesSnapshot {
+  drives: DriveStatus[];
+  server: { host: string; ip: string } | null;
+  busy: boolean;
 }
 
 export interface Invite {
@@ -107,6 +133,8 @@ export function errorCode(e: unknown): ErrorCode {
 export const ipc = {
   onState: (cb: (s: Snapshot) => void): Promise<UnlistenFn> =>
     listen<Snapshot>("state-changed", (e) => cb(e.payload)),
+  onDrives: (cb: (s: DrivesSnapshot | null) => void): Promise<UnlistenFn> =>
+    listen<DrivesSnapshot | null>("drives-changed", (e) => cb(e.payload)),
   appReady: () => invoke<void>("app_ready"),
   backgroundGet: () => invoke<boolean>("background_get"),
   backgroundSet: (enabled: boolean) => invoke<void>("background_set", { enabled }),
@@ -128,5 +156,11 @@ export const ipc = {
   passwordReset: (email: string | null, password: string, confirm: string) =>
     invoke<void>("password_reset", { email, password, confirm }),
   retry: () => invoke<void>("retry"),
-  diagnosticsCopy: (code: string) => invoke<void>("diagnostics_copy", { code }),
+  diagnosticsCopy: (code: string, drive: DriveKind | null = null) =>
+    invoke<void>("diagnostics_copy", { code, drive }),
+  drivesClearConflict: () => invoke<void>("drives_clear_conflict"),
+  drivesReconnect: (kind: DriveKind | null) => invoke<void>("drives_reconnect", { kind }),
+  drivesFreeLetters: () => invoke<string[]>("drives_free_letters"),
+  drivesChangeLetter: (kind: DriveKind, letter: string) => invoke<void>("drives_change_letter", { kind, letter }),
+  drivesOpen: (kind: DriveKind) => invoke<void>("drives_open", { kind }),
 };

@@ -210,12 +210,13 @@ START
 **Đổi mật khẩu khi còn nhớ mật khẩu cũ**: dùng chung form reset ở trên (khi đang kết nối). Không bắt nhập mật khẩu cũ, vì IP peer đã đủ để chứng minh danh tính.
 
 ### 3.7 Ổ mạng (D10)
-- Lấy credential qua private `GET /smb-credential`, trả về `{host, ip, user:"polym", password}`. Map share bằng `ip` (DNS NetBird có thể tắt trên client). Lưu bằng `cmdkey /add:<ip> /user:polym /pass:<pw>`.
-- `<host>` là tên DNS NetBird của peer server, ví dụ `polym-server.<nb-dns-domain>`.
-- Map ở user context (không elevated):
-  `net use P: \\<host>\polym-share /persistent:yes`, `R:` → `polym-release`, `T:` → `polym-tool`. Ký tự ổ có thể đổi trong Cài đặt.
-- Đưa `<host>` vào zone Intranet: `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ZoneMap\Domains\<nb-dns-domain>\<server-label>`, giá trị `file`=1. Mục đích là tránh cảnh báo bảo mật khi chạy tool.
-- Mỗi lần mở, launcher kiểm tra ổ còn map không, mất thì map lại. Lỗi SMB phải được dịch ra tiếng Việt (sai credential, signing, không tới được host).
+- Lấy credential qua private `GET /smb-credential` mỗi lần vào `Connected`, trả về `{host, ip, user:"polym", password}`. Map share bằng `ip` (DNS NetBird có thể tắt trên client). Lưu bằng `CredWriteW` kiểu domain, target `<ip>` (tương đương `cmdkey /add:<ip>`, nhưng mật khẩu không đi qua dòng lệnh).
+- `<host>` là tên DNS NetBird của peer server, ví dụ `polym-server.<nb-dns-domain>`; chỉ để hiển thị và chẩn đoán.
+- Map ở user context (không elevated) bằng API Win32 (`WNetAddConnection2W` bền vững, gỡ bằng `WNetCancelConnection2W` không ép): `P:` → `\\<ip>\polym-share`, `R:` → `polym-release`, `T:` → `polym-tool`. Ký tự ổ đổi ở màn "Ổ mạng" (không có màn Cài đặt). Nhãn "Polym Share/Release/Tool" qua `HKCU\…\Explorer\MountPoints2\##<ip>#<share>`, giá trị `_LabelFromReg`. Launcher chạy elevated thì không map, báo mở lại bình thường.
+- Đưa `<ip>` vào zone Intranet: `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ZoneMap\Ranges\Polym`, `:Range`=`<ip>`, `file`=1 (`Domains` không khớp IP). Mục đích là tránh cảnh báo bảo mật khi chạy tool.
+- Mỗi lần vào `Connected`, launcher kiểm tra ổ; chỉ ổ do launcher gắn (`\\<ip>\polym-*`) mà mất, ngắt hoặc sai đích mới bị gắn lại; ổ khác không đụng. Lỗi SMB được dịch ra tiếng Việt (sai credential, mã hoá/giao thức, không tới được host). Chi tiết: `specs/004-network-drives/research.md`.
+- Gỡ cài đặt: hook NSIS chạy `polym-launcher.exe --cleanup-drives` gỡ ổ, credential, mục zone và nhãn launcher đã thêm.
+- Fedora: chưa có ổ mạng; launcher ẩn phần này.
 - Samba:
   ```ini
   [global]

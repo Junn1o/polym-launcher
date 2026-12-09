@@ -123,3 +123,53 @@ async fn errors_are_translated() {
 fn unknown_peer_is_never_shown_to_users() {
     assert!(!LauncherError::ALL.contains(&LauncherError::UnknownPeer));
 }
+
+// specs/004-network-drives/contracts/drive-os.md "Gateway"
+#[tokio::test]
+async fn smb_credential_parses_and_hides_the_password() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/smb-credential"))
+        .respond_with(ResponseTemplate::new(200).insert_header("cache-control", "no-store").set_body_json(json!({
+            "host":"polym-server.netbird.selfhosted","ip":"100.89.253.110","user":"polym","password":"Samba-Pw 1"
+        })))
+        .mount(&server)
+        .await;
+    let c = PrivateClient::new(&server.uri()).smb_credential().await.unwrap();
+    assert_eq!(c.host, "polym-server.netbird.selfhosted");
+    assert_eq!(c.ip, std::net::Ipv4Addr::new(100, 89, 253, 110));
+    assert_eq!(c.user, "polym");
+    assert_eq!(c.password.expose(), "Samba-Pw 1");
+    assert!(!format!("{c:?}").contains("Samba-Pw"));
+}
+
+#[tokio::test]
+async fn smb_credential_rejects_bad_ip_or_missing_fields() {
+    for body in [
+        json!({"host":"h","ip":"not-an-ip","user":"polym","password":"x"}),
+        json!({"host":"h","ip":"fd00::1","user":"polym","password":"x"}),
+        json!({"host":"h","user":"polym","password":"x"}),
+        json!({"host":"h","ip":"100.89.253.110","user":"polym"}),
+    ] {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/smb-credential"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body.clone()))
+            .mount(&server)
+            .await;
+        let err = PrivateClient::new(&server.uri()).smb_credential().await.unwrap_err();
+        assert_eq!(err, LauncherError::ServerError, "{body}");
+    }
+}
+
+#[tokio::test]
+async fn smb_credential_errors_follow_the_gateway_codes() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET")).respond_with(error(403, "UNKNOWN_PEER")).mount(&server).await;
+    assert_eq!(
+        PrivateClient::new(&server.uri()).smb_credential().await.unwrap_err(),
+        LauncherError::UnknownPeer
+    );
+    let gone = PrivateClient::new("http://127.0.0.1:9");
+    assert_eq!(gone.smb_credential().await.unwrap_err(), LauncherError::NoNetwork);
+}

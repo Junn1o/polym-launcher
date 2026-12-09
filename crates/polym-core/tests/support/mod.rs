@@ -1,12 +1,14 @@
 #![allow(dead_code)]
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
+use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
+use polym_core::drives::{DriveConfig, DriveKind, DriveOs, LetterState, Letters};
 use polym_core::error::LauncherError;
 use polym_core::features::FeatureSource;
 use polym_core::flow::state::Snapshot;
@@ -15,7 +17,7 @@ use polym_core::invite::client::{Invite, Invites};
 use polym_core::netbird::status::{NetbirdStatus, parse_status};
 use polym_core::netbird::{NetbirdCli, UpEvent, UpExit, UpOutcome, UpRun};
 use polym_core::onboard::{Idp, Onboard, PendingAccount};
-use polym_core::private::Private;
+use polym_core::private::{Private, SmbCredential};
 use polym_core::recovery::{AccountInfo, MachineStore, RecoveryEntries};
 use polym_core::secret::{InviteToken, Secret};
 use polym_core::site::Site;
@@ -305,6 +307,9 @@ pub struct FakePrivate {
     pub me_calls: AtomicUsize,
     pub enroll_calls: Mutex<Vec<String>>,
     pub reset_passwords: Mutex<Vec<String>>,
+    // Each call takes the front result; the last one repeats.
+    pub smb_results: Mutex<VecDeque<Result<(Ipv4Addr, String), LauncherError>>>,
+    pub smb_calls: AtomicUsize,
 }
 
 impl FakePrivate {
@@ -317,7 +322,18 @@ impl FakePrivate {
             me_calls: AtomicUsize::new(0),
             enroll_calls: Mutex::new(Vec::new()),
             reset_passwords: Mutex::new(Vec::new()),
+            smb_results: Mutex::new(VecDeque::from([Ok((SERVER_IP, SMB_PASSWORD.to_string()))])),
+            smb_calls: AtomicUsize::new(0),
         })
+    }
+
+    pub fn smb(&self, results: Vec<Result<(Ipv4Addr, &str), LauncherError>>) {
+        *self.smb_results.lock().unwrap() =
+            results.into_iter().map(|r| r.map(|(ip, pw)| (ip, pw.to_string()))).collect();
+    }
+
+    pub fn smb_calls(&self) -> usize {
+        self.smb_calls.load(Ordering::SeqCst)
     }
 
     pub fn enrolls(&self) -> usize {
@@ -342,6 +358,194 @@ impl Private for FakePrivate {
     async fn password_reset(&self, new_password: &Secret) -> Result<(), LauncherError> {
         self.reset_passwords.lock().unwrap().push(new_password.expose().into());
         *self.reset_result.lock().unwrap()
+    }
+
+    async fn smb_credential(&self) -> Result<SmbCredential, LauncherError> {
+        self.smb_calls.fetch_add(1, Ordering::SeqCst);
+        let mut q = self.smb_results.lock().unwrap();
+        let r = if q.len() > 1 { q.pop_front().unwrap() } else { q.front().cloned().unwrap() };
+        r.map(|(ip, pw)| SmbCredential {
+            host: "polym-server.netbird.selfhosted".into(),
+            ip,
+            user: "polym".into(),
+            password: Secret::new(pw),
+        })
+    }
+}
+
+pub const SERVER_IP: Ipv4Addr = Ipv4Addr::new(100, 89, 253, 110);
+pub const OLD_IP: Ipv4Addr = Ipv4Addr::new(100, 89, 1, 1);
+pub const SMB_PASSWORD: &str = "Samba-Bí-Mật 77";
+
+// In-memory drive letters. Results can be scripted per letter; every call is recorded in order.
+#[derive(Default)]
+pub struct FakeDriveOs {
+    pub letters: Mutex<HashMap<char, LetterState>>,
+    pub map_results: Mutex<HashMap<char, VecDeque<u32>>>,
+    pub unmap_results: Mutex<HashMap<char, VecDeque<u32>>>,
+    pub unmap_server_result: Mutex<Option<u32>>,
+    pub calls: Mutex<Vec<String>>,
+    pub passwords: Mutex<Vec<Option<String>>>,
+    pub elevated: AtomicBool,
+    pub creds: Mutex<HashMap<Ipv4Addr, String>>,
+    pub zone: Mutex<Option<Ipv4Addr>>,
+    pub labels: Mutex<HashMap<String, String>>,
+}
+
+impl FakeDriveOs {
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    pub fn set(&self, letter: char, state: LetterState) {
+        self.letters.lock().unwrap().insert(letter, state);
+    }
+
+    pub fn mapped(&self, letter: char, remote: &str) {
+        self.set(letter, LetterState::Network { remote: remote.into(), available: true });
+    }
+
+    pub fn fail_map(&self, letter: char, codes: &[u32]) {
+        self.map_results.lock().unwrap().entry(letter).or_default().extend(codes);
+    }
+
+    pub fn fail_unmap(&self, letter: char, codes: &[u32]) {
+        self.unmap_results.lock().unwrap().entry(letter).or_default().extend(codes);
+    }
+
+    pub fn calls(&self) -> Vec<String> {
+        self.calls.lock().unwrap().clone()
+    }
+
+    pub fn count(&self, prefix: &str) -> usize {
+        self.calls().iter().filter(|c| c.starts_with(prefix)).count()
+    }
+
+    pub fn state(&self, letter: char) -> LetterState {
+        self.letters.lock().unwrap().get(&letter).cloned().unwrap_or(LetterState::Free)
+    }
+
+    fn log(&self, s: String) {
+        self.calls.lock().unwrap().push(s);
+    }
+}
+
+impl DriveOs for FakeDriveOs {
+    fn is_elevated(&self) -> bool {
+        self.elevated.load(Ordering::SeqCst)
+    }
+
+    fn letter_state(&self, letter: char) -> LetterState {
+        self.state(letter)
+    }
+
+    fn free_letters(&self) -> Vec<char> {
+        ('D'..='Z').filter(|c| self.state(*c) == LetterState::Free).collect()
+    }
+
+    fn map(&self, letter: char, unc: &str, user: &str, password: Option<&Secret>) -> Result<(), u32> {
+        self.log(format!("map {letter} {unc} {user}"));
+        self.passwords.lock().unwrap().push(password.map(|p| p.expose().to_string()));
+        if let Some(code) = self.map_results.lock().unwrap().get_mut(&letter).and_then(|q| q.pop_front()) {
+            return Err(code);
+        }
+        self.mapped(letter, unc);
+        Ok(())
+    }
+
+    fn unmap(&self, letter: char) -> Result<(), u32> {
+        self.log(format!("unmap {letter}"));
+        if let Some(code) = self.unmap_results.lock().unwrap().get_mut(&letter).and_then(|q| q.pop_front()) {
+            return Err(code);
+        }
+        self.set(letter, LetterState::Free);
+        Ok(())
+    }
+
+    fn unmap_server(&self, ip: Ipv4Addr) -> Result<(), u32> {
+        self.log(format!("unmap_server {ip}"));
+        if let Some(code) = *self.unmap_server_result.lock().unwrap() {
+            return Err(code);
+        }
+        let prefix = format!(r"\\{ip}\").to_lowercase();
+        let mut letters = self.letters.lock().unwrap();
+        for state in letters.values_mut() {
+            if matches!(state, LetterState::Network { remote, .. } if remote.to_lowercase().starts_with(&prefix))
+            {
+                *state = LetterState::Free;
+            }
+        }
+        Ok(())
+    }
+
+    fn save_credential(&self, ip: Ipv4Addr, user: &str, password: &Secret) -> Result<(), u32> {
+        self.log(format!("save_credential {ip} {user}"));
+        self.creds.lock().unwrap().insert(ip, password.expose().to_string());
+        Ok(())
+    }
+
+    fn delete_credential(&self, ip: Ipv4Addr) -> Result<(), u32> {
+        self.log(format!("delete_credential {ip}"));
+        self.creds.lock().unwrap().remove(&ip);
+        Ok(())
+    }
+
+    fn set_zone(&self, ip: Ipv4Addr) -> Result<(), u32> {
+        self.log(format!("set_zone {ip}"));
+        *self.zone.lock().unwrap() = Some(ip);
+        Ok(())
+    }
+
+    fn clear_zone(&self) -> Result<(), u32> {
+        self.log("clear_zone".into());
+        *self.zone.lock().unwrap() = None;
+        Ok(())
+    }
+
+    fn set_label(&self, ip: Ipv4Addr, share: &str, label: &str) {
+        self.log(format!("set_label {ip} {share}"));
+        self.labels.lock().unwrap().insert(format!("{ip}#{share}"), label.into());
+    }
+
+    fn clear_label(&self, ip: Ipv4Addr, share: &str) {
+        self.log(format!("clear_label {ip} {share}"));
+        self.labels.lock().unwrap().remove(&format!("{ip}#{share}"));
+    }
+}
+
+#[derive(Default)]
+pub struct FakeConfig {
+    pub letters: Mutex<Letters>,
+    pub ip: Mutex<Option<Ipv4Addr>>,
+}
+
+impl FakeConfig {
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    pub fn with_ip(ip: Ipv4Addr) -> Arc<Self> {
+        let c = Self::new();
+        *c.ip.lock().unwrap() = Some(ip);
+        c
+    }
+}
+
+impl DriveConfig for FakeConfig {
+    fn letters(&self) -> Letters {
+        *self.letters.lock().unwrap()
+    }
+
+    fn set_letter(&self, kind: DriveKind, letter: char) {
+        self.letters.lock().unwrap().set(kind, letter);
+    }
+
+    fn server_ip(&self) -> Option<Ipv4Addr> {
+        *self.ip.lock().unwrap()
+    }
+
+    fn set_server_ip(&self, ip: Ipv4Addr) {
+        *self.ip.lock().unwrap() = Some(ip);
     }
 }
 

@@ -9,6 +9,8 @@ const ALL: ErrorCode[] = [
   "ACCOUNT_BLOCKED", "ONBOARD_UNREACHABLE", "APPROVE_NOT_FOUND", "APPROVE_NOT_PENDING",
   "APPROVED_STILL_PENDING", "UPSTREAM_UNAVAILABLE", "BUSY",
   "INVALID_KEY", "ADMIN_RESET_FORBIDDEN", "NOT_LOCAL_USER", "NO_RECOVERY_KEY",
+  "SMB_UNREACHABLE", "SMB_AUTH", "DRIVE_LETTER_TAKEN", "SMB_CONFLICT", "DRIVE_IN_USE", "SMB_DENIED",
+  "SMB_SECURITY", "SMB_OTHER", "DRIVE_ELEVATED",
 ];
 
 describe("messages", () => {
@@ -48,5 +50,31 @@ describe("messages", () => {
     );
     expect(GOOGLE_TEXT).toBe("Mật khẩu do Google quản lý. Hãy đổi mật khẩu trong tài khoản Google của bạn");
     expect(WEAK_ON_SERVER_TEXT).toBe("Mật khẩu chưa đủ mạnh theo máy chủ");
+  });
+
+  // specs/004-network-drives/contracts/ui-screens.md "Câu lỗi"
+  it("uses the exact network drive sentences", () => {
+    expect(ERRORS.SMB_UNREACHABLE.text).toBe(
+      "Không tới được máy chủ ổ mạng. Kiểm tra kết nối mạng công ty rồi thử lại",
+    );
+    expect(ERRORS.SMB_AUTH.text).toBe("Máy chủ từ chối đăng nhập ổ mạng. Hãy báo admin");
+    expect(ERRORS.DRIVE_LETTER_TAKEN.text).toBe("Ký tự {L}: đang được ổ khác dùng");
+    expect(ERRORS.SMB_CONFLICT.text).toBe("Máy đang có kết nối khác tới máy chủ này");
+    expect(ERRORS.DRIVE_IN_USE.text).toBe("Có file đang mở trên ổ {L}:. Đóng các file đó rồi thử lại");
+    expect(ERRORS.SMB_DENIED.text).toBe("Máy chủ không cho phép truy cập ổ này. Hãy báo admin");
+    expect(ERRORS.SMB_SECURITY.text).toBe("Máy này chưa đáp ứng yêu cầu bảo mật của ổ mạng. Hãy báo admin");
+    expect(ERRORS.DRIVE_ELEVATED.text).toBe(
+      "Launcher đang chạy bằng quyền quản trị nên ổ sẽ không hiện trong Explorer. Hãy đóng và mở lại launcher bình thường",
+    );
+    expect(ERRORS.SMB_OTHER.text).toBe("Không gắn được ổ mạng. Hãy thử lại hoặc báo admin");
+  });
+
+  it("fills the drive letter and never shows raw numbers", () => {
+    expect(messageFor("DRIVE_LETTER_TAKEN", "T")!.text).toBe("Ký tự T: đang được ổ khác dùng");
+    expect(messageFor("DRIVE_IN_USE", "P")!.text).toBe("Có file đang mở trên ổ P:. Đóng các file đó rồi thử lại");
+    for (const code of ALL) {
+      const m = messageFor(code, "T");
+      if (m) expect(m.text, code).not.toMatch(/\d{2,}|\{L\}/);
+    }
   });
 });

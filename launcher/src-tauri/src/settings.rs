@@ -1,6 +1,8 @@
+use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use polym_core::drives::{DriveConfig, DriveKind, Letters};
 use polym_core::recovery::{AccountInfo, is_valid_device_id, new_device_id};
 use serde::{Deserialize, Serialize};
 
@@ -10,11 +12,24 @@ struct Stored {
     run_in_background: bool,
     device_id: String,
     last_account: Option<AccountInfo>,
+    drives: StoredDrives,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+struct StoredDrives {
+    letters: Letters,
+    server_ip: Option<Ipv4Addr>,
 }
 
 impl Default for Stored {
     fn default() -> Self {
-        Self { run_in_background: true, device_id: String::new(), last_account: None }
+        Self {
+            run_in_background: true,
+            device_id: String::new(),
+            last_account: None,
+            drives: StoredDrives::default(),
+        }
     }
 }
 
@@ -31,6 +46,7 @@ impl Settings {
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
+        stored.drives.letters = stored.drives.letters.sanitized();
         if !is_valid_device_id(&stored.device_id) {
             stored.device_id = new_device_id();
             if let Err(e) = write(&path, &stored) {
@@ -64,6 +80,31 @@ impl Settings {
 
     pub fn set_last_account(&self, account: &AccountInfo) -> std::io::Result<()> {
         self.update(|s| s.last_account = Some(account.clone()))
+    }
+}
+
+impl DriveConfig for Settings {
+    fn letters(&self) -> Letters {
+        self.stored.lock().unwrap().drives.letters
+    }
+
+    fn set_letter(&self, kind: DriveKind, letter: char) {
+        if let Err(e) = self.update(|s| s.drives.letters.set(kind, letter)) {
+            tracing::warn!(error = %e, "không ghi được ký tự ổ");
+        }
+    }
+
+    fn server_ip(&self) -> Option<Ipv4Addr> {
+        self.stored.lock().unwrap().drives.server_ip
+    }
+
+    fn set_server_ip(&self, ip: Ipv4Addr) {
+        if self.server_ip() == Some(ip) {
+            return;
+        }
+        if let Err(e) = self.update(|s| s.drives.server_ip = Some(ip)) {
+            tracing::warn!(error = %e, "không ghi được địa chỉ máy chủ ổ mạng");
+        }
     }
 }
 
@@ -103,7 +144,7 @@ mod tests {
         let raw: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let mut fields: Vec<_> = raw.as_object().unwrap().keys().cloned().collect();
         fields.sort();
-        assert_eq!(fields, ["device_id", "last_account", "run_in_background"]);
+        assert_eq!(fields, ["device_id", "drives", "last_account", "run_in_background"]);
         assert!(!raw.to_string().contains("key"), "{raw}");
 
         std::fs::write(&path, "not json").unwrap();
@@ -111,6 +152,41 @@ mod tests {
         assert!(broken.run_in_background());
         assert!(is_valid_device_id(&broken.device_id()));
         assert_eq!(broken.last_account(), None);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn drives_default_round_trip_and_survive_old_or_broken_files() {
+        let dir = std::env::temp_dir().join(format!("polym-settings-drives-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        std::fs::write(&path, r#"{"run_in_background":false,"device_id":"x"}"#).unwrap();
+        let old = Settings::load(path.clone());
+        assert!(!old.run_in_background(), "file cũ không có khoá drives vẫn đọc được");
+        assert_eq!(old.letters(), Letters::default());
+        assert_eq!(old.server_ip(), None);
+
+        old.set_letter(DriveKind::Tool, 'Y');
+        old.set_server_ip(Ipv4Addr::new(100, 89, 253, 110));
+        let again = Settings::load(path.clone());
+        assert_eq!(again.letters().tool, 'Y');
+        assert_eq!(again.server_ip(), Some(Ipv4Addr::new(100, 89, 253, 110)));
+        let raw = std::fs::read_to_string(&path).unwrap();
+        assert!(!raw.contains("password"), "{raw}");
+
+        std::fs::write(
+            &path,
+            r#"{"drives":{"letters":{"share":"1","release":"R","tool":"R"},"server_ip":"bad"}}"#,
+        )
+        .unwrap();
+        let broken = Settings::load(path.clone());
+        assert_eq!(broken.letters(), Letters::default());
+
+        std::fs::write(&path, r#"{"drives":{"letters":{"share":"a","release":"R","tool":"T"}}}"#).unwrap();
+        assert_eq!(Settings::load(path.clone()).letters(), Letters::default());
 
         let _ = std::fs::remove_dir_all(&dir);
     }

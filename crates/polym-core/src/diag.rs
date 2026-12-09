@@ -11,13 +11,20 @@ pub struct DiagnosticBundle {
     pub launcher_version: String,
     pub os: String,
     pub netbird_version: Option<String>,
+    pub drive: Option<String>,
     pub log_tail: String,
+}
+
+pub fn drive_line(letter: char, share: &str, server_ip: Option<&str>, win32: Option<u32>) -> String {
+    let win32 = win32.map_or_else(|| "không có".to_string(), |c| c.to_string());
+    format!("Ổ: {letter}: ({share}) — Máy chủ: {} — Mã Windows: {win32}", server_ip.unwrap_or("không rõ"))
 }
 
 impl DiagnosticBundle {
     pub fn render(&self) -> String {
+        let drive = self.drive.as_deref().map(|d| format!("{d}\n")).unwrap_or_default();
         let text = format!(
-            "Mã lỗi: {}\nPolym launcher: {}\nHệ điều hành: {}\nNetBird: {}\n--- 50 dòng log cuối ---\n{}",
+            "Mã lỗi: {}\nPolym launcher: {}\nHệ điều hành: {}\nNetBird: {}\n{drive}--- 50 dòng log cuối ---\n{}",
             self.code,
             self.launcher_version,
             self.os,
@@ -82,6 +89,7 @@ mod tests {
             launcher_version: "0.1.0".into(),
             os: "Windows 11".into(),
             netbird_version: None,
+            drive: None,
             log_tail: format!("lookup token={t}"),
         };
         let r = b.render();

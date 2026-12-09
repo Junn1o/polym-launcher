@@ -1,12 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+#[cfg(windows)]
+mod drives_win;
 mod keystore;
 mod logging;
 mod settings;
 
 use std::sync::Arc;
 
+use polym_core::drives::worker::DrivesHandle;
+#[cfg(windows)]
+use polym_core::drives::worker::{DrivesDeps, RETRY_DELAYS};
 use polym_core::features::FileFeatureSource;
 use polym_core::flow::supervisor::{Deps, Handle};
 use polym_core::invite::client::InviteClient;
@@ -27,6 +32,12 @@ fn main() {
     let _log_guard = logging::init(&log_dir);
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "khởi động launcher");
 
+    // Run by the uninstaller before single-instance, so it never just wakes a running launcher.
+    if std::env::args().any(|a| a == "--cleanup-drives") {
+        cleanup_drives(&log_dir);
+        std::process::exit(0);
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_opener::init())
@@ -34,12 +45,13 @@ fn main() {
         .setup(move |app| {
             let site = Site::default();
             let settings = Arc::new(Settings::load(log_dir.with_file_name("settings.json")));
+            let private = Arc::new(PrivateClient::new(&site.private_base));
             let deps = Deps {
                 cli: Arc::new(ProcessNetbirdCli::new(&site.domain)),
                 onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
                 invites: Arc::new(InviteClient::new(&site.api_base)),
                 features: Arc::new(FileFeatureSource::from_env()),
-                private: Arc::new(PrivateClient::new(&site.private_base)),
+                private: private.clone(),
                 store: Arc::new(OsStore { settings: Arc::clone(&settings) }),
                 site,
             };
@@ -48,7 +60,11 @@ fn main() {
                 Handle::start(deps)
             };
             commands::forward_snapshots(app.handle().clone(), handle.subscribe());
-            app.manage(commands::Ctx { handle, log_dir: log_dir.clone(), settings });
+            let drives = start_drives(&settings, private, &handle);
+            if let Some(d) = &drives {
+                commands::forward_drives(app.handle().clone(), d.subscribe());
+            }
+            app.manage(commands::Ctx { handle, drives, log_dir: log_dir.clone(), settings });
             build_tray(app.handle())?;
             Ok(())
         })
@@ -71,6 +87,11 @@ fn main() {
             commands::password_reset,
             commands::retry,
             commands::diagnostics_copy,
+            commands::drives_reconnect,
+            commands::drives_free_letters,
+            commands::drives_change_letter,
+            commands::drives_open,
+            commands::drives_clear_conflict,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")
@@ -83,6 +104,40 @@ fn main() {
                 api.prevent_exit();
             }
         });
+}
+
+#[cfg(windows)]
+fn cleanup_drives(log_dir: &std::path::Path) {
+    tracing::info!("gỡ cài đặt: dọn ổ mạng");
+    let settings = Settings::load(log_dir.with_file_name("settings.json"));
+    polym_core::drives::cleanup::cleanup(&drives_win::WinDriveOs, &settings);
+}
+
+#[cfg(not(windows))]
+fn cleanup_drives(_: &std::path::Path) {}
+
+// Network drives exist only on Windows (spec FR-040: hidden on Fedora).
+#[cfg(windows)]
+fn start_drives(
+    settings: &Arc<Settings>,
+    private: Arc<PrivateClient>,
+    handle: &Handle,
+) -> Option<DrivesHandle> {
+    let deps = DrivesDeps {
+        os: Arc::new(drives_win::WinDriveOs),
+        config: settings.clone(),
+        private,
+        retry_delays: RETRY_DELAYS.to_vec(),
+        // shortcut: dropping drives offline is off; a drive with open files stalls Explorer ~45 s (E2E 2026-12-09).
+        offline_grace: None,
+    };
+    let _rt = tauri::async_runtime::handle().inner().enter();
+    Some(DrivesHandle::start(deps, handle.subscribe()))
+}
+
+#[cfg(not(windows))]
+fn start_drives(_: &Arc<Settings>, _: Arc<PrivateClient>, _: &Handle) -> Option<DrivesHandle> {
+    None
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {

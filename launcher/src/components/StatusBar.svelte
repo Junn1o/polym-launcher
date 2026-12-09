@@ -1,13 +1,21 @@
 <script lang="ts">
   import type { Tone } from "../lib/ipc";
 
-  let { tone, text, onfix }: { tone: Tone; text: string; onfix: () => void } = $props();
+  let {
+    tone,
+    text,
+    drives = null,
+    onfix,
+  }: { tone: Tone; text: string; drives?: { tone: Tone; text: string } | null; onfix: () => void } = $props();
 </script>
 
 <header class="bar {tone}">
   <span class="brand">POLYM</span>
   <span class="dot"></span>
   <span class="text">{text}</span>
+  {#if drives}
+    <span class="drives" class:drive-error={drives.tone === "error"}>· {drives.text}</span>
+  {/if}
   {#if tone === "error"}
     <button class="fix" onclick={onfix}>Sửa giúp tôi</button>
   {/if}
@@ -51,6 +59,10 @@
   }
   .error .dot {
     background: var(--err);
+  }
+  .drive-error {
+    color: var(--err);
+    font-weight: 600;
   }
   .fix {
     margin-left: auto;

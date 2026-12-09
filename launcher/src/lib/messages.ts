@@ -87,11 +87,38 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
     primary: "copy",
     retry: "Kiểm tra lại khoá của máy",
   },
+  // specs/004-network-drives/contracts/ui-screens.md "Câu lỗi"; {L} is the drive letter.
+  SMB_UNREACHABLE: {
+    text: "Không tới được máy chủ ổ mạng. Kiểm tra kết nối mạng công ty rồi thử lại",
+    primary: "retry",
+    retry: "Gắn lại ổ",
+  },
+  SMB_AUTH: { text: "Máy chủ từ chối đăng nhập ổ mạng. Hãy báo admin", primary: "copy", retry: "Gắn lại ổ" },
+  DRIVE_LETTER_TAKEN: { text: "Ký tự {L}: đang được ổ khác dùng", primary: "retry", retry: "Gắn lại ổ" },
+  SMB_CONFLICT: { text: "Máy đang có kết nối khác tới máy chủ này", primary: "retry", retry: "Gắn lại ổ" },
+  DRIVE_IN_USE: {
+    text: "Có file đang mở trên ổ {L}:. Đóng các file đó rồi thử lại",
+    primary: "retry",
+    retry: "Gắn lại ổ",
+  },
+  SMB_DENIED: { text: "Máy chủ không cho phép truy cập ổ này. Hãy báo admin", primary: "copy", retry: "Gắn lại ổ" },
+  SMB_SECURITY: {
+    text: "Máy này chưa đáp ứng yêu cầu bảo mật của ổ mạng. Hãy báo admin",
+    primary: "copy",
+    retry: "Gắn lại ổ",
+  },
+  SMB_OTHER: { text: "Không gắn được ổ mạng. Hãy thử lại hoặc báo admin", primary: "retry", retry: "Gắn lại ổ" },
+  DRIVE_ELEVATED: {
+    text: "Launcher đang chạy bằng quyền quản trị nên ổ sẽ không hiện trong Explorer. Hãy đóng và mở lại launcher bình thường",
+    primary: "copy",
+    retry: "Kiểm tra lại",
+  },
 };
 
 export const NOT_PENDING_TEXT = "Tài khoản này đã được duyệt";
 
-export function messageFor(code: ErrorCode): ErrorMessage | null {
+export function messageFor(code: ErrorCode, letter?: string): ErrorMessage | null {
   if (code === "APPROVE_NOT_PENDING" || code === "BUSY") return null;
-  return ERRORS[code];
+  const m = ERRORS[code];
+  return letter ? { ...m, text: m.text.replaceAll("{L}", letter) } : m;
 }
