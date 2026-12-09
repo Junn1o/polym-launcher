@@ -45,7 +45,7 @@ pub struct Ui {
 pub struct Category {
     pub id: String,
     pub name: String,
-    pub order: i64,
+    pub order: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -54,7 +54,7 @@ pub struct Tool {
     pub name: String,
     pub description: String,
     pub category: Option<String>,
-    pub order: i64,
+    pub order: Option<i64>,
     pub icon: Option<String>,
     pub kind: ToolKind,
     pub runtime: Option<String>,
@@ -233,7 +233,7 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
                 name: t.name.clone(),
                 description: t.description.clone().unwrap_or_default(),
                 category: t.category.as_ref().map(|c| c.get_ref().clone()),
-                order: t.order.unwrap_or(0),
+                order: t.order,
                 icon: t.icon.as_ref().map(|i| i.get_ref().clone()),
                 kind,
                 runtime: t.runtime.as_ref().map(|r| r.get_ref().clone()),
@@ -270,7 +270,7 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
             .map(|c| Category {
                 id: c.id.get_ref().clone(),
                 name: c.name.clone(),
-                order: c.order.unwrap_or(0),
+                order: c.order,
             })
             .collect(),
         tools,

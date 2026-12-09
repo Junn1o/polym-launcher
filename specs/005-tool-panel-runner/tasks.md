@@ -38,8 +38,8 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 **⚠️ CRITICAL**: xong phase này mới làm user story
 
-- [ ] T003 Viết test fail trước trong `crates/polym-toolcfg/tests/validate.rs`: `category`/`tool` không khai báo `order` cho ra `None`, có khai báo cho ra `Some(n)` (data-model.md `Category.order`, `Tool.order`)
-- [ ] T004 Đổi `Category.order` và `Tool.order` sang `Option<i64>` trong `crates/polym-toolcfg/src/lib.rs` cho T003 qua; sửa chỗ gọi nếu có (`gateway/src/admin/validate_tools.rs`, `crates/polym-core/src/features.rs`) — chạy `cargo test -p polym-toolcfg -p polym-gateway`
+- [X] T003 Viết test fail trước trong `crates/polym-toolcfg/tests/validate.rs`: `category`/`tool` không khai báo `order` cho ra `None`, có khai báo cho ra `Some(n)` (data-model.md `Category.order`, `Tool.order`)
+- [X] T004 Đổi `Category.order` và `Tool.order` sang `Option<i64>` trong `crates/polym-toolcfg/src/lib.rs` cho T003 qua; sửa chỗ gọi nếu có (`gateway/src/admin/validate_tools.rs`, `crates/polym-core/src/features.rs`) — chạy `cargo test -p polym-toolcfg -p polym-gateway`
 - [ ] T005 [P] Thêm mã `TOOL_DRIVE_NOT_READY`, `TOOL_RUNTIME_MISSING`, `TOOL_ENTRY_MISSING`, `TOOL_START_FAILED`, `TOOL_FAILED` vào `LauncherError` trong `crates/polym-core/src/error.rs` (theo cách khai báo mã `SMB_*`/`DRIVE_*` của 004, gồm `code()` và serde)
 - [ ] T006 Định nghĩa kiểu và trait trong `crates/polym-core/src/tools/mod.rs` theo `contracts/tools-core.md`: `ToolFs`, `ProcessOs`, `Running`, `ToolCache`, `LogLine { stream: Out|Err, text }`, `ToolsView`, `ToolCard`, `ConfigError` (data-model.md `ToolsState.config_error`), `Platform`; serde theo `contracts/tauri-ipc.md` (`ToolsView`, `ToolCard`)
 - [ ] T007 [P] Thêm `FakeToolFs` (map đường dẫn → nội dung/lỗi/độ trễ, đếm số lần đọc), `FakeProcessOs` (mã thoát, dòng đầu ra, chờ tới khi dừng), `MemCache` vào `crates/polym-core/tests/support/`
