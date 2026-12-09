@@ -6,9 +6,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 
+use polym_core::tools::runs::decode;
 use polym_core::tools::{LaunchSpec, LogLine, LogStream, Output, ProcessOs, Running, ToolCache, ToolFs};
 use tokio::sync::mpsc;
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Globalization::{CP_OEMCP, MultiByteToWideChar};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
 };
@@ -90,6 +92,7 @@ impl ProcessOs for WinProcessOs {
             Output::StderrFile(path) => {
                 if let Some(dir) = path.parent() {
                     std::fs::create_dir_all(dir).map_err(os_err)?;
+                    prune_runs(dir);
                 }
                 cmd.stdout(Stdio::null()).stderr(File::create(path).map_err(os_err)?);
             }
@@ -123,6 +126,36 @@ impl ProcessOs for WinProcessOs {
         });
         let pid = child.id();
         Ok(Box::new(WinRunning { child, job, output, pid }))
+    }
+}
+
+const KEEP_ERR_FILES: usize = 19;
+
+// Keeps the newest stderr files of hidden tools, so the run directory does not grow forever.
+fn prune_runs(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let mut files: Vec<_> = entries
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "err"))
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .collect();
+    files.sort();
+    let extra = files.len().saturating_sub(KEEP_ERR_FILES);
+    for (_, path) in &files[..extra] {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+fn oem(bytes: &[u8]) -> String {
+    let len = i32::try_from(bytes.len()).unwrap_or(i32::MAX);
+    unsafe {
+        let n = MultiByteToWideChar(CP_OEMCP, 0, bytes.as_ptr(), len, std::ptr::null_mut(), 0);
+        if n <= 0 {
+            return String::from_utf8_lossy(bytes).into_owned();
+        }
+        let mut wide = vec![0u16; n as usize];
+        MultiByteToWideChar(CP_OEMCP, 0, bytes.as_ptr(), len, wide.as_mut_ptr(), n);
+        String::from_utf16_lossy(&wide)
     }
 }
 
@@ -165,7 +198,7 @@ fn pipe(src: impl Read + Send + 'static, stream: LogStream, tx: mpsc::UnboundedS
                     while buf.last().is_some_and(|b| *b == b'\n' || *b == b'\r') {
                         buf.pop();
                     }
-                    let text = String::from_utf8_lossy(&buf).into_owned();
+                    let text = decode(&buf, oem);
                     if tx.send(LogLine { stream, text }).is_err() {
                         break;
                     }

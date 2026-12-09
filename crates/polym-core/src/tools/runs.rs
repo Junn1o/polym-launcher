@@ -164,6 +164,14 @@ fn unseen_failure(v: &RunView) -> bool {
     v.state == RunState::Failed && !v.console && !v.error_seen
 }
 
+// Tool output is UTF-8 when it can be; cmd and older tools write the OEM code page, which only Windows can decode.
+pub fn decode(bytes: &[u8], fallback: impl Fn(&[u8]) -> String) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(s) => s.to_string(),
+        Err(_) => fallback(bytes),
+    }
+}
+
 pub(crate) fn now() -> Option<String> {
     time::OffsetDateTime::now_utc().format(&time::format_description::well_known::Rfc3339).ok()
 }

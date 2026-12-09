@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use polym_core::drives::DriveState;
 use polym_core::error::LauncherError;
-use polym_core::tools::runs::{RunEvent, RunState, RunView};
+use polym_core::tools::runs::{KEEP_FINISHED, MAX_LINES, RunEvent, RunState, RunView, decode};
+use polym_core::tools::{LogLine, LogStream};
 use support::{Behaviour, FakeToolFs, Opts, Rig, drives, rig, until};
 use tokio::sync::broadcast;
 
@@ -138,4 +139,102 @@ async fn missing_files_are_reported_before_spawning() {
     assert_eq!(r.handle.run("py").await.unwrap_err().code, LauncherError::ToolRuntimeMissing);
     assert_eq!(r.handle.run("nope").await.unwrap_err().code, LauncherError::ToolEntryMissing);
     assert!(r.process.spawned().is_empty());
+}
+
+fn out(n: usize) -> Vec<LogLine> {
+    (1..=n).map(|i| LogLine { stream: LogStream::Out, text: i.to_string() }).collect()
+}
+
+#[tokio::test]
+async fn piped_lines_arrive_in_batches_and_the_log_keeps_the_last_ten_thousand() {
+    let r = ready().await;
+    r.process.on(LIVE, Behaviour { out: out(MAX_LINES + 500), ..Behaviour::default() });
+    let mut events = r.handle.events();
+    let id = r.handle.run("live").await.unwrap();
+
+    let mut batches = 0;
+    let mut total = 0;
+    loop {
+        match events.recv().await.unwrap() {
+            RunEvent::Lines { run_id, lines } if run_id == id => {
+                batches += 1;
+                total += lines.len();
+            }
+            RunEvent::Ended { run } if run.id == id => break,
+            _ => {}
+        }
+    }
+    assert_eq!(total, MAX_LINES + 500, "UI nhận đủ mọi dòng");
+    assert!(batches < 50, "gom lô, không gửi từng dòng: {batches}");
+    let log = r.handle.run_log(id);
+    assert_eq!(log.len(), MAX_LINES);
+    assert_eq!(log[0].text, "501");
+}
+
+#[tokio::test]
+async fn stop_marks_the_run_stopped() {
+    let r = ready().await;
+    r.process.on(LIVE, Behaviour { hang: true, ..Behaviour::default() });
+    let mut events = r.handle.events();
+    let id = r.handle.run("live").await.unwrap();
+    r.handle.stop(id);
+    let run = ended(&mut events, id).await;
+    assert_eq!(run.state, RunState::Stopped);
+}
+
+#[tokio::test]
+async fn a_hidden_failure_keeps_the_last_twenty_stderr_lines() {
+    let r = ready().await;
+    let stderr = (1..=30).map(|i| format!("lỗi {i}")).collect();
+    r.process.on(APP, Behaviour { exit: 2, stderr, ..Behaviour::default() });
+    let mut events = r.handle.events();
+    let id = r.handle.run("app").await.unwrap();
+    let run = ended(&mut events, id).await;
+    assert_eq!(run.stderr_tail.len(), 20);
+    assert_eq!(run.stderr_tail[0], "lỗi 11");
+    assert!(!run.error_seen);
+}
+
+#[tokio::test]
+async fn keeps_the_last_finished_runs_but_never_an_unseen_failure() {
+    let r = ready().await;
+    r.process.on(APP, Behaviour { exit: 1, ..Behaviour::default() });
+    let mut events = r.handle.events();
+    let failed = r.handle.run("app").await.unwrap();
+    ended(&mut events, failed).await;
+
+    r.process.on(APP, Behaviour::default());
+    for _ in 0..KEEP_FINISHED + 3 {
+        let id = r.handle.run("app").await.unwrap();
+        ended(&mut events, id).await;
+    }
+    let runs = r.handle.list_runs();
+    assert!(runs.iter().any(|v| v.id == failed), "lỗi chưa xem không bị xoá");
+    assert_eq!(runs.len(), KEEP_FINISHED + 1);
+
+    r.handle.mark_seen(failed);
+    let id = r.handle.run("app").await.unwrap();
+    ended(&mut events, id).await;
+    assert!(r.handle.list_runs().iter().all(|v| v.id != failed));
+}
+
+#[tokio::test]
+async fn closing_a_tab_drops_only_a_finished_run() {
+    let r = ready().await;
+    r.process.on(LIVE, Behaviour { hang: true, ..Behaviour::default() });
+    let mut events = r.handle.events();
+    let live = r.handle.run("live").await.unwrap();
+    let done = r.handle.run("app").await.unwrap();
+    ended(&mut events, done).await;
+    r.handle.close_run(live);
+    r.handle.close_run(done);
+    let ids: Vec<u64> = r.handle.list_runs().iter().map(|v| v.id).collect();
+    assert_eq!(ids, [live]);
+    r.handle.stop(live);
+}
+
+#[test]
+fn decode_keeps_utf8_and_falls_back_for_other_bytes() {
+    assert_eq!(decode("Tiếng Việt".as_bytes(), |_| unreachable!()), "Tiếng Việt");
+    assert_eq!(decode(&[0x82, 0x41], |b| format!("oem:{}", b.len())), "oem:2");
 }

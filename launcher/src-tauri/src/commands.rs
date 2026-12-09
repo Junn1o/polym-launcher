@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, drive_line, read_log_tail};
+use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, drive_line, read_log_tail, tool_line};
 use polym_core::drives::worker::DrivesHandle;
 use polym_core::drives::{DriveKind, DrivesSnapshot};
 use polym_core::error::LauncherError;
@@ -11,9 +11,9 @@ use polym_core::invite::client::Invite;
 use polym_core::onboard::PendingAccount;
 use polym_core::recovery::ResetOptions;
 use polym_core::secret::Secret;
-use polym_core::tools::ToolsView;
-use polym_core::tools::runs::{RunError, RunEvent};
+use polym_core::tools::runs::{RunError, RunEvent, RunState, RunView};
 use polym_core::tools::worker::ToolsHandle;
+use polym_core::tools::{LogLine, ToolsView};
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -257,8 +257,45 @@ pub fn apply_title(app: &AppHandle, title: &str) {
 }
 
 #[tauri::command]
+pub fn tool_stop(ctx: State<'_, Ctx>, run_id: u64) {
+    if let Some(t) = &ctx.tools {
+        t.stop(run_id);
+    }
+}
+
+#[tauri::command]
+pub fn tool_runs(ctx: State<'_, Ctx>) -> Vec<RunView> {
+    ctx.tools.as_ref().map(ToolsHandle::list_runs).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn run_log(ctx: State<'_, Ctx>, run_id: u64) -> Vec<LogLine> {
+    ctx.tools.as_ref().map(|t| t.run_log(run_id)).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn run_close(ctx: State<'_, Ctx>, run_id: u64) {
+    if let Some(t) = &ctx.tools {
+        t.close_run(run_id);
+    }
+}
+
+#[tauri::command]
+pub fn run_seen(ctx: State<'_, Ctx>, run_id: u64) {
+    if let Some(t) = &ctx.tools {
+        t.mark_seen(run_id);
+    }
+}
+
+#[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
+}
+
+#[derive(Deserialize)]
+pub struct ToolRef {
+    id: String,
+    run_id: u64,
 }
 
 #[tauri::command]
@@ -267,6 +304,7 @@ pub async fn diagnostics_copy(
     ctx: State<'_, Ctx>,
     code: String,
     drive: Option<DriveKind>,
+    tool: Option<ToolRef>,
 ) -> Result<(), LauncherError> {
     let drive = drive.zip(ctx.drives.as_ref()).map(|(kind, d)| {
         let snap = d.snapshot();
@@ -274,6 +312,12 @@ pub async fn diagnostics_copy(
         let ip = snap.server.as_ref().map(|s| s.ip.clone());
         drive_line(status.letter, kind.share(), ip.as_deref(), status.error.and_then(|e| e.win32))
     });
+    let tool = tool.zip(ctx.tools.as_ref()).map(|(t, h)| {
+        let run = h.list_runs().into_iter().find(|r| r.id == t.run_id);
+        let (code, tail) = run.map(|r| (r.exit_code, r.stderr_tail)).unwrap_or_default();
+        tool_line(&t.id, code, &tail)
+    });
+    let details = [drive, tool].into_iter().flatten().collect::<Vec<_>>().join("\n");
     let log_tail =
         latest_log_file(&ctx.log_dir).map(|p| read_log_tail(&p, LOG_TAIL_LINES)).unwrap_or_default();
     let bundle = DiagnosticBundle {
@@ -281,7 +325,7 @@ pub async fn diagnostics_copy(
         launcher_version: env!("CARGO_PKG_VERSION").to_string(),
         os: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         netbird_version: ctx.handle.deps().cli.version().await,
-        drive,
+        details: (!details.is_empty()).then_some(details),
         log_tail,
     };
     app.clipboard().write_text(bundle.render()).map_err(|e| {
@@ -327,12 +371,39 @@ pub fn forward_tools(app: AppHandle, mut rx: watch::Receiver<ToolsView>) {
     });
 }
 
+// A hidden tool failing while nobody looks at Polym gets a Windows toast; the unseen failure also waits in the
+// window for the next time it opens (research.md R9: a click on the toast is not caught).
+fn toast_failure(app: &AppHandle, run: &RunView) {
+    use tauri_plugin_notification::NotificationExt;
+    if run.state != RunState::Failed || run.console {
+        return;
+    }
+    let shown = app
+        .get_webview_window("main")
+        .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+    if shown {
+        return;
+    }
+    let sent = app
+        .notification()
+        .builder()
+        .title(format!("{} gặp lỗi", run.tool_name))
+        .body("Mở Polym để xem chi tiết.")
+        .show();
+    if let Err(e) = sent {
+        tracing::warn!(error = %e, "không hiện được thông báo");
+    }
+}
+
 pub fn forward_runs(app: AppHandle, mut rx: tokio::sync::broadcast::Receiver<RunEvent>) {
     use tokio::sync::broadcast::error::RecvError;
     tauri::async_runtime::spawn(async move {
         loop {
             match rx.recv().await {
                 Ok(event) => {
+                    if let RunEvent::Ended { run } = &event {
+                        toast_failure(&app, run);
+                    }
                     let _ = app.emit(RUN_EVENT, event);
                 }
                 Err(RecvError::Lagged(n)) => tracing::warn!(skipped = n, "bỏ qua sự kiện công cụ"),

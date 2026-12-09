@@ -106,6 +106,11 @@ fn main() {
             commands::tools_refresh,
             commands::tool_run,
             commands::tool_icon,
+            commands::tool_stop,
+            commands::tool_runs,
+            commands::run_log,
+            commands::run_close,
+            commands::run_seen,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")

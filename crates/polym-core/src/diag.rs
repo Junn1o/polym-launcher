@@ -11,8 +11,24 @@ pub struct DiagnosticBundle {
     pub launcher_version: String,
     pub os: String,
     pub netbird_version: Option<String>,
-    pub drive: Option<String>,
+    // Extra lines about the failing drive or tool.
+    pub details: Option<String>,
     pub log_tail: String,
+}
+
+pub fn tool_line(tool_id: &str, exit_code: Option<i32>, stderr_tail: &[String]) -> String {
+    let code = exit_code.map_or_else(|| "không có".to_string(), |c| c.to_string());
+    let mut line = format!("Công cụ: {tool_id} — Mã thoát: {code}");
+    if !stderr_tail.is_empty() {
+        line.push_str("\n--- Đầu ra lỗi của công cụ ---\n");
+        line.push_str(&stderr_tail.join("\n"));
+    }
+    line
+}
+
+pub fn config_line(lines: &[usize]) -> String {
+    let lines: Vec<String> = lines.iter().map(ToString::to_string).collect();
+    format!("Cấu hình công cụ: lỗi dòng {}", lines.join(", "))
 }
 
 pub fn drive_line(letter: char, share: &str, server_ip: Option<&str>, win32: Option<u32>) -> String {
@@ -22,9 +38,9 @@ pub fn drive_line(letter: char, share: &str, server_ip: Option<&str>, win32: Opt
 
 impl DiagnosticBundle {
     pub fn render(&self) -> String {
-        let drive = self.drive.as_deref().map(|d| format!("{d}\n")).unwrap_or_default();
+        let details = self.details.as_deref().map(|d| format!("{d}\n")).unwrap_or_default();
         let text = format!(
-            "Mã lỗi: {}\nPolym launcher: {}\nHệ điều hành: {}\nNetBird: {}\n{drive}--- 50 dòng log cuối ---\n{}",
+            "Mã lỗi: {}\nPolym launcher: {}\nHệ điều hành: {}\nNetBird: {}\n{details}--- 50 dòng log cuối ---\n{}",
             self.code,
             self.launcher_version,
             self.os,
@@ -89,7 +105,7 @@ mod tests {
             launcher_version: "0.1.0".into(),
             os: "Windows 11".into(),
             netbird_version: None,
-            drive: None,
+            details: None,
             log_tail: format!("lookup token={t}"),
         };
         let r = b.render();
