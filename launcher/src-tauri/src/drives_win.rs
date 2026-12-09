@@ -226,6 +226,10 @@ impl DriveOs for WinDriveOs {
         raw_state(letter, true)
     }
 
+    fn remote(&self, letter: char) -> Option<String> {
+        connection(letter).ok().or_else(|| remembered(letter))
+    }
+
     fn free_letters(&self) -> Vec<char> {
         ('D'..='Z').filter(|c| raw_state(*c, false) == LetterState::Free).collect()
     }

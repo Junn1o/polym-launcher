@@ -1,5 +1,5 @@
 use crate::drives::reconcile::is_ours;
-use crate::drives::{DriveConfig, DriveKind, DriveOs, LetterState};
+use crate::drives::{DriveConfig, DriveKind, DriveOs};
 
 // FR-018, run by the uninstaller: removes the drives, credential, zone entry and labels the launcher added.
 // Every step is tried even if an earlier one fails, and nothing outside the launcher's own is touched.
@@ -8,7 +8,7 @@ pub fn cleanup(os: &dyn DriveOs, config: &dyn DriveConfig) {
     let letters = config.letters();
     for kind in DriveKind::ALL {
         let letter = letters.get(kind);
-        if let LetterState::Network { remote, .. } = os.letter_state(letter)
+        if let Some(remote) = os.remote(letter)
             && is_ours(&remote, &[ip])
             && let Err(code) = os.unmap(letter)
         {

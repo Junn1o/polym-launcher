@@ -177,6 +177,13 @@ impl DrivesSnapshot {
 pub trait DriveOs: Send + Sync {
     fn is_elevated(&self) -> bool;
     fn letter_state(&self, letter: char) -> LetterState;
+    // Where a network letter points, without touching the network: a dead drive must not stall the caller.
+    fn remote(&self, letter: char) -> Option<String> {
+        match self.letter_state(letter) {
+            LetterState::Network { remote, .. } => Some(remote),
+            _ => None,
+        }
+    }
     fn free_letters(&self) -> Vec<char>;
     fn map(&self, letter: char, unc: &str, user: &str, password: Option<&Secret>) -> Result<(), u32>;
     fn unmap(&self, letter: char) -> Result<(), u32>;

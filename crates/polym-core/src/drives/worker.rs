@@ -153,14 +153,12 @@ impl Worker {
     // Never forced: a drive with open files stays until the network is back.
     async fn drop_ours(&mut self) {
         let Some(ip) = self.deps.config.server_ip() else { return };
+        tracing::info!("mất mạng quá lâu: tạm gỡ ổ");
         let letters = self.deps.config.letters();
         for kind in DriveKind::ALL {
             let letter = letters.get(kind);
             let result = self
-                .os(move |os| match os.letter_state(letter) {
-                    LetterState::Network { remote, .. } if is_ours(&remote, &[ip]) => Some(os.unmap(letter)),
-                    _ => None,
-                })
+                .os(move |os| os.remote(letter).filter(|r| is_ours(r, &[ip])).map(|_| os.unmap(letter)))
                 .await;
             match result {
                 Some(Ok(())) => tracing::info!(drive = ?kind, %letter, "mất mạng: đã tạm gỡ ổ"),
