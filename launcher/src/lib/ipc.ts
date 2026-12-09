@@ -126,6 +126,11 @@ export interface RunView {
   ended_at: string | null;
 }
 
+export interface ToolRef {
+  id: string;
+  run_id: number;
+}
+
 export interface LogLine {
   stream: "out" | "err";
   text: string;
@@ -213,8 +218,8 @@ export const ipc = {
   passwordReset: (email: string | null, password: string, confirm: string) =>
     invoke<void>("password_reset", { email, password, confirm }),
   retry: () => invoke<void>("retry"),
-  diagnosticsCopy: (code: string, drive: DriveKind | null = null) =>
-    invoke<void>("diagnostics_copy", { code, drive }),
+  diagnosticsCopy: (code: string, drive: DriveKind | null = null, tool: ToolRef | null = null) =>
+    invoke<void>("diagnostics_copy", { code, drive, tool }),
   drivesClearConflict: () => invoke<void>("drives_clear_conflict"),
   drivesReconnect: (kind: DriveKind | null) => invoke<void>("drives_reconnect", { kind }),
   drivesFreeLetters: () => invoke<string[]>("drives_free_letters"),
@@ -224,4 +229,9 @@ export const ipc = {
   toolsRefresh: () => invoke<void>("tools_refresh"),
   toolRun: (id: string) => invoke<number>("tool_run", { id }),
   toolIcon: (id: string) => invoke<ArrayBuffer>("tool_icon", { id }),
+  toolStop: (runId: number) => invoke<void>("tool_stop", { runId }),
+  toolRuns: () => invoke<RunView[]>("tool_runs"),
+  runLog: (runId: number) => invoke<LogLine[]>("run_log", { runId }),
+  runClose: (runId: number) => invoke<void>("run_close", { runId }),
+  runSeen: (runId: number) => invoke<void>("run_seen", { runId }),
 };

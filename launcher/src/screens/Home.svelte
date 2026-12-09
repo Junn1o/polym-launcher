@@ -2,15 +2,19 @@
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
+  import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import UserRound from "@lucide/svelte/icons/user-round";
   import Wrench from "@lucide/svelte/icons/wrench";
+  import ErrorPanel from "../components/ErrorPanel.svelte";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { driveSummary } from "../lib/drives";
-  import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "../lib/ipc";
+  import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
+  import { markSeen, runs } from "../lib/runs.svelte";
   import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
+  import Runs from "./Runs.svelte";
   import Tools from "./Tools.svelte";
 
   let {
@@ -18,7 +22,29 @@
     drives,
     tools,
   }: { snapshot: Snapshot; drives: DrivesSnapshot | null; tools: ToolsView | null } = $props();
-  let page = $state<"home" | "tools" | "approve" | "drives" | "account">("home");
+  let page = $state<"home" | "tools" | "runs" | "approve" | "drives" | "account">("home");
+  let selectedRun = $state<number | null>(null);
+  const hasTabs = $derived(runs.list.some((r) => r.console));
+  // Failures of hidden tools wait here until the user dismisses them, even across window reopenings.
+  const unseen = $derived(
+    runs.list.filter((r) => r.state === "failed" && !r.console && !r.error_seen),
+  );
+
+  function started(tool: ToolCard, runId: number) {
+    if (tool.console) {
+      selectedRun = runId;
+      page = "runs";
+    }
+  }
+
+  async function rerun(r: RunView) {
+    try {
+      started({ id: r.tool_id, console: r.console } as ToolCard, await ipc.toolRun(r.tool_id));
+      markSeen(r.id);
+    } catch (e) {
+      console.warn(errorCode(e));
+    }
+  }
   const summary = $derived(driveSummary(drives));
   let background = $state(true);
   let editing = $state(false);
@@ -29,6 +55,7 @@
     if (!snapshot.approve_menu && page === "approve") page = "home";
     if (!drives && page === "drives") page = "home";
     if (!tools?.supported && page === "tools") page = "home";
+    if (!hasTabs && page === "runs") page = "home";
   });
 </script>
 
@@ -40,6 +67,11 @@
     {#if tools?.supported}
       <button class:active={page === "tools"} onclick={() => (page = "tools")}>
         <Wrench size={18} /> Công cụ
+      </button>
+    {/if}
+    {#if tools?.supported && hasTabs}
+      <button class:active={page === "runs"} onclick={() => (page = "runs")}>
+        <SquareTerminal size={18} /> Đang chạy
       </button>
     {/if}
     {#if snapshot.approve_menu}
@@ -57,8 +89,25 @@
     </button>
   </nav>
   <main>
+    {#each unseen as r (r.id)}
+      <ErrorPanel
+        code="TOOL_FAILED"
+        text="{r.tool_name} gặp lỗi."
+        tool={{ id: r.tool_id, run_id: r.id }}
+        onretry={() => rerun(r)}
+        extra={{ label: "Đóng", onclick: () => markSeen(r.id) }}
+      />
+      {#if r.stderr_tail.length > 0}
+        <details class="tail">
+          <summary>Xem chi tiết</summary>
+          <pre>{r.stderr_tail.join("\n")}</pre>
+        </details>
+      {/if}
+    {/each}
     {#if page === "tools" && tools}
-      <Tools {tools} />
+      <Tools {tools} onstarted={started} />
+    {:else if page === "runs"}
+      <Runs bind:selected={selectedRun} />
     {:else if page === "approve"}
       <Pending origin="menu" />
     {:else if page === "drives" && drives}
@@ -98,7 +147,7 @@
       {#if tools?.supported && tools.pinned.length > 0}
         <section class="card">
           <h2>Công cụ ghim</h2>
-          <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} />
+          <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
         </section>
       {/if}
       <section class="card">
@@ -127,6 +176,17 @@
 </div>
 
 <style>
+  .tail pre {
+    margin: 4px 0 0;
+    padding: 8px;
+    max-height: 240px;
+    overflow: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+  }
   .announcement {
     border-left: 4px solid var(--accent);
     white-space: pre-line;

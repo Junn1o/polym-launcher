@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import StatusBar from "./components/StatusBar.svelte";
   import { driveSummary } from "./lib/drives";
+  import { watchRuns } from "./lib/runs.svelte";
   import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "./lib/ipc";
   import Blocked from "./screens/Blocked.svelte";
   import Checking from "./screens/Checking.svelte";
@@ -28,11 +29,13 @@
     const unlisten = ipc.onState((s) => (snapshot = s));
     const unlistenDrives = ipc.onDrives((d) => (drives = d));
     const unlistenTools = ipc.onTools((t) => (tools = t));
-    Promise.all([unlisten, unlistenDrives, unlistenTools]).then(() => ipc.appReady());
+    const unlistenRuns = watchRuns();
+    Promise.all([unlisten, unlistenDrives, unlistenTools, unlistenRuns]).then(() => ipc.appReady());
     return () => {
       unlisten.then((f) => f());
       unlistenDrives.then((f) => f());
       unlistenTools.then((f) => f());
+      unlistenRuns.then((f) => f());
     };
   });
 </script>
