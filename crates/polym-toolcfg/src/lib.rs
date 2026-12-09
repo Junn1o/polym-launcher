@@ -18,6 +18,8 @@ pub struct Summary {
 pub struct LineError {
     pub line: usize,
     pub message: String,
+    // The file was written for a newer launcher; the UI says so instead of listing lines.
+    pub unsupported_schema: bool,
 }
 
 impl std::fmt::Display for LineError {
@@ -130,8 +132,11 @@ struct RawTool {
 }
 
 pub fn validate(path: &Path) -> Result<Summary, Vec<LineError>> {
-    let src = std::fs::read_to_string(path)
-        .map_err(|e| vec![LineError { line: 0, message: format!("không đọc được file: {e}") }])?;
+    let src = std::fs::read_to_string(path).map_err(|e| {
+        vec![LineError {
+            line: 0, message: format!("không đọc được file: {e}"), unsupported_schema: false
+        }]
+    })?;
     validate_str(&src)
 }
 
@@ -143,20 +148,27 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
     let lines = LineIndex::new(src);
     let raw: RawConfig = toml::from_str(src).map_err(|e| {
         let line = e.span().map(|s| lines.line(s.start)).unwrap_or(0);
-        vec![LineError { line, message: format!("lỗi cú pháp: {}", e.message().trim()) }]
+        vec![LineError {
+            line,
+            message: format!("lỗi cú pháp: {}", e.message().trim()),
+            unsupported_schema: false,
+        }]
     })?;
 
     let mut errors = Vec::new();
-    let mut err = |span: Range<usize>, message: String| {
-        errors.push(LineError { line: lines.line(span.start), message });
-    };
-
     if *raw.schema.get_ref() != SCHEMA_VERSION {
-        err(
-            raw.schema.span(),
-            format!("schema = {} không được hỗ trợ (chỉ hỗ trợ {SCHEMA_VERSION})", raw.schema.get_ref()),
-        );
+        errors.push(LineError {
+            line: lines.line(raw.schema.span().start),
+            message: format!(
+                "schema = {} không được hỗ trợ (chỉ hỗ trợ {SCHEMA_VERSION})",
+                raw.schema.get_ref()
+            ),
+            unsupported_schema: true,
+        });
     }
+    let mut err = |span: Range<usize>, message: String| {
+        errors.push(LineError { line: lines.line(span.start), message, unsupported_schema: false });
+    };
 
     for (name, path) in &raw.runtimes {
         if !is_safe_relative(path.get_ref()) {

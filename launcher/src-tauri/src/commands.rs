@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, drive_line, read_log_tail, tool_line};
+use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, config_line, drive_line, read_log_tail, tool_line};
 use polym_core::drives::worker::DrivesHandle;
 use polym_core::drives::{DriveKind, DrivesSnapshot};
 use polym_core::error::LauncherError;
@@ -305,6 +305,7 @@ pub async fn diagnostics_copy(
     code: String,
     drive: Option<DriveKind>,
     tool: Option<ToolRef>,
+    tool_config: Option<bool>,
 ) -> Result<(), LauncherError> {
     let drive = drive.zip(ctx.drives.as_ref()).map(|(kind, d)| {
         let snap = d.snapshot();
@@ -317,7 +318,11 @@ pub async fn diagnostics_copy(
         let (code, tail) = run.map(|r| (r.exit_code, r.stderr_tail)).unwrap_or_default();
         tool_line(&t.id, code, &tail)
     });
-    let details = [drive, tool].into_iter().flatten().collect::<Vec<_>>().join("\n");
+    let config = tool_config
+        .filter(|on| *on)
+        .and_then(|_| ctx.tools.as_ref()?.view().config_error)
+        .map(|e| config_line(&e.lines));
+    let details = [drive, tool, config].into_iter().flatten().collect::<Vec<_>>().join("\n");
     let log_tail =
         latest_log_file(&ctx.log_dir).map(|p| read_log_tail(&p, LOG_TAIL_LINES)).unwrap_or_default();
     let bundle = DiagnosticBundle {

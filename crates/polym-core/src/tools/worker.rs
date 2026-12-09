@@ -457,8 +457,13 @@ fn apply(shared: &Shared, result: ReadResult) {
                         }
                         Err(errors) => {
                             let lines: Vec<usize> = errors.iter().map(|e| e.line).collect();
-                            tracing::warn!(?lines, "cấu hình công cụ có lỗi, giữ bản hợp lệ gần nhất");
-                            st.config_error = Some(ConfigError { lines, unsupported_schema: false });
+                            let unsupported_schema = errors.iter().any(|e| e.unsupported_schema);
+                            tracing::warn!(
+                                ?lines,
+                                unsupported_schema,
+                                "cấu hình công cụ có lỗi, giữ bản hợp lệ gần nhất"
+                            );
+                            st.config_error = Some(ConfigError { lines, unsupported_schema });
                         }
                     }
                     st.source_text = Some(text);

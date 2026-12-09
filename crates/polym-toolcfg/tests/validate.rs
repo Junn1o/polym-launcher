@@ -168,3 +168,11 @@ fn order_is_none_when_not_declared() {
     let cfg = polym_toolcfg::parse(&with_order).expect("valid");
     assert_eq!(cfg.tools.iter().find(|t| t.id == "cleanup").unwrap().order, Some(3));
 }
+
+#[test]
+fn unsupported_schema_is_flagged() {
+    let e = polym_toolcfg::parse(&VALID.replace("schema = 1", "schema = 2")).unwrap_err();
+    assert!(e.iter().any(|e| e.unsupported_schema));
+    let e = polym_toolcfg::parse(&VALID.replace("schema = 1", "schema = 1\nbad =")).unwrap_err();
+    assert!(e.iter().all(|e| !e.unsupported_schema));
+}

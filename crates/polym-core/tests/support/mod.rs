@@ -879,6 +879,10 @@ impl MemCache {
     pub fn get(&self) -> Option<String> {
         self.text.lock().unwrap().clone()
     }
+
+    pub fn stores(&self) -> usize {
+        self.stores.load(Ordering::SeqCst)
+    }
 }
 
 impl ToolCache for MemCache {

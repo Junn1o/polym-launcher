@@ -184,3 +184,68 @@ async fn icons_are_read_from_the_drive_with_type_and_size_limits() {
     assert_eq!(r.handle.icon("exe").await, None, "chỉ png/svg/ico");
     assert_eq!(r.handle.icon("nope").await, None);
 }
+
+const BROKEN: &str = "schema = 1\n[ui]\ntitle = \"Mới\"\n[[tool]]\nid = \"x\"\n";
+
+#[tokio::test]
+async fn a_broken_file_keeps_the_last_good_config() {
+    let mut r = rig(FakeToolFs::with_config(r"T:\launcher.toml", VALID), Opts::default());
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    until(&mut r.view, |v| v.drive_ready).await;
+    let stores = r.cache.stores();
+
+    r.fs.set(r"T:\launcher.toml", BROKEN);
+    r.handle.refresh();
+    let v = until(&mut r.view, |v| v.config_error.is_some()).await;
+    assert_eq!(v.ui.title, "Xưởng", "giữ bộ cũ");
+    assert!(!v.categories.is_empty());
+    let err = v.config_error.unwrap();
+    assert_eq!(err.lines, [4], "dòng [[tool]] thiếu trường");
+    assert!(!err.unsupported_schema);
+    assert_eq!(r.cache.stores(), stores, "cache không đổi");
+
+    r.fs.set(r"T:\launcher.toml", VALID);
+    r.handle.refresh();
+    until(&mut r.view, |v| v.config_error.is_none()).await;
+}
+
+#[tokio::test]
+async fn a_broken_first_file_shows_the_error_with_no_tools() {
+    let mut r = rig(FakeToolFs::with_config(r"T:\launcher.toml", BROKEN), Opts::default());
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    let v = until(&mut r.view, |v| v.config_error.is_some()).await;
+    assert!(v.categories.is_empty());
+}
+
+#[tokio::test]
+async fn a_newer_schema_is_flagged() {
+    let mut r = rig(
+        FakeToolFs::with_config(r"T:\launcher.toml", &VALID.replace("schema = 1", "schema = 2")),
+        Opts::default(),
+    );
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    let v = until(&mut r.view, |v| v.config_error.is_some()).await;
+    assert!(v.config_error.unwrap().unsupported_schema);
+}
+
+#[tokio::test]
+async fn unknown_fields_are_not_errors() {
+    let mut r = rig(
+        FakeToolFs::with_config(r"T:\launcher.toml", &format!("{VALID}\n[future]\nx = 1\n")),
+        Opts::default(),
+    );
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    let v = until(&mut r.view, |v| v.drive_ready).await;
+    assert!(v.config_error.is_none());
+}
+
+#[tokio::test]
+async fn restart_with_cache_while_the_file_is_broken_keeps_the_cached_tools() {
+    let mut r = rig(
+        FakeToolFs::with_config(r"T:\launcher.toml", BROKEN),
+        Opts { cache: Some(VALID), ..Opts::default() },
+    );
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    let v = until(&mut r.view, |v| v.config_error.is_some()).await;
+    assert_eq!(v.ui.title, "Xưởng");
+}
