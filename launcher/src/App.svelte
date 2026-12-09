@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import StatusBar from "./components/StatusBar.svelte";
   import { driveSummary } from "./lib/drives";
-  import { ipc, type DrivesSnapshot, type Snapshot } from "./lib/ipc";
+  import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "./lib/ipc";
   import Blocked from "./screens/Blocked.svelte";
   import Checking from "./screens/Checking.svelte";
   import Connecting from "./screens/Connecting.svelte";
@@ -17,14 +17,17 @@
 
   let snapshot = $state<Snapshot | null>(null);
   let drives = $state<DrivesSnapshot | null>(null);
+  let tools = $state<ToolsView | null>(null);
 
   onMount(() => {
     const unlisten = ipc.onState((s) => (snapshot = s));
     const unlistenDrives = ipc.onDrives((d) => (drives = d));
-    Promise.all([unlisten, unlistenDrives]).then(() => ipc.appReady());
+    const unlistenTools = ipc.onTools((t) => (tools = t));
+    Promise.all([unlisten, unlistenDrives, unlistenTools]).then(() => ipc.appReady());
     return () => {
       unlisten.then((f) => f());
       unlistenDrives.then((f) => f());
+      unlistenTools.then((f) => f());
     };
   });
 </script>
@@ -55,7 +58,7 @@
   {:else if snapshot.state === "Blocked"}
     <Blocked />
   {:else if snapshot.state === "Connected"}
-    <Home {snapshot} {drives} />
+    <Home {snapshot} {drives} {tools} />
   {:else if snapshot.state === "Error" && snapshot.error}
     <ErrorScreen code={snapshot.error.code} />
   {:else}

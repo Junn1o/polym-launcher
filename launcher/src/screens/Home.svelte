@@ -5,12 +5,16 @@
   import UserRound from "@lucide/svelte/icons/user-round";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import { driveSummary } from "../lib/drives";
-  import { ipc, type DrivesSnapshot, type Snapshot } from "../lib/ipc";
+  import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "../lib/ipc";
   import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
 
-  let { snapshot, drives }: { snapshot: Snapshot; drives: DrivesSnapshot | null } = $props();
+  let {
+    snapshot,
+    drives,
+    tools,
+  }: { snapshot: Snapshot; drives: DrivesSnapshot | null; tools: ToolsView | null } = $props();
   let page = $state<"home" | "approve" | "drives" | "account">("home");
   const summary = $derived(driveSummary(drives));
   let background = $state(true);

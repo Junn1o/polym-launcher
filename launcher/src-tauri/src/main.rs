@@ -6,6 +6,8 @@ mod drives_win;
 mod keystore;
 mod logging;
 mod settings;
+#[cfg(windows)]
+mod tools_win;
 
 use std::sync::Arc;
 
@@ -19,6 +21,7 @@ use polym_core::netbird::process::ProcessNetbirdCli;
 use polym_core::onboard::OnboardClient;
 use polym_core::private::PrivateClient;
 use polym_core::site::Site;
+use polym_core::tools::worker::ToolsHandle;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindowBuilder};
@@ -65,7 +68,11 @@ fn main() {
             if let Some(d) = &drives {
                 commands::forward_drives(app.handle().clone(), d.subscribe());
             }
-            app.manage(commands::Ctx { handle, drives, log_dir: log_dir.clone(), settings });
+            let tools = drives.as_ref().and_then(|d| start_tools(&log_dir, d, &handle));
+            if let Some(t) = &tools {
+                commands::forward_tools(app.handle().clone(), t.subscribe());
+            }
+            app.manage(commands::Ctx { handle, drives, tools, log_dir: log_dir.clone(), settings });
             build_tray(app.handle())?;
             Ok(())
         })
@@ -93,6 +100,8 @@ fn main() {
             commands::drives_change_letter,
             commands::drives_open,
             commands::drives_clear_conflict,
+            commands::tools_get,
+            commands::tools_refresh,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")
@@ -138,6 +147,34 @@ fn start_drives(
 
 #[cfg(not(windows))]
 fn start_drives(_: &Arc<Settings>, _: Arc<PrivateClient>, _: &Handle) -> Option<DrivesHandle> {
+    None
+}
+
+// The tool panel needs the tool drive, which exists only on Windows (spec FR-050: hidden on Fedora).
+#[cfg(windows)]
+fn start_tools(log_dir: &std::path::Path, drives: &DrivesHandle, handle: &Handle) -> Option<ToolsHandle> {
+    use polym_core::tools::Platform;
+    use polym_core::tools::worker::{READ_TIMEOUT, RELOAD_EVERY, ToolsDeps};
+
+    let deps = ToolsDeps {
+        fs: Arc::new(tools_win::WinToolFs),
+        process: Arc::new(tools_win::WinProcessOs),
+        cache: Arc::new(tools_win::FileCache { path: log_dir.with_file_name("tools").join("launcher.toml") }),
+        on_features: Box::new(|_| {}),
+        platform: Platform::Windows,
+        reload_every: RELOAD_EVERY,
+        read_timeout: READ_TIMEOUT,
+        config_override: std::env::var_os(polym_core::features::LAUNCHER_TOML_ENV)
+            .filter(|v| !v.is_empty())
+            .map(Into::into),
+        run_dir: log_dir.with_file_name("runs"),
+    };
+    let _rt = tauri::async_runtime::handle().inner().enter();
+    Some(ToolsHandle::start(deps, drives.subscribe(), handle.subscribe()))
+}
+
+#[cfg(not(windows))]
+fn start_tools(_: &std::path::Path, _: &DrivesHandle, _: &Handle) -> Option<ToolsHandle> {
     None
 }
 

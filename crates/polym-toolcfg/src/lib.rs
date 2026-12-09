@@ -267,11 +267,7 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
         categories: raw
             .category
             .iter()
-            .map(|c| Category {
-                id: c.id.get_ref().clone(),
-                name: c.name.clone(),
-                order: c.order,
-            })
+            .map(|c| Category { id: c.id.get_ref().clone(), name: c.name.clone(), order: c.order })
             .collect(),
         tools,
     })

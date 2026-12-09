@@ -82,6 +82,29 @@ export interface DrivesSnapshot {
   busy: boolean;
 }
 
+export type ToolKind = "python" | "exe" | "bat";
+
+export interface ToolCard {
+  id: string;
+  name: string;
+  description: string;
+  icon: string | null;
+  kind: ToolKind;
+  console: boolean;
+}
+
+// specs/005-tool-panel-runner/contracts/tauri-ipc.md; supported = false on Fedora.
+export interface ToolsView {
+  supported: boolean;
+  drive_ready: boolean;
+  ui: { title: string; accent: string; announcement: string };
+  features: { send_file: boolean; rename_desktop: boolean; approve_pending: boolean };
+  categories: { id: string; name: string; tools: ToolCard[] }[];
+  pinned: ToolCard[];
+  config_error: { lines: number[]; unsupported_schema: boolean } | null;
+  running: string[];
+}
+
 export interface Invite {
   email: string;
   name: string;
@@ -135,6 +158,8 @@ export const ipc = {
     listen<Snapshot>("state-changed", (e) => cb(e.payload)),
   onDrives: (cb: (s: DrivesSnapshot | null) => void): Promise<UnlistenFn> =>
     listen<DrivesSnapshot | null>("drives-changed", (e) => cb(e.payload)),
+  onTools: (cb: (v: ToolsView) => void): Promise<UnlistenFn> =>
+    listen<ToolsView>("tools-changed", (e) => cb(e.payload)),
   appReady: () => invoke<void>("app_ready"),
   backgroundGet: () => invoke<boolean>("background_get"),
   backgroundSet: (enabled: boolean) => invoke<void>("background_set", { enabled }),
@@ -163,4 +188,6 @@ export const ipc = {
   drivesFreeLetters: () => invoke<string[]>("drives_free_letters"),
   drivesChangeLetter: (kind: DriveKind, letter: string) => invoke<void>("drives_change_letter", { kind, letter }),
   drivesOpen: (kind: DriveKind) => invoke<void>("drives_open", { kind }),
+  toolsGet: () => invoke<ToolsView>("tools_get"),
+  toolsRefresh: () => invoke<void>("tools_refresh"),
 };

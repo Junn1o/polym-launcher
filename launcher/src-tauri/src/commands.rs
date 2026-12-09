@@ -11,6 +11,8 @@ use polym_core::invite::client::Invite;
 use polym_core::onboard::PendingAccount;
 use polym_core::recovery::ResetOptions;
 use polym_core::secret::Secret;
+use polym_core::tools::ToolsView;
+use polym_core::tools::worker::ToolsHandle;
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -23,10 +25,12 @@ use crate::settings::Settings;
 
 pub const STATE_EVENT: &str = "state-changed";
 pub const DRIVES_EVENT: &str = "drives-changed";
+pub const TOOLS_EVENT: &str = "tools-changed";
 
 pub struct Ctx {
     pub handle: Handle,
     pub drives: Option<DrivesHandle>,
+    pub tools: Option<ToolsHandle>,
     pub log_dir: PathBuf,
     pub settings: Arc<Settings>,
 }
@@ -41,6 +45,7 @@ impl Ctx {
 pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(STATE_EVENT, ctx.handle.snapshot());
     let _ = app.emit(DRIVES_EVENT, ctx.drives.as_ref().map(DrivesHandle::snapshot));
+    let _ = app.emit(TOOLS_EVENT, tools_view(&ctx));
 }
 
 #[tauri::command]
@@ -210,6 +215,22 @@ pub fn drives_clear_conflict(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
     Ok(())
 }
 
+fn tools_view(ctx: &Ctx) -> ToolsView {
+    ctx.tools.as_ref().map(ToolsHandle::view).unwrap_or_else(ToolsView::unsupported)
+}
+
+#[tauri::command]
+pub fn tools_get(ctx: State<'_, Ctx>) -> ToolsView {
+    tools_view(&ctx)
+}
+
+#[tauri::command]
+pub fn tools_refresh(ctx: State<'_, Ctx>) {
+    if let Some(t) = &ctx.tools {
+        t.refresh();
+    }
+}
+
 #[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
@@ -260,6 +281,15 @@ pub fn forward_drives(app: AppHandle, mut rx: watch::Receiver<DrivesSnapshot>) {
         while rx.changed().await.is_ok() {
             let snap = rx.borrow_and_update().clone();
             let _ = app.emit(DRIVES_EVENT, Some(snap));
+        }
+    });
+}
+
+pub fn forward_tools(app: AppHandle, mut rx: watch::Receiver<ToolsView>) {
+    tauri::async_runtime::spawn(async move {
+        while rx.changed().await.is_ok() {
+            let view = rx.borrow_and_update().clone();
+            let _ = app.emit(TOOLS_EVENT, view);
         }
     });
 }
