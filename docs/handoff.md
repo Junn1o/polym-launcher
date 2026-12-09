@@ -1,21 +1,20 @@
-# Bàn giao phiên làm việc — 2026-12-08 (chuyển sang 004-network-drives)
+# Bàn giao phiên làm việc — 2026-12-09 (004-network-drives, còn E2E)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- 001 (gateway + server), 002 (đăng ký, duyệt), 003 (tự đổi/đặt lại mật khẩu) đều đã merge vào `master`
-  (PR #1–#4). PR #5 (`fix/watch-connected-status`): khi Connected, launcher hỏi `netbird status` mỗi 10 giây
-  (`CONNECTED_POLL_INTERVAL`) nên biết `netbird down` hay hết phiên từ ngoài; đã merge.
-- Nhánh hiện tại: `004-network-drives`, tạo từ `master` (`17d3a40`), chưa có commit. `.specify/feature.json`
-  (gitignore) đã trỏ `specs/004-network-drives`.
-- Server NetBird đã tự lên **0.85.0** (image `latest`). `install.sh` chấp nhận `0.84.0 0.85.0`.
-- Unit `polym-gateway.service` đã sửa lỗi NoNewPrivileges (xem §7) và đã cài lên server. Repo trên server
-  (`/disk/polym-launcher`) đang ở nhánh `fix/samba-bind-all` cộng một cherry-pick `f5d095b`, có thư mục
-  `server/bin/` chưa track. Lần cài tới nên chuyển repo server về `master` trước (`git switch master && git pull`),
-  để `install.sh` không cài lại unit cũ.
-- Máy cài sẵn: `gh` chỉ có trên server (đã đăng nhập). Mở PR qua
-  `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md`.
+- 001, 002, 003 và PR #5 đã merge vào `master` (`17d3a40`).
+- Nhánh hiện tại: `004-network-drives`, 26 commit trên `master`, **chưa push**, chưa có PR. Working tree sạch.
+  `.specify/feature.json` trỏ `specs/004-network-drives`.
+- Spec Kit 004 đã chạy specify → clarify → plan → tasks → analyze → implement. `tasks.md`: T001–T039 và T042 xong;
+  còn **T040** (E2E đủ quickstart §2–§7) và **T041** (ghi kết quả vào `docs/spikes.md`, `docs/handoff.md`).
+- Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
+  `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
+- Server NetBird 0.85.0. Repo trên server (`/disk/polym-launcher`) vẫn ở nhánh `fix/samba-bind-all` + cherry-pick
+  `f5d095b`; lần cài tới chuyển về `master` trước. 004 không đổi gì phía server.
+- `gh` chỉ có trên server. Mở PR qua
+  `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước).
 
 ## 2. Quy tắc bắt buộc (từ người dùng)
 
@@ -42,43 +41,63 @@ crates/polym-core/       logic launcher, không phụ thuộc Tauri
   src/private.rs         client gateway private (/me, /recovery/enroll, /password/reset)
   src/recovery.rs        RecoveryEntries, AccountInfo, trait MachineStore, ResetOptions
   src/features.rs        FileFeatureSource đọc [features] từ POLYM_LAUNCHER_TOML
-  src/diag.rs            gói "Copy thông tin gửi admin", che nbi_…
+  src/diag.rs            gói "Copy thông tin gửi admin", che nbi_…, dòng ổ (drive_line)
+  src/drives/            ổ mạng 004: DriveOs/DriveConfig, reconcile, worker, cleanup
   tests/support/         FakeCli, FakeOnboard, FakeInvites, Harness (tokio time pause)
 launcher/                app Tauri 2 + Svelte 5 (TypeScript 5)
   src-tauri/src/main.rs  khay "Mở Polym"/"Thoát"; giữ app khi đóng cửa sổ nếu chạy nền bật
   src-tauri/src/settings.rs  settings.json (run_in_background, device_id, last_account) cạnh thư mục log
   src-tauri/src/keystore.rs  OsStore: khoá trong Credential Manager / Secret Service
-  src/screens/           Checking, NotInstalled, Welcome, Register, ResetPassword, LoggingIn, Connecting, Pending, Blocked, Home, ErrorScreen
-  src/components/        StatusBar, ErrorPanel, PolicyList, NewPasswordForm, PendingCard, ConfirmDialog
+  src-tauri/src/drives_win.rs  WinDriveOs (Win32), test #[ignore] cần VPN
+  src/screens/           Checking, NotInstalled, Welcome, Register, ResetPassword, LoggingIn, Connecting, Pending, Blocked, Home, Drives, ErrorScreen
+  src/components/        StatusBar, ErrorPanel, PolicyList, NewPasswordForm, PendingCard, ConfirmDialog, DriveCard
 .github/workflows/       gateway.yml (giới hạn -p), launcher.yml
 ```
 
 Build bộ cài: `npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`.
 
-## 4. Chuẩn bị cho 004-network-drives
+## 4. 004-network-drives: đã làm và việc còn lại
 
-Bước tiếp theo: `/speckit-specify` (sửa spec có sẵn cho khớp thực tế, không viết lại) → clarify → plan → tasks →
-analyze → implement, như 002 và 003.
+Quyết định clarify: Fedora ẩn phần ổ mạng (làm ở feature sau); gỡ cài đặt dọn ổ, credential, mục Intranet; mục
+"Ổ mạng" trên thanh điều hướng, không có màn Cài đặt; launcher chạy elevated thì báo mở lại bình thường
+(`DRIVE_ELEVATED`). Thiết kế: `docs/design.md` 3.7, chi tiết `specs/004-network-drives/research.md` R1–R11.
 
-`specs/004-network-drives/spec.md` (và `checklists/requirements.md`) có từ commit `1bb10fa`, viết trước spike.
-Ba chỗ lệch với thực tế cần sửa trong specify:
-1. **FR-010 "gắn theo tên máy chủ, không theo IP"** mâu thuẫn với contract
-   `specs/001-polym-gateway-server/contracts/private-api.md` `GET /smb-credential`:
-   `{host, ip, user:"polym", password}`, client map bằng `ip`. Lý do (S5): tên NetBird không phân giải được trên
-   máy dev (`wt0` không có DNS server, có thể do DNS management tắt hoặc Cloudflare WARP).
-2. **FR-013 vùng Intranet**: map bằng IP thì phải đưa IP vào zone (ZoneMap `Ranges`), không phải domain. Cần
-   chốt cách và kiểm không hiện "Open File – Security Warning" (SC-005).
-3. **Assumptions "S5 chưa xong"** đã cũ. Phần 004 cần đã kiểm (`docs/spikes.md` S5, lần chạy 2026-12-06):
-   smbd nghe `0.0.0.0:445` (`bind interfaces only = no`), nftables chặn 445/7000 từ LAN; `net use
-   \\100.89.253.110\polym-tool` bằng user `polym` chạy được; SMB 3.1.1, mã hoá AES-128-GCM (Windows báo
-   `Signed=False` vì phiên mã hoá); ghi vào `polym-tool`, `polym-release` bị từ chối, `polym-share` được.
-   Chưa làm: đo import Python P2P/relay và Win10 22H2 / Win11 24H2 (thuộc 005, không chặn 004).
+Đã có:
+- `crates/polym-core/src/drives/`: `mod.rs` (DriveKind, Letters, trait `DriveOs`/`DriveConfig`), `errors.rs`
+  (Win32 → 9 mã lỗi mới), `reconcile.rs` (Keep/Map/Remap/Taken; chỉ đụng ổ `\\<ip>\polym-*`), `worker.rs` (task
+  theo dõi Snapshot, thử lại 2/4/8/16 s khi `SMB_UNREACHABLE`, lấy lại credential một lần khi `SMB_AUTH`, đổi ký tự
+  ổ, gỡ kết nối cũ), `cleanup.rs` (gỡ cài đặt). `private.rs` thêm `smb_credential()`.
+- `launcher/src-tauri/src/drives_win.rs`: `WinDriveOs` bằng `windows-sys` (WNetAddConnection2W/CancelConnection2W,
+  CredWriteW kiểu domain target `<ip>`, ZoneMap `Ranges\Polym`, nhãn `MountPoints2\##<ip>#<share>`).
+  `--cleanup-drives` chạy trước single-instance; hook NSIS `launcher/src-tauri/windows/hooks.nsh`.
+- UI: `screens/Drives.svelte`, `components/DriveCard.svelte`, thẻ ở Trang chủ, chữ trên StatusBar, lỗi qua
+  `ErrorPanel` (nút phụ "Đổi ký tự ổ", "Gỡ kết nối cũ và thử lại"). Gói admin có dòng
+  `Ổ: T: (polym-tool) — Máy chủ: <ip> — Mã Windows: <n>`.
 
-Đã có ở server (001): ba share `polym-share` (rw), `polym-release`, `polym-tool` (ro) dưới `/disk/polym`, user
-`polym`, `polym-admin smb-rotate` đổi mật khẩu. Thiết kế: `docs/design.md` 3.1, 3.7 (D10), 5.2. Gateway private
-gọi được từ launcher qua `PrivateClient` (`crates/polym-core/src/private.rs`); 004 thêm `smb_credential()` vào
-trait `Private`. Mật khẩu Samba là secret: kiểu `Secret`, lưu Credential Manager (`cmdkey /add:<ip>`), thêm vào
-test quét log như `redaction.rs`.
+E2E trên máy thật (2026-12-09, bản release):
+- Đạt: P:/R:/T: tự gắn trong 0,4 s sau Connected; credential `Domain Password` user `polym` LOCAL_MACHINE; ZoneMap
+  `:Range=100.89.253.110`, `file=1`; Explorer hiện "Polym Share (P:)", "Polym Release (R:)", "Polym Tool (T:)" (R5);
+  ghi P: được, R: bị từ chối; test `#[ignore]` thật của `drives_win.rs` đạt (chạy khi máy đã có credential, không
+  thì ra 86). Bộ cài NSIS 4,19 MiB; `polym-launcher.exe` 8,6 MB private working set sau 137 s (cổng 80 MB),
+  WebView2 ~174 MB.
+- `smb-rotate`: ổ đang gắn vẫn chạy (phiên SMB cũ còn sống). Sau khi gắn mới (`action=Map`) đăng nhập được bằng
+  mật khẩu mới.
+- **Vấn đề mở 1 — `1219` sau khi VPN nối lại.** Launcher thấy ổ không tới được nên `Remap` (gỡ rồi gắn với user +
+  mật khẩu ghi rõ) và gặp `SMB_CONFLICT` (1219); phải bấm "Gỡ kết nối cũ và thử lại". Giả thuyết: Windows đã tự nối
+  lại bằng phiên của nó. Hướng sửa chưa làm: gặp 1219 thì gắn lại một lần không truyền user/mật khẩu. Kiểm lại
+  trước: `netbird down`, chờ 15 s, `netbird up`, xem log.
+- **Vấn đề mở 2 — tự gỡ ổ khi mất mạng (FR-015a, T042) đã TẮT.** Code giữ trong worker (`drop_ours`, test
+  `losing_the_network_puts_every_drive_on_hold_then_drops_ours`); app truyền `offline_grace: None` trong
+  `launcher/src-tauri/src/main.rs`. Lý do: gỡ ổ T: còn cửa sổ/file mở khi server mất làm `WNetCancelConnection2W`
+  chờ ~45 s và Explorer treo theo. Bật lại: `Some(OFFLINE_GRACE)` (10 s), sau khi tìm cách gỡ không khoá Explorer.
+- Chưa kiểm: R4 (mở file trên T: có hiện "Open File – Security Warning" không), R8 mã nhóm bảo mật, đổi ký tự ổ
+  trên máy thật, cài/gỡ bằng bộ cài NSIS thật (mới chạy `--cleanup-drives` trên bản debug, thoát 0).
+
+Bước tiếp theo:
+1. Kiểm lại 1219 (xem trên), sửa nếu còn.
+2. Phần chưa kiểm ở trên, theo `specs/004-network-drives/quickstart.md` §2–§7.
+3. T041: ghi kết quả vào `docs/spikes.md` (mục "E2E của 004") và cập nhật file này; đánh dấu T040, T041.
+4. Hỏi người dùng trước khi push và mở PR `004-network-drives` → `master`.
 
 ## 5. Việc còn nợ từ 002 và 003
 
@@ -92,6 +111,9 @@ test quét log như `redaction.rs`.
 - 002: chưa có fixture thật (`invite-*.json`, chuỗi `netbird up` khi pending/blocked); lần E2E kế tiếp nên lưu.
 - Admin cần xoá hoặc khoá tài khoản local test của E2E 003. Máy dev còn profile NetBird `test`, `test1` và mục
   `Polym/recovery` của tài khoản test (`cmdkey /delete:Polym/recovery`).
+
+- Máy dev còn ổ P:/R:/T:, credential `100.89.253.110`, ZoneMap `Ranges\Polym` và nhãn MountPoints2 của E2E 004;
+  dọn bằng `target/release-launcher/polym-launcher.exe --cleanup-drives` nếu cần.
 
 Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.exe` 8,3 MB private working set ở màn
 đã kết nối (cổng 80 MB); WebView2 tổng ~178 MB private bytes. E2E 003: `docs/spikes.md` mục "E2E của 003".
@@ -135,3 +157,9 @@ Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.
   `Stop-Process -Name polym-launcher`.
 - `tmpfile` trong `$(...)` mất mảng dọn dẹp; `[ -f x ] && …` cuối hàm dưới `set -e`; SIGPIPE với `pipefail`
   (từ 001, vẫn đúng cho `server/`).
+- Git Bash đổi `/v`, `/delete`, `/c` thành đường dẫn khi gọi `reg`, `net`, `cmd`: dùng `//v` hoặc PowerShell.
+  Heredoc bash nuốt `\\` trong raw string Rust: sửa chuỗi có backslash bằng công cụ Edit/Write.
+- Ổ mạng: phiên SMB đã đăng nhập sống qua `smb-rotate`; gắn lại với user + mật khẩu ghi rõ khi Windows còn phiên
+  khác ra 1219. `GetFileAttributesW` trên ổ chết treo tới timeout SMB: đừng dò ổ chết trên luồng chính hay trước
+  khi gỡ (`DriveOs::remote` chỉ đọc đích, không chạm mạng).
+- Không `sleep` dài trong lệnh chạy trước mặt (bị chặn): chạy nền rồi chờ thông báo.
