@@ -1,22 +1,32 @@
-# Bàn giao phiên làm việc — 2026-12-09 (005-tool-panel-runner, còn E2E)
+# Bàn giao phiên làm việc — 2026-12-10 (005-tool-panel-runner, còn E2E)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
 - 001–004 đã merge vào `master` (`946f00f`, PR #6).
-- Nhánh hiện tại: `005-tool-panel-runner`, 21 commit trên `master`, **chưa push**, chưa có PR.
+- Nhánh hiện tại: `005-tool-panel-runner`, 22 commit trên `master`, **chưa push**, chưa có PR.
   `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
 - Spec Kit 005 đã chạy clarify → plan → tasks → analyze → implement. `tasks.md`: T001–T050 xong; còn **T051**
   (E2E trên máy thật theo `specs/005-tool-panel-runner/quickstart.md` §1–§8, gồm đo S5, cỡ bộ cài, RAM, bấm toast)
   và phần kết quả của **T052** (`docs/spikes.md` mục S5 và "E2E của 005"). S5 phải xong thì 005 mới tính là xong.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
-- Ổ `E:` máy dev gần đầy (~200 MB trống sau khi build). Hết chỗ thì link lỗi `os error 112`; xoá
-  `target/debug/incremental` và chạy với `CARGO_INCREMENTAL=0`.
+- Ổ `E:` máy dev 120 GB. `target/debug` từng phình tới 35 GB (chủ yếu `target/debug/build`) làm link lỗi
+  `os error 112`; đã `cargo clean --profile dev` ngày 2026-12-10 (còn trống 35 GB), build sau sẽ biên dịch lại từ
+  đầu. Đầy lại thì chạy lại lệnh đó. `target/release-launcher` (1.5 GB, có bộ cài NSIS) giữ lại cho E2E.
 - Server NetBird 0.85.0. 005 không đổi gì phía server; `launcher.toml` mẫu ở `docs/design.md` 5.2.
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước).
+
+Việc tiếp theo, theo thứ tự:
+1. Build bộ cài (`quickstart.md` §1.2), ghi cỡ (≤ 15 MB).
+2. Ổ tool trên server (`/disk/polym/tool/`, §1.3): người dùng làm, vì server chỉ đọc với Claude. Có thể viết sẵn
+   `demo/*.py`, `demo/child.bat`, `launcher.toml` mẫu vào một thư mục local để người dùng copy lên (đã đề xuất,
+   chưa được trả lời). Kiểm bằng `polym-admin validate-tools /disk/polym/tool/launcher.toml`.
+3. E2E §2–§6 trên máy Windows, kiểm bấm toast (R9).
+4. §7 đo S5, §8 đo RAM launcher và WebView2.
+5. T052: ghi `docs/spikes.md`, đánh `[X]` T051/T052, cập nhật file này. Hỏi trước khi push và mở PR.
 
 ## 2. Quy tắc bắt buộc (từ người dùng)
 
