@@ -16,7 +16,7 @@ use polym_core::tools::runs::{RunError, RunEvent};
 use polym_core::tools::worker::ToolsHandle;
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::watch;
@@ -244,6 +244,19 @@ pub async fn tool_run(ctx: State<'_, Ctx>, id: String) -> Result<u64, RunError> 
 }
 
 #[tauri::command]
+pub async fn tool_icon(ctx: State<'_, Ctx>, id: String) -> Result<tauri::ipc::Response, LauncherError> {
+    let t = ctx.tools.clone().ok_or(LauncherError::ToolEntryMissing)?;
+    t.icon(&id).await.map(tauri::ipc::Response::new).ok_or(LauncherError::ToolEntryMissing)
+}
+
+// The window title follows `ui.title` of launcher.toml (spec FR-010).
+pub fn apply_title(app: &AppHandle, title: &str) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_title(title);
+    }
+}
+
+#[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
 }
@@ -299,9 +312,17 @@ pub fn forward_drives(app: AppHandle, mut rx: watch::Receiver<DrivesSnapshot>) {
 
 pub fn forward_tools(app: AppHandle, mut rx: watch::Receiver<ToolsView>) {
     tauri::async_runtime::spawn(async move {
-        while rx.changed().await.is_ok() {
+        let mut title = String::new();
+        loop {
             let view = rx.borrow_and_update().clone();
+            if view.ui.title != title {
+                title.clone_from(&view.ui.title);
+                apply_title(&app, &title);
+            }
             let _ = app.emit(TOOLS_EVENT, view);
+            if rx.changed().await.is_err() {
+                break;
+            }
         }
     });
 }

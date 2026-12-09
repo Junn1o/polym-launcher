@@ -19,6 +19,11 @@
   let drives = $state<DrivesSnapshot | null>(null);
   let tools = $state<ToolsView | null>(null);
 
+  // Accent colour from launcher.toml (spec FR-010); the parser already replaced an invalid one by the default.
+  $effect(() => {
+    if (tools) document.documentElement.style.setProperty("--accent", tools.ui.accent);
+  });
+
   onMount(() => {
     const unlisten = ipc.onState((s) => (snapshot = s));
     const unlistenDrives = ipc.onDrives((d) => (drives = d));
@@ -37,6 +42,7 @@
     tone={snapshot.status_bar.tone}
     text={snapshot.status_bar.text}
     drives={snapshot.state === "Connected" ? driveSummary(drives) : null}
+    title={tools?.ui.title}
     onfix={() => ipc.retry()}
   />
   {#if snapshot.state === "Starting"}

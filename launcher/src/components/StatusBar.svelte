@@ -5,12 +5,19 @@
     tone,
     text,
     drives = null,
+    title = "Polym",
     onfix,
-  }: { tone: Tone; text: string; drives?: { tone: Tone; text: string } | null; onfix: () => void } = $props();
+  }: {
+    tone: Tone;
+    text: string;
+    drives?: { tone: Tone; text: string } | null;
+    title?: string;
+    onfix: () => void;
+  } = $props();
 </script>
 
 <header class="bar {tone}">
-  <span class="brand">POLYM</span>
+  <span class="brand">{title}</span>
   <span class="dot"></span>
   <span class="text">{text}</span>
   {#if drives}
@@ -32,6 +39,7 @@
     background: var(--neutral-bg);
   }
   .brand {
+    text-transform: uppercase;
     font-weight: 700;
     letter-spacing: 0.08em;
     margin-right: 8px;

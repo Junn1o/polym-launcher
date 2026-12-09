@@ -105,6 +105,7 @@ fn main() {
             commands::tools_get,
             commands::tools_refresh,
             commands::tool_run,
+            commands::tool_icon,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")
@@ -237,6 +238,10 @@ fn show_main(app: &AppHandle) {
     let Some(cfg) = app.config().app.windows.first() else { return };
     match WebviewWindowBuilder::from_config(app, cfg).and_then(|b| b.build()) {
         Ok(w) => {
+            if let Some(t) = app.try_state::<commands::Ctx>().and_then(|c| c.tools.as_ref().map(|t| t.view()))
+            {
+                let _ = w.set_title(&t.ui.title);
+            }
             let _ = w.set_focus();
         }
         Err(e) => tracing::warn!(error = %e, "không mở lại được cửa sổ"),

@@ -136,3 +136,51 @@ async fn cached_flags_apply_at_startup() {
     assert_eq!(seen.len(), 1);
     assert!(!seen[0].rename_desktop);
 }
+
+const ICONS: &str = r##"schema = 1
+
+[[tool]]
+id = "png"
+name = "Png"
+kind = "exe"
+entry = "a/a.exe"
+icon = "icons/a.png"
+
+[[tool]]
+id = "big"
+name = "Big"
+kind = "exe"
+entry = "a/a.exe"
+icon = "icons/big.svg"
+
+[[tool]]
+id = "lucide"
+name = "Lucide"
+kind = "exe"
+entry = "a/a.exe"
+icon = "lucide:wrench"
+
+[[tool]]
+id = "exe"
+name = "Exe"
+kind = "exe"
+entry = "a/a.exe"
+icon = "icons/evil.exe"
+"##;
+
+#[tokio::test]
+async fn icons_are_read_from_the_drive_with_type_and_size_limits() {
+    let fs = FakeToolFs::with_config(r"T:\launcher.toml", ICONS);
+    fs.icons.lock().unwrap().insert(PathBuf::from(r"T:\icons\a.png"), vec![1, 2, 3]);
+    fs.icons.lock().unwrap().insert(PathBuf::from(r"T:\icons\big.svg"), vec![0; 600 * 1024]);
+    fs.icons.lock().unwrap().insert(PathBuf::from(r"T:\icons\evil.exe"), vec![9]);
+    let mut r = rig(fs, Opts::default());
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    until(&mut r.view, |v| v.drive_ready).await;
+
+    assert_eq!(r.handle.icon("png").await, Some(vec![1, 2, 3]));
+    assert_eq!(r.handle.icon("big").await, None, "quá 512 KB");
+    assert_eq!(r.handle.icon("lucide").await, None);
+    assert_eq!(r.handle.icon("exe").await, None, "chỉ png/svg/ico");
+    assert_eq!(r.handle.icon("nope").await, None);
+}

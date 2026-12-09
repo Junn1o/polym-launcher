@@ -223,4 +223,5 @@ export const ipc = {
   toolsGet: () => invoke<ToolsView>("tools_get"),
   toolsRefresh: () => invoke<void>("tools_refresh"),
   toolRun: (id: string) => invoke<number>("tool_run", { id }),
+  toolIcon: (id: string) => invoke<ArrayBuffer>("tool_icon", { id }),
 };

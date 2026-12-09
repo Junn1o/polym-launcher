@@ -96,11 +96,11 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 - [X] T027 [US2] Thay `FileFeatureSource` bằng `SharedFeatures` trong `crates/polym-core/src/features.rs`; thêm `Command::FeaturesChanged` (phát lại snapshot) trong `crates/polym-core/src/flow/supervisor.rs`; nối trong `launcher/src-tauri/src/main.rs`
 - [X] T028 [US2] Cài đọc lại định kỳ, `refresh`, cập nhật cờ từ data-model.md `ToolConfig.features` (thiếu thì `true`) và `nudge` trong `crates/polym-core/src/tools/worker.rs` cho T025 qua
-- [ ] T029 [US2] Khi `ToolsView.ui.title` đổi, gọi `set_title` cho cửa sổ `main` (nếu còn) trong `launcher/src-tauri/src/commands.rs` hoặc chỗ forward `tools-changed`
-- [ ] T030 [US2] Lệnh `tool_icon(id)` trong `launcher/src-tauri/src/commands.rs` + `ToolsHandle::icon`: chỉ `.png/.svg/.ico`, ≤ 512 KB, đọc có timeout, trả `tauri::ipc::Response` (research R10)
-- [ ] T031 [US2] Hoàn thiện `launcher/src/components/ToolIcon.svelte`: `lucide:<tên>` tải lười bằng `import.meta.glob` trên `@lucide/svelte/icons/*.svelte`; đường dẫn ảnh gọi `toolIcon` → blob URL, nhớ theo đường dẫn; lỗi hoặc tên không có → icon mặc định theo kiểu
-- [ ] T032 [US2] Trong `launcher/src/screens/Home.svelte`: khung data-model.md `ToolConfig.ui.announcement` (rỗng thì ẩn), hàng thẻ ghim từ `ToolsView.pinned` (bấm như màn Công cụ qua `launcher/src/components/ToolGrid.svelte`, đã dùng chung với `Tools.svelte` từ T023); nút "Làm mới" trong `launcher/src/screens/Tools.svelte`
-- [ ] T033 [US2] Đặt biến CSS `--accent` từ data-model.md `ToolConfig.ui.accent` (parser đã thay màu sai bằng mặc định) và tiêu đề thanh trên từ data-model.md `ToolConfig.ui.title` trong `launcher/src/App.svelte`, dùng `--accent` cho màu nhấn hiện có trong `launcher/src/app.css`
+- [X] T029 [US2] Khi `ToolsView.ui.title` đổi, gọi `set_title` cho cửa sổ `main` (nếu còn) trong `launcher/src-tauri/src/commands.rs` hoặc chỗ forward `tools-changed`
+- [X] T030 [US2] Lệnh `tool_icon(id)` trong `launcher/src-tauri/src/commands.rs` + `ToolsHandle::icon`: chỉ `.png/.svg/.ico`, ≤ 512 KB, đọc có timeout, trả `tauri::ipc::Response` (research R10)
+- [X] T031 [US2] Hoàn thiện `launcher/src/components/ToolIcon.svelte`: `lucide:<tên>` tải lười bằng `import.meta.glob` trên `@lucide/svelte/icons/*.svelte`; đường dẫn ảnh gọi `toolIcon` → blob URL, nhớ theo đường dẫn; lỗi hoặc tên không có → icon mặc định theo kiểu
+- [X] T032 [US2] Trong `launcher/src/screens/Home.svelte`: khung data-model.md `ToolConfig.ui.announcement` (rỗng thì ẩn), hàng thẻ ghim từ `ToolsView.pinned` (bấm như màn Công cụ qua `launcher/src/components/ToolGrid.svelte`, đã dùng chung với `Tools.svelte` từ T023); nút "Làm mới" trong `launcher/src/screens/Tools.svelte`
+- [X] T033 [US2] Đặt biến CSS `--accent` từ data-model.md `ToolConfig.ui.accent` (parser đã thay màu sai bằng mặc định) và tiêu đề thanh trên từ data-model.md `ToolConfig.ui.title` trong `launcher/src/App.svelte`, dùng `--accent` cho màu nhấn hiện có trong `launcher/src/app.css`
 
 **Checkpoint**: admin đổi file, launcher theo trong ≤ 5 phút.
 

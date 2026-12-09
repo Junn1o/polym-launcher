@@ -5,6 +5,7 @@
   import UserRound from "@lucide/svelte/icons/user-round";
   import Wrench from "@lucide/svelte/icons/wrench";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
+  import ToolGrid from "../components/ToolGrid.svelte";
   import { driveSummary } from "../lib/drives";
   import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "../lib/ipc";
   import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
@@ -91,6 +92,15 @@
         {/if}
       </section>
     {:else if snapshot.connected}
+      {#if tools?.supported && tools.ui.announcement}
+        <section class="card announcement" role="status">{tools.ui.announcement}</section>
+      {/if}
+      {#if tools?.supported && tools.pinned.length > 0}
+        <section class="card">
+          <h2>Công cụ ghim</h2>
+          <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} />
+        </section>
+      {/if}
       <section class="card">
         <h1>Đã kết nối mạng công ty</h1>
         <p>Tên máy: <strong>{snapshot.connected.name || "không rõ"}</strong></p>
@@ -117,6 +127,14 @@
 </div>
 
 <style>
+  .announcement {
+    border-left: 4px solid var(--accent);
+    white-space: pre-line;
+  }
+  h2 {
+    font-size: 15px;
+    margin: 0 0 12px;
+  }
   .panel {
     display: grid;
     grid-template-columns: 200px 1fr;

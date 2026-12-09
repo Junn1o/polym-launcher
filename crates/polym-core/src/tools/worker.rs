@@ -20,6 +20,7 @@ use crate::tools::{
 
 pub const RELOAD_EVERY: Duration = Duration::from_secs(300);
 pub const READ_TIMEOUT: Duration = Duration::from_secs(10);
+pub const ICON_MAX: u64 = 512 * 1024;
 
 pub struct ToolsDeps {
     pub fs: Arc<dyn ToolFs>,
@@ -155,6 +156,22 @@ impl ToolsHandle {
 
     pub fn refresh(&self) {
         let _ = self.tx.send(Cmd::Refresh);
+    }
+
+    // research.md R10: only png/svg/ico from the tool drive, at most ICON_MAX bytes; anything else gets the default.
+    pub async fn icon(&self, tool_id: &str) -> Option<Vec<u8>> {
+        let path = {
+            let st = self.shared.state.lock().unwrap();
+            let rel = st.config.as_ref()?.tools.iter().find(|t| t.id == tool_id)?.icon.clone()?;
+            let ext = rel.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase())?;
+            if rel.starts_with("lucide:") || !matches!(ext.as_str(), "png" | "svg" | "ico") {
+                return None;
+            }
+            PathBuf::from(format!("{}:\\{}", st.tool_letter, rel.replace('/', "\\")))
+        };
+        let fs = Arc::clone(&self.shared.deps.fs);
+        let job = tokio::task::spawn_blocking(move || fs.read_icon(&path, ICON_MAX).ok());
+        tokio::time::timeout(self.shared.deps.read_timeout, job).await.ok()?.ok()?
     }
 
     pub fn events(&self) -> broadcast::Receiver<RunEvent> {
