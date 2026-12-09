@@ -690,3 +690,187 @@ impl Harness {
         self.wait_for(limit, |s| s.state == state).await
     }
 }
+
+// --- tools (005) ---
+
+use polym_core::tools::{LaunchSpec, LogLine, Output, ProcessOs, Running, ToolCache, ToolFs};
+use std::sync::Condvar;
+
+#[derive(Default)]
+pub struct FakeToolFs {
+    pub files: Mutex<HashMap<PathBuf, Result<String, std::io::ErrorKind>>>,
+    pub icons: Mutex<HashMap<PathBuf, Vec<u8>>>,
+    pub existing: Mutex<Vec<PathBuf>>,
+    pub delay: Mutex<Duration>,
+    pub reads: AtomicUsize,
+}
+
+impl FakeToolFs {
+    pub fn with_config(path: &str, text: &str) -> Self {
+        let fs = Self::default();
+        fs.set(path, text);
+        fs
+    }
+
+    pub fn set(&self, path: &str, text: &str) {
+        self.files.lock().unwrap().insert(PathBuf::from(path), Ok(text.to_string()));
+    }
+
+    pub fn fail(&self, path: &str, kind: std::io::ErrorKind) {
+        self.files.lock().unwrap().insert(PathBuf::from(path), Err(kind));
+    }
+
+    pub fn add(&self, path: &str) {
+        self.existing.lock().unwrap().push(PathBuf::from(path));
+    }
+
+    pub fn reads(&self) -> usize {
+        self.reads.load(Ordering::SeqCst)
+    }
+}
+
+impl ToolFs for FakeToolFs {
+    fn read_config(&self, path: &std::path::Path) -> std::io::Result<String> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        let delay = *self.delay.lock().unwrap();
+        if !delay.is_zero() {
+            std::thread::sleep(delay);
+        }
+        match self.files.lock().unwrap().get(path) {
+            Some(Ok(s)) => Ok(s.clone()),
+            Some(Err(k)) => Err((*k).into()),
+            None => Err(std::io::ErrorKind::NotFound.into()),
+        }
+    }
+
+    fn exists(&self, path: &std::path::Path) -> bool {
+        self.existing.lock().unwrap().iter().any(|p| p == path)
+            || self.files.lock().unwrap().contains_key(path)
+            || self.icons.lock().unwrap().contains_key(path)
+    }
+
+    fn read_icon(&self, path: &std::path::Path, max: u64) -> std::io::Result<Vec<u8>> {
+        let bytes = self.icons.lock().unwrap().get(path).cloned().ok_or(std::io::ErrorKind::NotFound)?;
+        if bytes.len() as u64 > max {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        Ok(bytes)
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct Behaviour {
+    pub exit: i32,
+    pub out: Vec<LogLine>,
+    pub stderr: Vec<String>,
+    pub hang: bool,
+    pub spawn_err: Option<u32>,
+}
+
+#[derive(Default)]
+pub struct FakeProcessOs {
+    pub behaviours: Mutex<HashMap<PathBuf, Behaviour>>,
+    pub spawned: Mutex<Vec<LaunchSpec>>,
+}
+
+impl FakeProcessOs {
+    pub fn on(&self, program: &str, b: Behaviour) {
+        self.behaviours.lock().unwrap().insert(PathBuf::from(program), b);
+    }
+
+    pub fn spawned(&self) -> Vec<LaunchSpec> {
+        self.spawned.lock().unwrap().clone()
+    }
+}
+
+impl ProcessOs for FakeProcessOs {
+    fn spawn(&self, spec: &LaunchSpec) -> Result<Box<dyn Running>, u32> {
+        self.spawned.lock().unwrap().push(spec.clone());
+        let b = self.behaviours.lock().unwrap().get(&spec.program).cloned().unwrap_or_default();
+        if let Some(code) = b.spawn_err {
+            return Err(code);
+        }
+        let output = match &spec.output {
+            Output::Piped => {
+                let (tx, rx) = mpsc::unbounded_channel();
+                for l in &b.out {
+                    let _ = tx.send(l.clone());
+                }
+                // Keep the pipe open while a hanging run is alive, like a real process.
+                Some((rx, b.hang.then_some(tx)))
+            }
+            Output::StderrFile(path) => {
+                std::fs::write(path, b.stderr.join("\n")).unwrap();
+                None
+            }
+        };
+        let (output, pipe) = match output {
+            Some((rx, tx)) => (Some(rx), tx),
+            None => (None, None),
+        };
+        Ok(Box::new(FakeRunning { exit: b.exit, hang: b.hang, output, pipe, stop: Arc::default() }))
+    }
+}
+
+pub struct FakeRunning {
+    exit: i32,
+    hang: bool,
+    output: Option<mpsc::UnboundedReceiver<LogLine>>,
+    pipe: Option<mpsc::UnboundedSender<LogLine>>,
+    stop: Arc<(Mutex<bool>, Condvar)>,
+}
+
+impl Running for FakeRunning {
+    fn take_output(&mut self) -> Option<mpsc::UnboundedReceiver<LogLine>> {
+        self.output.take()
+    }
+
+    fn wait(&mut self) -> i32 {
+        if !self.hang {
+            return self.exit;
+        }
+        let (lock, cv) = &*self.stop;
+        let mut stopped = lock.lock().unwrap();
+        while !*stopped {
+            stopped = cv.wait(stopped).unwrap();
+        }
+        self.pipe.take();
+        1
+    }
+
+    fn stopper(&self) -> Box<dyn Fn() + Send + Sync> {
+        let stop = Arc::clone(&self.stop);
+        Box::new(move || {
+            *stop.0.lock().unwrap() = true;
+            stop.1.notify_all();
+        })
+    }
+}
+
+#[derive(Default)]
+pub struct MemCache {
+    pub text: Mutex<Option<String>>,
+    pub stores: AtomicUsize,
+}
+
+impl MemCache {
+    pub fn with(text: &str) -> Self {
+        Self { text: Mutex::new(Some(text.to_string())), stores: AtomicUsize::new(0) }
+    }
+
+    pub fn get(&self) -> Option<String> {
+        self.text.lock().unwrap().clone()
+    }
+}
+
+impl ToolCache for MemCache {
+    fn load(&self) -> Option<String> {
+        self.get()
+    }
+
+    fn store(&self, text: &str) -> std::io::Result<()> {
+        self.stores.fetch_add(1, Ordering::SeqCst);
+        *self.text.lock().unwrap() = Some(text.to_string());
+        Ok(())
+    }
+}
