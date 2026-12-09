@@ -10,6 +10,16 @@
 
 Tài liệu tham chiếu: `docs/design.md` (mục 3.8, 5.1, 5.2, 5.3, D11, D13), `docs/spikes.md` (S5), `specs/004-network-drives/spec.md`, `specs/001-polym-gateway-server/spec.md` (FR-044), `.specify/memory/constitution.md`.
 
+## Clarifications
+
+### Session 2026-12-09
+
+- Q: Trên Fedora, 005 làm gì với bảng công cụ khi 004 không gắn ổ tool trên Fedora? → A: 005 chỉ làm Windows; Fedora ẩn mục "Công cụ", thẻ ghim và thông báo, ghi rõ chưa hỗ trợ; chạy công cụ trên Fedora làm ở feature sau cùng ổ mạng Fedora.
+- Q: Spike S5 chưa làm, xử lý SC-005 thế nào? → A: Đo S5 trong E2E của 005 bằng công cụ Python mẫu trên ổ tool, cả kết nối trực tiếp lẫn relay; 005 không chờ S5. Không đạt SC-005 thì ghi vào `docs/spikes.md` và mở feature sau (chép công cụ về máy hoặc cache).
+- Q: Log của công cụ `console=true` hiện ở đâu? → A: Màn "Đang chạy" trong cửa sổ launcher, mỗi lần chạy một tab log; không mở cửa sổ hệ điều hành mới; quay lại bảng công cụ thì công cụ vẫn chạy.
+- Q: Công cụ chạy ẩn lỗi khi cửa sổ launcher đang ẩn xuống khay hoặc thu nhỏ thì báo thế nào? → A: Hiện thông báo hệ thống "<tên công cụ> gặp lỗi"; bấm vào mở launcher tới thông báo lỗi. Cửa sổ đang hiện thì chỉ báo trong launcher.
+- Q: Mọi người dùng có thấy cùng danh sách công cụ không? → A: Có; chỉ lọc theo nền tảng. Giới hạn công cụ theo nhóm hay email là ngoài phạm vi (ổ tool dùng chung một credential nên ẩn thẻ không chặn được quyền đọc file).
+
 ## User Scenarios & Testing *(mandatory)*
 
 Có hai nhóm người dùng:
@@ -51,26 +61,27 @@ Admin sửa file khai báo trên ổ tool: đổi tiêu đề, màu nhấn, dòn
 3. **Given** các nhóm có thứ tự và công cụ có thứ tự trong nhóm, **When** mở mục "Công cụ", **Then** nhóm và thẻ hiện đúng thứ tự khai báo; công cụ không khai báo thứ tự đứng sau, xếp theo tên.
 4. **Given** cờ tính năng gửi file, đổi tên máy, duyệt tài khoản, **When** cờ tắt, **Then** mục tương ứng trong menu bị ẩn; bật thì hiện.
 5. **Given** icon là tên icon có sẵn (dạng `lucide:<tên>`), **When** hiển thị thẻ, **Then** dùng icon có sẵn trong launcher; **Given** icon là đường dẫn ảnh trên ổ tool (png/svg/ico), **Then** hiện ảnh đó; ảnh không tải được thì dùng icon mặc định theo kiểu công cụ.
-6. **Given** công cụ khai báo chỉ dành cho Windows, **When** chạy launcher trên Fedora, **Then** công cụ bị ẩn (và ngược lại).
+6. **Given** công cụ khai báo nền tảng không có Windows (ví dụ chỉ `linux`), **When** chạy launcher trên Windows, **Then** công cụ bị ẩn.
 7. **Given** launcher đang mở, **When** file khai báo thay đổi, **Then** launcher áp dụng thay đổi khi mở lại, khi bấm "Làm mới", hoặc chậm nhất sau 5 phút.
 
 ---
 
 ### User Story 3 - Xem log và dừng công cụ (Priority: P2)
 
-Với công cụ được admin đánh dấu cần cửa sổ log, launcher mở một cửa sổ riêng hiện trực tiếp mọi dòng công cụ in ra, có nút "Dừng". Với công cụ chạy ẩn, người dùng chỉ được báo khi công cụ lỗi.
+Với công cụ được admin đánh dấu cần log, launcher mở một tab log trong màn "Đang chạy" của launcher, hiện trực tiếp mọi dòng công cụ in ra, có nút "Dừng". Người dùng quay lại bảng công cụ được mà công cụ vẫn chạy. Với công cụ chạy ẩn, người dùng chỉ được báo khi công cụ lỗi.
 
 **Why this priority**: Cần cho công cụ chạy lâu hoặc cần theo dõi; công cụ đơn giản chạy được không cần.
 
-**Independent Test**: Chạy một công cụ có cửa sổ log in ra liên tục: dòng mới hiện ngay; bấm "Dừng" thì công cụ và mọi tiến trình con của nó dừng. Chạy một công cụ ẩn kết thúc với mã lỗi: hiện thông báo lỗi.
+**Independent Test**: Chạy một công cụ có log in ra liên tục: dòng mới hiện ngay; bấm "Dừng" thì công cụ và mọi tiến trình con của nó dừng. Chạy một công cụ ẩn kết thúc với mã lỗi: hiện thông báo lỗi.
 
 **Acceptance Scenarios**:
 
-1. **Given** công cụ khai báo cần cửa sổ log, **When** chạy, **Then** một cửa sổ log mở ra, hiện trực tiếp cả đầu ra thường và đầu ra lỗi (đầu ra lỗi có màu khác), tự cuộn xuống dòng mới.
-2. **Given** cửa sổ log đang mở, **When** bấm "Dừng", **Then** công cụ và các tiến trình con của nó dừng trong vòng 5 giây, cửa sổ ghi "Đã dừng".
-3. **Given** công cụ kết thúc, **When** nhìn cửa sổ log, **Then** cửa sổ ghi "Hoàn tất" (mã thoát 0) hoặc "Kết thúc với lỗi (mã X)", giữ nguyên nội dung, có nút "Copy log" và "Đóng".
+1. **Given** công cụ khai báo cần log, **When** chạy, **Then** launcher chuyển sang màn "Đang chạy" với một tab log mới cho lần chạy đó, hiện trực tiếp cả đầu ra thường và đầu ra lỗi (đầu ra lỗi có màu khác), tự cuộn xuống dòng mới.
+2. **Given** tab log đang mở, **When** bấm "Dừng", **Then** công cụ và các tiến trình con của nó dừng trong vòng 5 giây, tab ghi "Đã dừng".
+3. **Given** công cụ kết thúc, **When** nhìn tab log, **Then** tab ghi "Hoàn tất" (mã thoát 0) hoặc "Kết thúc với lỗi (mã X)", giữ nguyên nội dung, có nút "Copy log" và "Đóng" (đóng tab).
 4. **Given** công cụ khai báo chạy ẩn, **When** kết thúc với mã khác 0, **Then** launcher hiện thông báo "<tên công cụ> gặp lỗi" kèm nút "Xem chi tiết" (hiện các dòng cuối đầu ra lỗi) và "Copy thông tin gửi admin".
 5. **Given** công cụ chạy ẩn kết thúc bình thường, **When** kết thúc, **Then** không có thông báo nào.
+6. **Given** cửa sổ launcher đang ẩn xuống khay hoặc thu nhỏ, **When** công cụ chạy ẩn kết thúc với mã khác 0, **Then** Windows hiện thông báo hệ thống "<tên công cụ> gặp lỗi"; bấm vào thì launcher mở ra tại thông báo lỗi của kịch bản 4.
 
 ---
 
@@ -117,12 +128,12 @@ Admin lưu file khai báo bị lỗi (sai cú pháp, thiếu trường, giá tr�
 - Hai công cụ trùng mã, công cụ thuộc nhóm không tồn tại, kiểu công cụ không hợp lệ: coi là lỗi cấu hình (dòng tương ứng).
 - Màu nhấn không hợp lệ: dùng màu mặc định, không coi là lỗi toàn file.
 - Ổ tool bị ngắt khi công cụ đang chạy: công cụ có thể lỗi; launcher báo theo User Story 3 (mã thoát khác 0); không treo launcher.
-- Người dùng đóng launcher khi công cụ đang chạy: công cụ tiếp tục chạy (không bị giết); cửa sổ log đóng theo launcher.
+- Người dùng đóng launcher khi công cụ đang chạy: công cụ tiếp tục chạy (không bị giết); các tab log mất theo launcher.
 - Admin cập nhật công cụ sang thư mục phiên bản mới trong khi có người đang chạy bản cũ: người đang chạy không bị ảnh hưởng; lần bấm sau dùng bản mới.
 - Công cụ cần ghi dữ liệu: ghi vào thư mục tạm, Documents hoặc ổ share; ghi vào ổ tool bị từ chối (ổ chỉ đọc) — đây là lỗi của công cụ, launcher chỉ hiện log.
 - Tên/mô tả công cụ rất dài: thẻ cắt bớt có dấu "…", tooltip hiện đầy đủ.
 - Ảnh icon quá lớn hoặc tải chậm: không chặn hiển thị thẻ; hiện icon mặc định cho tới khi ảnh tải xong.
-- Công cụ in ra rất nhiều dòng: cửa sổ log giữ tối đa 10.000 dòng gần nhất, không làm treo launcher.
+- Công cụ in ra rất nhiều dòng: mỗi tab log giữ tối đa 10.000 dòng gần nhất, không làm treo launcher.
 - File khai báo bị đọc đúng lúc admin đang lưu dở: xử lý như file lỗi; lần đọc sau sẽ đúng.
 
 ## Requirements *(mandatory)*
@@ -165,23 +176,23 @@ Admin lưu file khai báo bị lỗi (sai cú pháp, thiếu trường, giá tr�
 
 **Log**
 
-- **FR-040**: Công cụ khai báo cần cửa sổ log MUST có cửa sổ log riêng hiện trực tiếp đầu ra thường và đầu ra lỗi (phân biệt màu), tự cuộn, giữ tối đa 10.000 dòng gần nhất.
-- **FR-041**: Cửa sổ log MUST có nút "Dừng" dừng công cụ cùng mọi tiến trình con trong vòng 5 giây; khi kết thúc hiện trạng thái và mã thoát, có "Copy log" và "Đóng".
-- **FR-042**: Công cụ chạy ẩn MUST chỉ báo khi kết thúc với mã khác 0: thông báo kèm "Xem chi tiết" (các dòng cuối đầu ra lỗi) và "Copy thông tin gửi admin".
+- **FR-040**: Công cụ khai báo cần log MUST có một tab log riêng cho mỗi lần chạy trong màn "Đang chạy" bên trong cửa sổ launcher (không mở cửa sổ hệ điều hành mới), hiện trực tiếp đầu ra thường và đầu ra lỗi (phân biệt màu), tự cuộn, giữ tối đa 10.000 dòng gần nhất.
+- **FR-041**: Tab log MUST có nút "Dừng" dừng công cụ cùng mọi tiến trình con trong vòng 5 giây; khi kết thúc hiện trạng thái và mã thoát, có "Copy log" và "Đóng".
+- **FR-042**: Công cụ chạy ẩn MUST chỉ báo khi kết thúc với mã khác 0: thông báo kèm "Xem chi tiết" (các dòng cuối đầu ra lỗi) và "Copy thông tin gửi admin". Khi cửa sổ launcher đang ẩn hoặc thu nhỏ, launcher MUST hiện thêm thông báo hệ thống "<tên công cụ> gặp lỗi"; bấm vào MUST mở launcher tới thông báo đó.
 - **FR-043**: Log của launcher MUST ghi mỗi lần chạy: mã công cụ, thời điểm bắt đầu/kết thúc, mã thoát, có bị người dùng dừng hay không.
 
 **Fedora**
 
-- **FR-050**: Trên Fedora, launcher MUST chạy công cụ kiểu chương trình khi có khai báo file chạy riêng cho Linux, và công cụ Python khi có runtime Linux khai báo hoặc Python của hệ thống; MUST ẩn công cụ kiểu bat.
+- **FR-050**: Trên Fedora, launcher MUST NOT đọc file khai báo hay chạy công cụ, và MUST ẩn mục "Công cụ", công cụ ghim và thông báo ở Trang chủ, kèm ghi chú chưa hỗ trợ. Ẩn có chủ đích theo hiến chương IX, giống `specs/004-network-drives` FR-040. Trường dành cho Linux trong file khai báo (file chạy Linux, runtime Linux, nền tảng `linux`) vẫn được kiểm tra theo FR-006 nhưng chưa dùng.
 
 ### Key Entities
 
 - **Cấu hình launcher**: phiên bản định dạng, giao diện (tiêu đề, màu nhấn, thông báo, công cụ ghim), cờ tính năng, danh sách runtime, nhóm, công cụ; trạng thái hợp lệ, dòng lỗi, thời điểm đọc.
 - **Bộ cấu hình hợp lệ gần nhất**: bản sao cấu hình hợp lệ cuối cùng, lưu cục bộ để dùng khi file lỗi hoặc ổ chưa sẵn sàng.
 - **Nhóm**: mã, tên, thứ tự.
-- **Công cụ**: mã, tên, mô tả, nhóm, thứ tự, icon, kiểu (python/exe/bat), runtime, file chạy (và file chạy Linux), tham số, cần cửa sổ log hay không, nền tảng.
+- **Công cụ**: mã, tên, mô tả, nhóm, thứ tự, icon, kiểu (python/exe/bat), runtime, file chạy (và file chạy Linux), tham số, cần log hay không, nền tảng.
 - **Runtime**: tên, đường dẫn trên ổ tool (và biến thể Linux).
-- **Lần chạy**: công cụ, thời điểm, trạng thái (đang chạy / hoàn tất / lỗi / đã dừng), mã thoát, đầu ra (khi có cửa sổ log).
+- **Lần chạy**: công cụ, thời điểm, trạng thái (đang chạy / hoàn tất / lỗi / đã dừng), mã thoát, đầu ra (khi có tab log).
 
 ## Success Criteria *(mandatory)*
 
@@ -191,14 +202,16 @@ Admin lưu file khai báo bị lỗi (sai cú pháp, thiếu trường, giá tr�
 - **SC-002**: Thay đổi của admin trong file khai báo hiện trên 100% launcher đang mở trong vòng 5 phút, không cần cài lại.
 - **SC-003**: Với file khai báo lỗi, 100% launcher vẫn hiện và chạy được bộ công cụ hợp lệ gần nhất (kiểm bằng bộ test với các loại lỗi đã liệt kê).
 - **SC-004**: Ô tìm kiếm trả kết quả tức thì (người dùng không cảm thấy chờ) với ít nhất 200 công cụ.
-- **SC-005**: Công cụ Python mẫu (import vài thư viện phổ biến) bắt đầu hiện cửa sổ/đầu ra trong dưới 5 giây qua kết nối trực tiếp và dưới 15 giây qua relay (đo trong spike S5).
+- **SC-005**: Công cụ Python mẫu (import vài thư viện phổ biến) bắt đầu hiện cửa sổ/đầu ra trong dưới 5 giây qua kết nối trực tiếp và dưới 15 giây qua relay (đo S5 trong E2E của 005; không đạt thì ghi vào `docs/spikes.md` và mở feature sau, không chặn 005).
 - **SC-006**: Bấm "Dừng" kết thúc công cụ và mọi tiến trình con trong dưới 5 giây ở 100% lần thử.
 - **SC-007**: 90% người dùng thử nghiệm tìm và chạy được một công cụ được yêu cầu trong dưới 30 giây ở lần đầu dùng.
 
 ## Assumptions
 
 - Ổ tool được gắn sẵn và chỉ đọc theo `specs/004-network-drives`; feature này phụ thuộc feature đó.
-- **Phụ thuộc spike S5 chưa xong**: tốc độ chạy Python trực tiếp từ ổ mạng qua relay so với kết nối trực tiếp chưa được đo; SC-005 là mục tiêu tạm và được chốt sau S5.
+- Ngoài phạm vi: bảng công cụ và chạy công cụ trên Fedora; làm ở feature sau cùng ổ mạng Fedora.
+- Ngoài phạm vi: giới hạn công cụ theo nhóm người dùng hay email. Mọi người dùng thấy cùng danh sách (chỉ lọc theo nền tảng), vì ổ tool dùng chung một credential Samba.
+- Spike S5 (tốc độ Python từ ổ mạng qua relay so với kết nối trực tiếp) được đo trong E2E của 005; 005 chạy công cụ thẳng từ ổ, không chép về máy.
 - Admin là người tin cậy (D14); launcher kiểm tra file để tránh lỗi soạn thảo, không nhằm chống admin cố ý gây hại. Kiểm tra đường dẫn không ra ngoài ổ tool vẫn được áp dụng.
 - Runtime Python embeddable đặt sẵn trên ổ tool (ví dụ `_runtime/python-3.12/`), đã cấu hình để thấy thư viện vendor; admin biên dịch sẵn file bytecode trên server sau mỗi lần cập nhật (design 3.8).
 - Cập nhật công cụ bằng thư mục phiên bản mới và sửa file khai báo; không ghi đè file đang được chạy.
