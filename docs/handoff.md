@@ -1,18 +1,20 @@
-# Bàn giao phiên làm việc — 2026-12-09 (004-network-drives, còn E2E)
+# Bàn giao phiên làm việc — 2026-12-09 (005-tool-panel-runner, còn E2E)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- 001, 002, 003 và PR #5 đã merge vào `master` (`17d3a40`).
-- Nhánh hiện tại: `004-network-drives`, 26 commit trên `master`, **chưa push**, chưa có PR. Working tree sạch.
-  `.specify/feature.json` trỏ `specs/004-network-drives`.
-- Spec Kit 004 đã chạy specify → clarify → plan → tasks → analyze → implement. `tasks.md`: T001–T039 và T042 xong;
-  còn **T040** (E2E đủ quickstart §2–§7) và **T041** (ghi kết quả vào `docs/spikes.md`, `docs/handoff.md`).
+- 001–004 đã merge vào `master` (`946f00f`, PR #6).
+- Nhánh hiện tại: `005-tool-panel-runner`, 21 commit trên `master`, **chưa push**, chưa có PR.
+  `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
+- Spec Kit 005 đã chạy clarify → plan → tasks → analyze → implement. `tasks.md`: T001–T050 xong; còn **T051**
+  (E2E trên máy thật theo `specs/005-tool-panel-runner/quickstart.md` §1–§8, gồm đo S5, cỡ bộ cài, RAM, bấm toast)
+  và phần kết quả của **T052** (`docs/spikes.md` mục S5 và "E2E của 005"). S5 phải xong thì 005 mới tính là xong.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
-- Server NetBird 0.85.0. Repo trên server (`/disk/polym-launcher`) vẫn ở nhánh `fix/samba-bind-all` + cherry-pick
-  `f5d095b`; lần cài tới chuyển về `master` trước. 004 không đổi gì phía server.
+- Ổ `E:` máy dev gần đầy (~200 MB trống sau khi build). Hết chỗ thì link lỗi `os error 112`; xoá
+  `target/debug/incremental` và chạy với `CARGO_INCREMENTAL=0`.
+- Server NetBird 0.85.0. 005 không đổi gì phía server; `launcher.toml` mẫu ở `docs/design.md` 5.2.
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước).
 
@@ -56,7 +58,33 @@ launcher/                app Tauri 2 + Svelte 5 (TypeScript 5)
 
 Build bộ cài: `npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`.
 
-## 4. 004-network-drives: đã làm và việc còn lại
+## 4. 005-tool-panel-runner: đã làm và việc còn lại
+
+Thiết kế: `docs/design.md` 3.8, chi tiết `specs/005-tool-panel-runner/research.md`. Fedora ẩn bảng công cụ.
+
+Đã có:
+- `crates/polym-toolcfg`: `parse` trả `LineError { line, message, unsupported_schema }`; `order` là `Option`.
+- `crates/polym-core/src/tools/`: `view.rs` (dựng nhóm, ghim), `launch.rs` (lệnh chạy python/exe/bat, env
+  `POLYM_*`), `runs.rs` (`RunRegistry`, 10.000 dòng, giữ 10 lần đã xong, không xoá lỗi ẩn chưa xem, `decode`),
+  `worker.rs` (đọc `T:\launcher.toml` khi ổ `Connected`, 10 s timeout, một lần đọc một lúc, cache
+  `%LOCALAPPDATA%\Polym\tools\launcher.toml`, nạp lại 300 s/Làm mới/đổi ổ, icon ≤ 512 KB png/svg/ico).
+  `features.rs`: `SharedFeatures`; supervisor có `Command::FeaturesChanged`.
+- `launcher/src-tauri/src/tools_win.rs`: job object (suspended → assign → resume), dừng = `TerminateJobObject`,
+  pipe đọc bằng thread, giải mã OEM khi không phải UTF-8, tool ẩn ghi stderr ra `runs\<id>.err` (giữ 19 file).
+  Test `#[ignore]` chạy thật: `cargo test -p polym-launcher -- --ignored`.
+- `commands.rs`: `tools_get/refresh`, `tool_run/stop/icon`, `tool_runs`, `run_log/close/seen`; `diagnostics_copy`
+  nhận `tool` và `tool_config`; toast khi tool ẩn lỗi lúc cửa sổ ẩn; tiêu đề cửa sổ theo `ui.title`.
+- UI: `screens/Tools.svelte` (nhóm, tìm không dấu, dải lỗi cấu hình), `screens/Runs.svelte` (tab "Đang chạy"),
+  `components/ToolGrid.svelte`/`ToolCard.svelte`/`ToolIcon.svelte`, `lib/runs.svelte.ts`, `lib/search.ts`,
+  `lib/icons.ts` (Lucide tải lười); Trang chủ có thông báo, thẻ ghim, lỗi tool ẩn chưa xem.
+
+Chưa xác minh (để E2E):
+- Bấm toast không mở được cửa sổ (plugin notification trên Windows không báo action); thay bằng hiện lỗi chưa
+  xem khi mở lại cửa sổ. Kiểm lại ở T051.
+- Pipe của tool console gãy khi launcher thoát hẳn (comment `shortcut:` trong `tools_win.rs`).
+- `diagnostics_copy` cho lỗi cấu hình dùng mã `TOOL_CONFIG` (chỉ là chuỗi trong bản copy, không có trong `ALL`).
+
+## 4b. 004-network-drives: đã làm và việc còn lại
 
 Quyết định clarify: Fedora ẩn phần ổ mạng (làm ở feature sau); gỡ cài đặt dọn ổ, credential, mục Intranet; mục
 "Ổ mạng" trên thanh điều hướng, không có màn Cài đặt; launcher chạy elevated thì báo mở lại bình thường
@@ -157,6 +185,7 @@ Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.
   `Stop-Process -Name polym-launcher`.
 - `tmpfile` trong `$(...)` mất mảng dọn dẹp; `[ -f x ] && …` cuối hàm dưới `set -e`; SIGPIPE với `pipefail`
   (từ 001, vẫn đúng cho `server/`).
+- Test tools dùng thời gian thật, thời lượng ngắn; `tokio::time::pause` cộng `spawn_blocking` gây timeout giả.
 - Git Bash đổi `/v`, `/delete`, `/c` thành đường dẫn khi gọi `reg`, `net`, `cmd`: dùng `//v` hoặc PowerShell.
   Heredoc bash nuốt `\\` trong raw string Rust: sửa chuỗi có backslash bằng công cụ Edit/Write.
 - Ổ mạng: phiên SMB đã đăng nhập sống qua `smb-rotate`; gắn lại với user + mật khẩu ghi rõ khi Windows còn phiên
