@@ -5,13 +5,18 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use polym_toolcfg::ToolConfig;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio::time::{Instant, sleep_until};
 
 use crate::drives::{DriveKind, DriveState, DrivesSnapshot};
+use crate::error::LauncherError;
 use crate::flow::state::Snapshot;
-use crate::tools::view::build;
-use crate::tools::{ConfigError, FeaturesView, Platform, ProcessOs, ToolCache, ToolFs, ToolsView, UiView};
+use crate::tools::launch::{Context, check, plan};
+use crate::tools::runs::{Run, RunError, RunEvent, RunRegistry, RunState, RunView, now};
+use crate::tools::view::{build, visible};
+use crate::tools::{
+    ConfigError, FeaturesView, LogLine, Output, Platform, ProcessOs, ToolCache, ToolFs, ToolsView, UiView,
+};
 
 pub const RELOAD_EVERY: Duration = Duration::from_secs(300);
 pub const READ_TIMEOUT: Duration = Duration::from_secs(10);
@@ -40,12 +45,14 @@ pub(crate) struct State {
     pub share_letter: char,
     pub tool_connected: bool,
     pub email: Option<String>,
+    pub runs: RunRegistry,
 }
 
 pub(crate) struct Shared {
     pub deps: ToolsDeps,
     pub state: Mutex<State>,
     pub view: watch::Sender<ToolsView>,
+    pub events: broadcast::Sender<RunEvent>,
     reading: AtomicBool,
 }
 
@@ -76,6 +83,7 @@ fn render(st: &State, os: Platform) -> ToolsView {
     v.drive_ready = st.drive_ready;
     v.config_error = st.config_error.clone();
     v.features = FeaturesView::from_config(st.config.as_ref());
+    v.running = st.runs.running_tools();
     if let Some(cfg) = &st.config {
         v.ui = UiView {
             title: cfg.ui.title.clone(),
@@ -120,13 +128,20 @@ impl ToolsHandle {
             share_letter: DriveKind::Share.default_letter(),
             tool_connected: false,
             email: None,
+            runs: RunRegistry::default(),
         };
         let initial = render(&state, deps.platform);
         let (view, _) = watch::channel(initial);
-        let shared =
-            Arc::new(Shared { deps, state: Mutex::new(state), view, reading: AtomicBool::new(false) });
+        let (events, _) = broadcast::channel(256);
+        let shared = Arc::new(Shared {
+            deps,
+            state: Mutex::new(state),
+            view,
+            events,
+            reading: AtomicBool::new(false),
+        });
         let (tx, rx) = mpsc::unbounded_channel();
-        tokio::spawn(run(Arc::clone(&shared), drives, net, rx));
+        tokio::spawn(watch_config(Arc::clone(&shared), drives, net, rx));
         Self { shared, tx }
     }
 
@@ -141,11 +156,172 @@ impl ToolsHandle {
     pub fn refresh(&self) {
         let _ = self.tx.send(Cmd::Refresh);
     }
+
+    pub fn events(&self) -> broadcast::Receiver<RunEvent> {
+        self.shared.events.subscribe()
+    }
+
+    pub fn list_runs(&self) -> Vec<RunView> {
+        self.shared.state.lock().unwrap().runs.views()
+    }
+
+    pub fn run_log(&self, run_id: u64) -> Vec<LogLine> {
+        let st = self.shared.state.lock().unwrap();
+        st.runs.get(run_id).map(|r| r.lines.iter().cloned().collect()).unwrap_or_default()
+    }
+
+    pub fn close_run(&self, run_id: u64) {
+        self.shared.state.lock().unwrap().runs.close(run_id);
+    }
+
+    pub fn mark_seen(&self, run_id: u64) {
+        self.shared.state.lock().unwrap().runs.mark_seen(run_id);
+    }
+
+    pub fn stop(&self, run_id: u64) {
+        let mut st = self.shared.state.lock().unwrap();
+        if let Some(run) = st.runs.get_mut(run_id)
+            && let Some(stop) = &run.stopper
+        {
+            run.stopped_by_user = true;
+            stop();
+        }
+    }
+
+    // Starts one run of a tool; the confirmation for a second run of a busy tool is the UI's (spec FR-035).
+    pub async fn run(&self, tool_id: &str) -> Result<u64, RunError> {
+        let shared = &self.shared;
+        let (tool, spec, id) = {
+            let mut st = shared.state.lock().unwrap();
+            if !st.drive_ready {
+                return Err(RunError::new(LauncherError::ToolDriveNotReady));
+            }
+            let cfg = st.config.as_ref().ok_or(RunError::new(LauncherError::ToolEntryMissing))?;
+            let tool = cfg
+                .tools
+                .iter()
+                .find(|t| t.id == tool_id && visible(t, shared.deps.platform))
+                .cloned()
+                .ok_or(RunError::new(LauncherError::ToolEntryMissing))?;
+            let runtimes = cfg.runtimes.clone();
+            let id = st.runs.next_id();
+            let c = Context {
+                tool_letter: st.tool_letter,
+                share_letter: st.share_letter,
+                email: st.email.as_deref(),
+                run_dir: &shared.deps.run_dir,
+                run_id: id,
+            };
+            let spec = plan(&tool, &runtimes, &c).map_err(RunError::new)?;
+            (tool, spec, id)
+        };
+
+        let (fs, process) = (Arc::clone(&shared.deps.fs), Arc::clone(&shared.deps.process));
+        let job_spec = spec.clone();
+        let kind = tool.kind;
+        let spawned = tokio::task::spawn_blocking(move || {
+            check(kind, &job_spec, fs.as_ref()).map_err(RunError::new)?;
+            process
+                .spawn(&job_spec)
+                .map_err(|w| RunError { code: LauncherError::ToolStartFailed, win32: Some(w) })
+        })
+        .await
+        .unwrap_or(Err(RunError::new(LauncherError::ToolStartFailed)));
+
+        let mut view = RunView {
+            id,
+            tool_id: tool.id.clone(),
+            tool_name: tool.name.clone(),
+            console: tool.console,
+            state: RunState::Running,
+            exit_code: None,
+            stderr_tail: Vec::new(),
+            error_seen: false,
+            error: None,
+            started_at: now().unwrap_or_default(),
+            ended_at: None,
+        };
+        let mut running = match spawned {
+            Ok(r) => r,
+            Err(e) => {
+                if e.code == LauncherError::ToolStartFailed {
+                    tracing::warn!(tool = %tool.id, run = id, win32 = ?e.win32, "không mở được công cụ");
+                    view.state = RunState::StartFailed;
+                    view.error = Some(e);
+                    view.ended_at = view.started_at.clone().into();
+                    shared.state.lock().unwrap().runs.insert(Run {
+                        view,
+                        lines: Default::default(),
+                        stopper: None,
+                        stopped_by_user: false,
+                        started: std::time::Instant::now(),
+                    });
+                }
+                return Err(e);
+            }
+        };
+
+        tracing::info!(tool = %tool.id, run = id, "bắt đầu chạy công cụ");
+        let output = running.take_output();
+        shared.state.lock().unwrap().runs.insert(Run {
+            view: view.clone(),
+            lines: Default::default(),
+            stopper: Some(running.stopper()),
+            stopped_by_user: false,
+            started: std::time::Instant::now(),
+        });
+        let _ = shared.events.send(RunEvent::Started { run: view });
+        shared.publish();
+
+        let pump = output.map(|rx| tokio::spawn(pump_lines(Arc::clone(shared), id, rx)));
+        let stderr_file = match spec.output {
+            Output::StderrFile(p) => Some(p),
+            Output::Piped => None,
+        };
+        let shared = Arc::clone(shared);
+        tokio::spawn(async move {
+            let code = tokio::task::spawn_blocking(move || running.wait()).await.unwrap_or(-1);
+            if let Some(p) = pump {
+                let _ = p.await;
+            }
+            let ended = shared.state.lock().unwrap().runs.finish(id, code, stderr_file.as_deref());
+            if let Some(run) = ended {
+                let _ = shared.events.send(RunEvent::Ended { run });
+            }
+            shared.publish();
+        });
+        Ok(id)
+    }
+}
+
+// Lines reach the UI in batches every 100 ms so a chatty tool cannot flood the IPC (research.md R7).
+async fn pump_lines(shared: Arc<Shared>, id: u64, mut rx: mpsc::UnboundedReceiver<LogLine>) {
+    let mut tick = tokio::time::interval(Duration::from_millis(100));
+    let mut batch = Vec::new();
+    loop {
+        tokio::select! {
+            line = rx.recv() => match line {
+                Some(l) => batch.push(l),
+                None => break,
+            },
+            _ = tick.tick() => flush(&shared, id, &mut batch),
+        }
+    }
+    flush(&shared, id, &mut batch);
+}
+
+fn flush(shared: &Shared, id: u64, batch: &mut Vec<LogLine>) {
+    if batch.is_empty() {
+        return;
+    }
+    let lines = std::mem::take(batch);
+    shared.state.lock().unwrap().runs.push_lines(id, &lines);
+    let _ = shared.events.send(RunEvent::Lines { run_id: id, lines });
 }
 
 type ReadResult = Option<io::Result<String>>;
 
-async fn run(
+async fn watch_config(
     shared: Arc<Shared>,
     mut drives: watch::Receiver<DrivesSnapshot>,
     mut net: watch::Receiver<Snapshot>,
