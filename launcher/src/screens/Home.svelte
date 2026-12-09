@@ -3,19 +3,21 @@
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
   import UserRound from "@lucide/svelte/icons/user-round";
+  import Wrench from "@lucide/svelte/icons/wrench";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import { driveSummary } from "../lib/drives";
   import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "../lib/ipc";
   import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
+  import Tools from "./Tools.svelte";
 
   let {
     snapshot,
     drives,
     tools,
   }: { snapshot: Snapshot; drives: DrivesSnapshot | null; tools: ToolsView | null } = $props();
-  let page = $state<"home" | "approve" | "drives" | "account">("home");
+  let page = $state<"home" | "tools" | "approve" | "drives" | "account">("home");
   const summary = $derived(driveSummary(drives));
   let background = $state(true);
   let editing = $state(false);
@@ -25,6 +27,7 @@
   $effect(() => {
     if (!snapshot.approve_menu && page === "approve") page = "home";
     if (!drives && page === "drives") page = "home";
+    if (!tools?.supported && page === "tools") page = "home";
   });
 </script>
 
@@ -33,6 +36,11 @@
     <button class:active={page === "home"} onclick={() => (page = "home")}>
       <House size={18} /> Trang chủ
     </button>
+    {#if tools?.supported}
+      <button class:active={page === "tools"} onclick={() => (page = "tools")}>
+        <Wrench size={18} /> Công cụ
+      </button>
+    {/if}
     {#if snapshot.approve_menu}
       <button class:active={page === "approve"} onclick={() => (page = "approve")}>
         <BadgeCheck size={18} /> Duyệt TK
@@ -48,7 +56,9 @@
     </button>
   </nav>
   <main>
-    {#if page === "approve"}
+    {#if page === "tools" && tools}
+      <Tools {tools} />
+    {:else if page === "approve"}
       <Pending origin="menu" />
     {:else if page === "drives" && drives}
       <Drives {drives} online={snapshot.state === "Connected"} />

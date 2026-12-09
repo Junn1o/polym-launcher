@@ -71,6 +71,7 @@ fn main() {
             let tools = drives.as_ref().and_then(|d| start_tools(&log_dir, d, &handle));
             if let Some(t) = &tools {
                 commands::forward_tools(app.handle().clone(), t.subscribe());
+                commands::forward_runs(app.handle().clone(), t.events());
             }
             app.manage(commands::Ctx { handle, drives, tools, log_dir: log_dir.clone(), settings });
             build_tray(app.handle())?;
@@ -102,6 +103,7 @@ fn main() {
             commands::drives_clear_conflict,
             commands::tools_get,
             commands::tools_refresh,
+            commands::tool_run,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")

@@ -67,7 +67,8 @@ Nguồn: `docs/design.md` 3.8, 5.2, 5.3; spec 005 (đã clarify 2026-12-09); cod
     Toolhelp32). Như vậy mọi tiến trình con đều nằm trong job ngay từ đầu.
   - Job **không** đặt `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: launcher thoát thì công cụ vẫn chạy (FR-036).
   - "Dừng" gọi `TerminateJobObject` nên dừng cả cây tiến trình gần như ngay (FR-041, SC-006 ≤ 5 s).
-  - `console = false` thêm `CREATE_NO_WINDOW` (python, bat không hiện cửa sổ đen; GUI của công cụ vẫn hiện).
+  - Mọi lần chạy dùng `CREATE_NO_WINDOW` (python, bat không hiện cửa sổ đen; đầu ra có log đi qua pipe; GUI của
+    công cụ vẫn hiện).
   - Không bao giờ nâng quyền (FR-034). Launcher elevated thì 004 không gắn ổ, nên không có công cụ để chạy.
   - windows-sys thêm features `Win32_System_JobObjects`, `Win32_System_Diagnostics_ToolHelp`.
 - **Rationale**: chỉ job object mới dừng được cả cháu chắt (cmd → python → …). Tạo suspended để không lọt tiến

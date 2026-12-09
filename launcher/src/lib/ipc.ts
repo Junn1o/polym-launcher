@@ -32,7 +32,12 @@ export type ErrorCode =
   | "SMB_DENIED"
   | "SMB_SECURITY"
   | "SMB_OTHER"
-  | "DRIVE_ELEVATED";
+  | "DRIVE_ELEVATED"
+  | "TOOL_DRIVE_NOT_READY"
+  | "TOOL_RUNTIME_MISSING"
+  | "TOOL_ENTRY_MISSING"
+  | "TOOL_START_FAILED"
+  | "TOOL_FAILED";
 
 export interface LauncherError {
   code: ErrorCode;
@@ -105,6 +110,32 @@ export interface ToolsView {
   running: string[];
 }
 
+export type RunState = "starting" | "running" | "succeeded" | "failed" | "stopped" | "start_failed";
+
+export interface RunView {
+  id: number;
+  tool_id: string;
+  tool_name: string;
+  console: boolean;
+  state: RunState;
+  exit_code: number | null;
+  stderr_tail: string[];
+  error_seen: boolean;
+  error: { code: ErrorCode; win32: number | null } | null;
+  started_at: string;
+  ended_at: string | null;
+}
+
+export interface LogLine {
+  stream: "out" | "err";
+  text: string;
+}
+
+export type RunEvent =
+  | { kind: "started"; run: RunView }
+  | { kind: "lines"; run_id: number; lines: LogLine[] }
+  | { kind: "ended"; run: RunView };
+
 export interface Invite {
   email: string;
   name: string;
@@ -160,6 +191,7 @@ export const ipc = {
     listen<DrivesSnapshot | null>("drives-changed", (e) => cb(e.payload)),
   onTools: (cb: (v: ToolsView) => void): Promise<UnlistenFn> =>
     listen<ToolsView>("tools-changed", (e) => cb(e.payload)),
+  onRun: (cb: (e: RunEvent) => void): Promise<UnlistenFn> => listen<RunEvent>("tool-run", (e) => cb(e.payload)),
   appReady: () => invoke<void>("app_ready"),
   backgroundGet: () => invoke<boolean>("background_get"),
   backgroundSet: (enabled: boolean) => invoke<void>("background_set", { enabled }),
@@ -190,4 +222,5 @@ export const ipc = {
   drivesOpen: (kind: DriveKind) => invoke<void>("drives_open", { kind }),
   toolsGet: () => invoke<ToolsView>("tools_get"),
   toolsRefresh: () => invoke<void>("tools_refresh"),
+  toolRun: (id: string) => invoke<number>("tool_run", { id }),
 };

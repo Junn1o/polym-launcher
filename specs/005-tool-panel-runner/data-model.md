@@ -61,7 +61,9 @@ khởi động ──không cache──────────▶ config = None
 | `cwd` | PathBuf | thư mục cha của entry, ổ chữ cái |
 | `env` | Vec<(String, String)> | `POLYM_SHARE`, `POLYM_USER`, biến Python (research R5) |
 | `output` | `Piped \| StderrFile(PathBuf)` | theo `console` (R7) |
-| `hidden` | bool | `!console` → `CREATE_NO_WINDOW` |
+
+Mọi lần chạy dùng `CREATE_NO_WINDOW`: công cụ có log đọc qua pipe, công cụ ẩn không cần cửa sổ console; GUI của
+công cụ vẫn hiện.
 
 Lỗi: `TOOL_RUNTIME_MISSING`, `TOOL_ENTRY_MISSING` (kiểm qua `ToolFs`), `TOOL_DRIVE_NOT_READY` (ổ chưa sẵn sàng),
 `TOOL_START_FAILED` (`spawn` lỗi; giữ mã Win32).

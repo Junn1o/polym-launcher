@@ -11,6 +11,7 @@ const ALL: ErrorCode[] = [
   "INVALID_KEY", "ADMIN_RESET_FORBIDDEN", "NOT_LOCAL_USER", "NO_RECOVERY_KEY",
   "SMB_UNREACHABLE", "SMB_AUTH", "DRIVE_LETTER_TAKEN", "SMB_CONFLICT", "DRIVE_IN_USE", "SMB_DENIED",
   "SMB_SECURITY", "SMB_OTHER", "DRIVE_ELEVATED",
+  "TOOL_DRIVE_NOT_READY", "TOOL_RUNTIME_MISSING", "TOOL_ENTRY_MISSING", "TOOL_START_FAILED", "TOOL_FAILED",
 ];
 
 describe("messages", () => {
@@ -76,5 +77,12 @@ describe("messages", () => {
       const m = messageFor(code, "T");
       if (m) expect(m.text, code).not.toMatch(/\d{2,}|\{L\}/);
     }
+  });
+
+  // specs/005-tool-panel-runner/contracts/ui-screens.md
+  it("uses the exact tool sentences", () => {
+    expect(ERRORS.TOOL_RUNTIME_MISSING.text).toBe("Thiếu môi trường chạy cho công cụ này. Hãy báo admin.");
+    expect(ERRORS.TOOL_ENTRY_MISSING.text).toBe("Không tìm thấy file của công cụ. Hãy báo admin.");
+    expect(messageFor("TOOL_FAILED", undefined, "Resize ảnh")!.text).toBe("Resize ảnh gặp lỗi.");
   });
 });

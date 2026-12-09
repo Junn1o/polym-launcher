@@ -84,7 +84,6 @@ fn python_runs_the_drive_runtime_with_no_bytecode_and_no_user_site() {
     assert_eq!(env(&s, "PYTHONNOUSERSITE"), Some("1"));
     assert_eq!(env(&s, "PYTHONIOENCODING"), Some("utf-8"));
     assert_eq!(env(&s, "PYTHONUNBUFFERED"), None, "chỉ bật khi có log");
-    assert!(s.hidden);
     assert_eq!(s.output, Output::StderrFile(PathBuf::from("/runs").join("7.err")));
 }
 
@@ -93,7 +92,6 @@ fn console_python_is_unbuffered_and_piped() {
     let s = spec_for("live", &ctx('T'));
     assert_eq!(env(&s, "PYTHONUNBUFFERED"), Some("1"));
     assert_eq!(s.output, Output::Piped);
-    assert!(!s.hidden);
 }
 
 #[test]

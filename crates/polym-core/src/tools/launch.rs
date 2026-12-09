@@ -22,7 +22,6 @@ pub struct LaunchSpec {
     pub cwd: PathBuf,
     pub env: Vec<(String, String)>,
     pub output: Output,
-    pub hidden: bool,
 }
 
 pub struct Context<'a> {
@@ -80,14 +79,7 @@ pub fn plan(
     } else {
         Output::StderrFile(c.run_dir.join(format!("{}.err", c.run_id)))
     };
-    Ok(LaunchSpec {
-        program: program.into(),
-        args,
-        cwd: folder_of(&entry).into(),
-        env,
-        output,
-        hidden: !tool.console,
-    })
+    Ok(LaunchSpec { program: program.into(), args, cwd: folder_of(&entry).into(), env, output })
 }
 
 pub fn check(kind: ToolKind, spec: &LaunchSpec, fs: &dyn ToolFs) -> Result<(), LauncherError> {

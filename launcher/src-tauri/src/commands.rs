@@ -12,6 +12,7 @@ use polym_core::onboard::PendingAccount;
 use polym_core::recovery::ResetOptions;
 use polym_core::secret::Secret;
 use polym_core::tools::ToolsView;
+use polym_core::tools::runs::{RunError, RunEvent};
 use polym_core::tools::worker::ToolsHandle;
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
@@ -26,6 +27,7 @@ use crate::settings::Settings;
 pub const STATE_EVENT: &str = "state-changed";
 pub const DRIVES_EVENT: &str = "drives-changed";
 pub const TOOLS_EVENT: &str = "tools-changed";
+pub const RUN_EVENT: &str = "tool-run";
 
 pub struct Ctx {
     pub handle: Handle,
@@ -231,6 +233,16 @@ pub fn tools_refresh(ctx: State<'_, Ctx>) {
     }
 }
 
+fn tools(ctx: &Ctx) -> Result<&ToolsHandle, RunError> {
+    ctx.tools.as_ref().ok_or(RunError::new(LauncherError::ToolDriveNotReady))
+}
+
+#[tauri::command]
+pub async fn tool_run(ctx: State<'_, Ctx>, id: String) -> Result<u64, RunError> {
+    let t = tools(&ctx)?.clone();
+    t.run(&id).await
+}
+
 #[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
@@ -290,6 +302,21 @@ pub fn forward_tools(app: AppHandle, mut rx: watch::Receiver<ToolsView>) {
         while rx.changed().await.is_ok() {
             let view = rx.borrow_and_update().clone();
             let _ = app.emit(TOOLS_EVENT, view);
+        }
+    });
+}
+
+pub fn forward_runs(app: AppHandle, mut rx: tokio::sync::broadcast::Receiver<RunEvent>) {
+    use tokio::sync::broadcast::error::RecvError;
+    tauri::async_runtime::spawn(async move {
+        loop {
+            match rx.recv().await {
+                Ok(event) => {
+                    let _ = app.emit(RUN_EVENT, event);
+                }
+                Err(RecvError::Lagged(n)) => tracing::warn!(skipped = n, "bỏ qua sự kiện công cụ"),
+                Err(RecvError::Closed) => break,
+            }
         }
     });
 }
