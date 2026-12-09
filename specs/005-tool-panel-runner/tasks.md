@@ -160,9 +160,9 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T048 [P] Fedora: Trang chủ hiện "Công cụ chưa hỗ trợ trên Fedora", ẩn mục Công cụ, Đang chạy, thông báo, ghim khi `tools.supported = false` trong `launcher/src/screens/Home.svelte`
-- [ ] T049 [P] Cập nhật comment cũ ở `crates/polym-core/src/features.rs` (nói "Feature 005 points it at the tool drive") và `docs/design.md` 3.8 (cửa sổ log → tab "Đang chạy"; bat chạy qua Rust std thay `cmd.exe /c` tự ghép; Fedora ẩn ở 005)
-- [ ] T050 Chạy toàn bộ kiểm tra cục bộ: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`
+- [X] T048 [P] Fedora: Trang chủ hiện "Công cụ chưa hỗ trợ trên Fedora", ẩn mục Công cụ, Đang chạy, thông báo, ghim khi `tools.supported = false` trong `launcher/src/screens/Home.svelte`
+- [X] T049 [P] Cập nhật comment cũ ở `crates/polym-core/src/features.rs` (nói "Feature 005 points it at the tool drive") và `docs/design.md` 3.8 (cửa sổ log → tab "Đang chạy"; bat chạy qua Rust std thay `cmd.exe /c` tự ghép; Fedora ẩn ở 005)
+- [X] T050 Chạy toàn bộ kiểm tra cục bộ: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`
 - [ ] T051 E2E trên máy thật theo `specs/005-tool-panel-runner/quickstart.md` §1–§8, gồm đo S5 (§7), cỡ bộ cài, RAM launcher và RAM WebView2 (§8, hiến chương I), và kiểm bấm toast (R9)
 - [ ] T052 Ghi kết quả vào `docs/spikes.md` (mục S5 và "E2E của 005") và cập nhật `docs/handoff.md`
 

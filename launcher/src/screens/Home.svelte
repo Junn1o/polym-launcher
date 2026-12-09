@@ -89,7 +89,7 @@
     </button>
   </nav>
   <main>
-    {#each unseen as r (r.id)}
+    {#each tools?.supported ? unseen : [] as r (r.id)}
       <ErrorPanel
         code="TOOL_FAILED"
         text="{r.tool_name} gặp lỗi."
@@ -149,6 +149,9 @@
           <h2>Công cụ ghim</h2>
           <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
         </section>
+      {/if}
+      {#if tools && !tools.supported}
+        <p class="muted">Công cụ chưa hỗ trợ trên Fedora</p>
       {/if}
       <section class="card">
         <h1>Đã kết nối mạng công ty</h1>

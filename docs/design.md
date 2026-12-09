@@ -256,11 +256,12 @@ START
   Biến môi trường: `PYTHONDONTWRITEBYTECODE=1`, `PYTHONNOUSERSITE=1`, `POLYM_SHARE=P:\`, `POLYM_USER=<email>`.
   Admin phải chạy `python -m compileall` trên server sau mỗi lần cập nhật, để client import nhanh từ `.pyc` (client không ghi được cache lên ổ chỉ đọc).
 - **exe** (Rust...): chạy trực tiếp, cwd = thư mục tool.
-- **bat**: `cmd.exe /c "<entry>"`, cwd = thư mục tool **trên ổ chữ cái `T:`**, không dùng UNC.
-- `console = true`: launcher mở cửa sổ log riêng, hiện stdout/stderr trực tiếp, có nút Dừng. `console = false`: chạy ẩn, chỉ hiện toast khi lỗi (exit code ≠ 0).
+- **bat**: launcher gọi thẳng file `.bat` qua Rust std (std tự đưa qua `cmd.exe` và escape tham số, vá CVE-2024-24576), không tự ghép `cmd.exe /c`. cwd = thư mục tool **trên ổ chữ cái `T:`**, không dùng UNC.
+- Mọi tool chạy trong một Windows job object, không mở cửa sổ console. Dừng = kết thúc cả cây tiến trình.
+- `console = true`: stdout/stderr hiện trực tiếp trong tab "Đang chạy" của launcher, có nút Dừng. `console = false`: chạy ẩn, stderr ghi ra file; lỗi (exit code ≠ 0) thì báo trong cửa sổ launcher, và hiện toast nếu cửa sổ đang ẩn.
 - Tool phải ghi dữ liệu ra `%TEMP%`, Documents hoặc `P:\`, vì thư mục tool chỉ đọc.
 - **Cập nhật tool**: admin deploy sang thư mục version mới (`tool/resize/1.5.0/`) rồi sửa `entry` trong `launcher.toml`. Không ghi đè file đang có người chạy.
-- Fedora: hỗ trợ `kind = "exe"` khi có `entry_linux`, và Python khi có `runtime_linux` hoặc python3 của hệ thống. Bỏ qua `bat`.
+- Fedora: feature 005 ẩn bảng công cụ ("Công cụ chưa hỗ trợ trên Fedora"). Dự kiến sau này: hỗ trợ `kind = "exe"` khi có `entry_linux`, và Python khi có `runtime_linux` hoặc python3 của hệ thống. Bỏ qua `bat`.
 
 ### 3.9 Gửi file P2P
 - **Danh bạ**: private `GET /peers` trả về các peer online: tên hiển thị, user, IP NetBird, launcher có đang bật nhận file không (heartbeat 30 giây qua `POST /presence`).
