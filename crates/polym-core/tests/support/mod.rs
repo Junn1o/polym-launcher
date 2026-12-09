@@ -645,13 +645,31 @@ pub fn start_full(
     store: Arc<FakeStore>,
     approve_menu: bool,
 ) -> Harness {
+    start_deps(cli, onboard, private, store, Arc::new(Flag(approve_menu)))
+}
+
+pub fn start_features(
+    cli: Arc<FakeCli>,
+    onboard: Arc<FakeOnboard>,
+    features: Arc<dyn FeatureSource>,
+) -> Harness {
+    start_deps(cli, onboard, FakePrivate::new(), FakeStore::new(), features)
+}
+
+fn start_deps(
+    cli: Arc<FakeCli>,
+    onboard: Arc<FakeOnboard>,
+    private: Arc<FakePrivate>,
+    store: Arc<FakeStore>,
+    features: Arc<dyn FeatureSource>,
+) -> Harness {
     let invites = FakeInvites::new();
     let handle = Handle::start(Deps {
         site: Site::new("vpn.junnio.online"),
         cli: Arc::clone(&cli) as _,
         onboard: Arc::clone(&onboard) as _,
         invites: Arc::clone(&invites) as _,
-        features: Arc::new(Flag(approve_menu)),
+        features,
         private: Arc::clone(&private) as _,
         store: Arc::clone(&store) as _,
     });

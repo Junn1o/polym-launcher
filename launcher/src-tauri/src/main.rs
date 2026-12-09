@@ -14,7 +14,7 @@ use std::sync::Arc;
 use polym_core::drives::worker::DrivesHandle;
 #[cfg(windows)]
 use polym_core::drives::worker::{DrivesDeps, RETRY_DELAYS};
-use polym_core::features::FileFeatureSource;
+use polym_core::features::SharedFeatures;
 use polym_core::flow::supervisor::{Deps, Handle};
 use polym_core::invite::client::InviteClient;
 use polym_core::netbird::process::ProcessNetbirdCli;
@@ -50,11 +50,12 @@ fn main() {
             let site = Site::default();
             let settings = Arc::new(Settings::load(log_dir.with_file_name("settings.json")));
             let private = Arc::new(PrivateClient::new(&site.private_base));
+            let features = Arc::new(SharedFeatures::default());
             let deps = Deps {
                 cli: Arc::new(ProcessNetbirdCli::new(&site.domain)),
                 onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
                 invites: Arc::new(InviteClient::new(&site.api_base)),
-                features: Arc::new(FileFeatureSource::from_env()),
+                features: features.clone(),
                 private: private.clone(),
                 store: Arc::new(OsStore { settings: Arc::clone(&settings) }),
                 site,
@@ -68,7 +69,7 @@ fn main() {
             if let Some(d) = &drives {
                 commands::forward_drives(app.handle().clone(), d.subscribe());
             }
-            let tools = drives.as_ref().and_then(|d| start_tools(&log_dir, d, &handle));
+            let tools = drives.as_ref().and_then(|d| start_tools(&log_dir, d, &handle, features));
             if let Some(t) = &tools {
                 commands::forward_tools(app.handle().clone(), t.subscribe());
                 commands::forward_runs(app.handle().clone(), t.events());
@@ -154,7 +155,12 @@ fn start_drives(_: &Arc<Settings>, _: Arc<PrivateClient>, _: &Handle) -> Option<
 
 // The tool panel needs the tool drive, which exists only on Windows (spec FR-050: hidden on Fedora).
 #[cfg(windows)]
-fn start_tools(log_dir: &std::path::Path, drives: &DrivesHandle, handle: &Handle) -> Option<ToolsHandle> {
+fn start_tools(
+    log_dir: &std::path::Path,
+    drives: &DrivesHandle,
+    handle: &Handle,
+    features: Arc<SharedFeatures>,
+) -> Option<ToolsHandle> {
     use polym_core::tools::Platform;
     use polym_core::tools::worker::{READ_TIMEOUT, RELOAD_EVERY, ToolsDeps};
 
@@ -162,7 +168,14 @@ fn start_tools(log_dir: &std::path::Path, drives: &DrivesHandle, handle: &Handle
         fs: Arc::new(tools_win::WinToolFs),
         process: Arc::new(tools_win::WinProcessOs),
         cache: Arc::new(tools_win::FileCache { path: log_dir.with_file_name("tools").join("launcher.toml") }),
-        on_features: Box::new(|_| {}),
+        on_features: {
+            let handle = handle.clone();
+            Box::new(move |f| {
+                if features.set(f) {
+                    handle.send(polym_core::flow::supervisor::Command::FeaturesChanged);
+                }
+            })
+        },
         platform: Platform::Windows,
         reload_every: RELOAD_EVERY,
         read_timeout: READ_TIMEOUT,
@@ -176,7 +189,12 @@ fn start_tools(log_dir: &std::path::Path, drives: &DrivesHandle, handle: &Handle
 }
 
 #[cfg(not(windows))]
-fn start_tools(_: &std::path::Path, _: &DrivesHandle, _: &Handle) -> Option<ToolsHandle> {
+fn start_tools(
+    _: &std::path::Path,
+    _: &DrivesHandle,
+    _: &Handle,
+    _: Arc<SharedFeatures>,
+) -> Option<ToolsHandle> {
     None
 }
 

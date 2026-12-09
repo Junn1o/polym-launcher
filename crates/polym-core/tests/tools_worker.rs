@@ -86,3 +86,53 @@ async fn override_path_is_read_without_the_drive() {
     let v = until(&mut r.view, |v| v.drive_ready).await;
     assert_eq!(tool_ids(&v), ["hello"]);
 }
+
+#[tokio::test]
+async fn reloads_on_the_timer() {
+    let o = Opts { reload_every: Duration::from_millis(300), ..Opts::default() };
+    let mut r = rig(FakeToolFs::with_config(r"T:\launcher.toml", VALID), o);
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    until(&mut r.view, |v| v.drive_ready).await;
+    assert_eq!(r.fs.reads(), 1);
+    tokio::time::sleep(Duration::from_millis(450)).await;
+    assert_eq!(r.fs.reads(), 2);
+}
+
+#[tokio::test]
+async fn refresh_reads_now_and_picks_up_changes() {
+    let mut r = rig(FakeToolFs::with_config(r"T:\launcher.toml", VALID), Opts::default());
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    until(&mut r.view, |v| v.drive_ready).await;
+    r.fs.set(r"T:\launcher.toml", &VALID.replace("Xưởng", "Mới"));
+    r.handle.refresh();
+    until(&mut r.view, |v| v.ui.title == "Mới").await;
+}
+
+#[tokio::test]
+async fn new_flags_reach_the_supervisor() {
+    let off = format!("{VALID}\n[features]\napprove_pending = false\n");
+    let mut r = rig(FakeToolFs::with_config(r"T:\launcher.toml", &off), Opts::default());
+    r.drives.send(drives(DriveState::Connected, 'T')).unwrap();
+    let v = until(&mut r.view, |v| v.drive_ready).await;
+    assert!(!v.features.approve_pending);
+    assert!(v.features.send_file, "thiếu khoá thì bật");
+    let seen = r.features.lock().unwrap().clone();
+    assert_eq!(seen.len(), 1);
+    assert!(!seen[0].approve_pending);
+}
+
+#[tokio::test]
+async fn no_config_keeps_every_flag_on() {
+    let r = rig(FakeToolFs::default(), Opts::default());
+    assert_eq!(r.view.borrow().features, polym_core::tools::FeaturesView::ALL_ON);
+    assert!(r.features.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn cached_flags_apply_at_startup() {
+    const OFF: &str = "schema = 1\n[features]\nrename_desktop = false\n";
+    let r = rig(FakeToolFs::default(), Opts { cache: Some(OFF), ..Opts::default() });
+    let seen = r.features.lock().unwrap().clone();
+    assert_eq!(seen.len(), 1);
+    assert!(!seen[0].rename_desktop);
+}

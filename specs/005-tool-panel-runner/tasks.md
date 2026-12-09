@@ -89,13 +89,13 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T025 [P] [US2] Thêm test fail trước vào `crates/polym-core/tests/tools_worker.rs`: sau `reload_every` (300 s) đọc lại đúng một lần; `refresh()` đọc ngay; cấu hình mới đổi cờ → `SharedFeatures` đổi và `nudge` được gọi; không có cấu hình → mọi cờ `true` (data-model.md `ToolConfig.features`)
-- [ ] T026 [P] [US2] Sửa `crates/polym-core/tests/features.rs` theo `SharedFeatures` (mặc định bật, cập nhật từ `ToolConfig.features`); thêm test supervisor phát lại `Snapshot` với `approve_menu` mới khi nhận `Command::FeaturesChanged` trong `crates/polym-core/tests/supervisor.rs`
+- [X] T025 [P] [US2] Thêm test fail trước vào `crates/polym-core/tests/tools_worker.rs`: sau `reload_every` (300 s) đọc lại đúng một lần; `refresh()` đọc ngay; cấu hình mới đổi cờ → `SharedFeatures` đổi và `nudge` được gọi; không có cấu hình → mọi cờ `true` (data-model.md `ToolConfig.features`)
+- [X] T026 [P] [US2] Sửa `crates/polym-core/tests/features.rs` theo `SharedFeatures` (mặc định bật, cập nhật từ `ToolConfig.features`); thêm test supervisor phát lại `Snapshot` với `approve_menu` mới khi nhận `Command::FeaturesChanged` trong `crates/polym-core/tests/supervisor.rs`
 
 ### Implementation for User Story 2
 
-- [ ] T027 [US2] Thay `FileFeatureSource` bằng `SharedFeatures` trong `crates/polym-core/src/features.rs`; thêm `Command::FeaturesChanged` (phát lại snapshot) trong `crates/polym-core/src/flow/supervisor.rs`; nối trong `launcher/src-tauri/src/main.rs`
-- [ ] T028 [US2] Cài đọc lại định kỳ, `refresh`, cập nhật cờ từ data-model.md `ToolConfig.features` (thiếu thì `true`) và `nudge` trong `crates/polym-core/src/tools/worker.rs` cho T025 qua
+- [X] T027 [US2] Thay `FileFeatureSource` bằng `SharedFeatures` trong `crates/polym-core/src/features.rs`; thêm `Command::FeaturesChanged` (phát lại snapshot) trong `crates/polym-core/src/flow/supervisor.rs`; nối trong `launcher/src-tauri/src/main.rs`
+- [X] T028 [US2] Cài đọc lại định kỳ, `refresh`, cập nhật cờ từ data-model.md `ToolConfig.features` (thiếu thì `true`) và `nudge` trong `crates/polym-core/src/tools/worker.rs` cho T025 qua
 - [ ] T029 [US2] Khi `ToolsView.ui.title` đổi, gọi `set_title` cho cửa sổ `main` (nếu còn) trong `launcher/src-tauri/src/commands.rs` hoặc chỗ forward `tools-changed`
 - [ ] T030 [US2] Lệnh `tool_icon(id)` trong `launcher/src-tauri/src/commands.rs` + `ToolsHandle::icon`: chỉ `.png/.svg/.ico`, ≤ 512 KB, đọc có timeout, trả `tauri::ipc::Response` (research R10)
 - [ ] T031 [US2] Hoàn thiện `launcher/src/components/ToolIcon.svelte`: `lucide:<tên>` tải lười bằng `import.meta.glob` trên `@lucide/svelte/icons/*.svelte`; đường dẫn ảnh gọi `toolIcon` → blob URL, nhớ theo đường dẫn; lỗi hoặc tên không có → icon mặc định theo kiểu
