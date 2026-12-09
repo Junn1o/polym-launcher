@@ -136,9 +136,9 @@ test-first cho `tools::view`, `tools::launch`, `tools::runs`, task công cụ. T
 
 **Independent Test**: quickstart §6.
 
-- [ ] T042 [P] [US4] Viết test fail trước `launcher/tests/search.test.ts`: "resize", "anh", "ẢNH" khớp "Resize ảnh"; "đ" khớp "d"; tên nhóm trả cả nhóm; chuỗi rỗng trả tất cả; 200 công cụ lọc < 50 ms
-- [ ] T043 [US4] Cài `fold` và `filterTools` trong `launcher/src/lib/search.ts` (NFD, bỏ `\p{Diacritic}`, `đ`→`d`, chữ thường) cho T042 qua
-- [ ] T044 [US4] Ô "Tìm công cụ…" trong `launcher/src/screens/Tools.svelte`: đang lọc thì lưới phẳng thẻ khớp, không khớp thì "Không tìm thấy công cụ nào", xoá ô thì về lưới theo nhóm
+- [X] T042 [P] [US4] Viết test fail trước `launcher/tests/search.test.ts`: "resize", "anh", "ẢNH" khớp "Resize ảnh"; "đ" khớp "d"; tên nhóm trả cả nhóm; chuỗi rỗng trả tất cả; 200 công cụ lọc < 50 ms
+- [X] T043 [US4] Cài `fold` và `filterTools` trong `launcher/src/lib/search.ts` (NFD, bỏ `\p{Diacritic}`, `đ`→`d`, chữ thường) cho T042 qua
+- [X] T044 [US4] Ô "Tìm công cụ…" trong `launcher/src/screens/Tools.svelte`: đang lọc thì lưới phẳng thẻ khớp, không khớp thì "Không tìm thấy công cụ nào", xoá ô thì về lưới theo nhóm
 
 **Checkpoint**: tìm kiếm chạy.
 
