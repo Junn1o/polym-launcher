@@ -21,7 +21,11 @@ Việc tiếp theo, theo thứ tự:
    `child.bat` chạy, "Thoát" ở khay khi tool ẩn chạy — mục cuối cần người dùng bấm khay).
 3. Đánh `[X]` T051/T052, cập nhật file này. Trả `launcher.toml` trên server về bản gọn nếu cần (mục 4).
 4. Hỏi trước khi push và mở PR 005.
-5. Phát hiện ngoài 005, chưa sửa: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận
+5. Người dùng yêu cầu (theo skill `no-comment`): đọc hết ~302 dòng comment trong code (Rust/TS/Svelte/shell), xoá
+   comment nhắc lại code và 5 dòng kẻ phân đoạn (`crates/polym-core/tests/password_flow.rs` 34/127/308/376,
+   `crates/polym-core/tests/supervisor.rs:426`). Giữ comment giải thích lý do, trỏ spec/research, `shortcut:`.
+   Một commit riêng `refactor: drop comments that restate the code`.
+6. Phát hiện ngoài 005, chưa sửa: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận
    (002); P: `DRIVE_IN_USE` 2401 khi Remap sau đổi relay → P2P (004). Ghi ở `docs/spikes.md`.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
