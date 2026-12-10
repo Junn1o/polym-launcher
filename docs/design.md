@@ -430,6 +430,7 @@ Quy tắc:
 - Icon: nếu bắt đầu bằng `lucide:` thì dùng icon có sẵn. Ngược lại là đường dẫn tương đối trên ổ tool. Không tải được ảnh thì dùng icon mặc định theo `kind`.
 - Launcher đọc lại file khi mở, khi bấm "Làm mới", và mỗi 5 phút. File lỗi thì giữ bản hợp lệ gần nhất và hiện banner vàng "Cấu hình công cụ có lỗi (dòng X)".
 - Tool có `platforms` không khớp OS thì bị ẩn.
+- File `.exe` (và `python.exe` của runtime) trên server phải có bit thực thi (`chmod 755`). Thiếu bit này Samba từ chối, launcher báo `TOOL_START_FAILED` với mã Windows 5.
 - Admin có thể chạy `polym-admin validate-tools` trên server để kiểm tra trước khi lưu.
 
 ---
