@@ -5,7 +5,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 ## 1. Trạng thái hiện tại
 
 - 001–004 đã merge vào `master` (`946f00f`, PR #6).
-- Nhánh hiện tại: `005-tool-panel-runner`, 27 commit trên `master`, **chưa push**, chưa có PR.
+- Nhánh hiện tại: `005-tool-panel-runner`, **chưa push**, chưa có PR.
   `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
 - `tasks.md`: T001–T050 xong. **T051 (E2E) gần xong**: kết quả ở `docs/spikes.md` mục "E2E của 005" và S5
   "Kết quả bước 5" (S5 đạt). Chưa đánh `[X]` T051/T052.
