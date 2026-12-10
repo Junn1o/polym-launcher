@@ -1,15 +1,28 @@
-# Bàn giao phiên làm việc — 2026-12-10 (005-tool-panel-runner, còn E2E)
+# Bàn giao phiên làm việc — 2026-12-10 tối (005-tool-panel-runner, E2E gần xong)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
 - 001–004 đã merge vào `master` (`946f00f`, PR #6).
-- Nhánh hiện tại: `005-tool-panel-runner`, 22 commit trên `master`, **chưa push**, chưa có PR.
+- Nhánh hiện tại: `005-tool-panel-runner`, 27 commit trên `master`, **chưa push**, chưa có PR.
   `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
-- Spec Kit 005 đã chạy clarify → plan → tasks → analyze → implement. `tasks.md`: T001–T050 xong; còn **T051**
-  (E2E trên máy thật theo `specs/005-tool-panel-runner/quickstart.md` §1–§8, gồm đo S5, cỡ bộ cài, RAM, bấm toast)
-  và phần kết quả của **T052** (`docs/spikes.md` mục S5 và "E2E của 005"). S5 phải xong thì 005 mới tính là xong.
+- `tasks.md`: T001–T050 xong. **T051 (E2E) gần xong**: kết quả ở `docs/spikes.md` mục "E2E của 005" và S5
+  "Kết quả bước 5" (S5 đạt). Chưa đánh `[X]` T051/T052.
+- E2E tìm và sửa 3 lỗi: icon Lucide alias (`7dd9855`), CSP thiếu `blob:` cho icon ảnh (`bf7ee04`), log tool console
+  chạy lâu không cập nhật (`b8b0365`, `SvelteMap`; test runes chạy với `launcher/tests/env/client.ts`).
+- Bộ cài mới nhất (có `b8b0365`) đã build: `target/release-launcher/bundle/nsis/Polym_0.1.0_x64-setup.exe`
+  5.278.198 B, **chưa cài** (bản đang cài là `bf7ee04`).
+
+Việc tiếp theo, theo thứ tự:
+1. Hỏi người dùng rồi: dừng tool đang chạy, `Stop-Process -Name polym-launcher`, cài bản mới bằng `/S`, mở lại với
+   cổng CDP (mục 6). Kiểm log `child.bat` ("Ping con") hiện trực tiếp trên tab.
+2. Mục "Chưa kiểm" trong `docs/spikes.md` "E2E của 005" (thẻ xoay, "Chạy thêm một lần nữa?", đóng/mở lại cửa sổ khi
+   `child.bat` chạy, "Thoát" ở khay khi tool ẩn chạy — mục cuối cần người dùng bấm khay).
+3. Đánh `[X]` T051/T052, cập nhật file này. Trả `launcher.toml` trên server về bản gọn nếu cần (mục 4).
+4. Hỏi trước khi push và mở PR 005.
+5. Phát hiện ngoài 005, chưa sửa: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận
+   (002); P: `DRIVE_IN_USE` 2401 khi Remap sau đổi relay → P2P (004). Ghi ở `docs/spikes.md`.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
 - Ổ `E:` máy dev 120 GB. `target/debug` từng phình tới 35 GB (chủ yếu `target/debug/build`) làm link lỗi
@@ -19,15 +32,6 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước).
 
-Việc tiếp theo, theo thứ tự:
-1. Build bộ cài (`quickstart.md` §1.2), ghi cỡ (≤ 15 MB).
-2. Ổ tool trên server (`/disk/polym/tool/`, §1.3): người dùng làm, vì server chỉ đọc với Claude. Có thể viết sẵn
-   `demo/*.py`, `demo/child.bat`, `launcher.toml` mẫu vào một thư mục local để người dùng copy lên (đã đề xuất,
-   chưa được trả lời). Kiểm bằng `polym-admin validate-tools /disk/polym/tool/launcher.toml`.
-3. E2E §2–§6 trên máy Windows, kiểm bấm toast (R9).
-4. §7 đo S5, §8 đo RAM launcher và WebView2.
-5. T052: ghi `docs/spikes.md`, đánh `[X]` T051/T052, cập nhật file này. Hỏi trước khi push và mở PR.
-
 ## 2. Quy tắc bắt buộc (từ người dùng)
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
@@ -35,7 +39,8 @@ Việc tiếp theo, theo thứ tự:
   merge. Không force-push.
 - Commit và PR: không có `Co-Authored-By`, không ghi chú AI dưới bất kỳ hình thức nào. Comment trong code cũng vậy.
 - Không đưa email người dùng vào request ra dịch vụ ngoài. Không commit PAT, mật khẩu Samba, fixture có email thật.
-- **Server thật: chỉ đọc.** Mọi thay đổi trên server chỉ qua `server/install.sh`.
+- **Server thật:** cấu hình hệ thống chỉ đổi qua `server/install.sh`. Từ 2026-12-10 người dùng cho Claude ghi qua
+  SSH (không sudo) để dựng dữ liệu E2E, vd. `/disk/polym/tool/`. Lệnh `sudo` bị chế độ auto chặn.
 - Không thêm user `polym-gw` vào group `docker`.
 - Yêu cầu có hai cách hiểu khác nhau về phạm vi thì hỏi trước (như "chạy nền" ở 002).
 
@@ -88,10 +93,17 @@ Thiết kế: `docs/design.md` 3.8, chi tiết `specs/005-tool-panel-runner/rese
   `components/ToolGrid.svelte`/`ToolCard.svelte`/`ToolIcon.svelte`, `lib/runs.svelte.ts`, `lib/search.ts`,
   `lib/icons.ts` (Lucide tải lười); Trang chủ có thông báo, thẻ ghim, lỗi tool ẩn chưa xem.
 
-Chưa xác minh (để E2E):
-- Bấm toast không mở được cửa sổ (plugin notification trên Windows không báo action); thay bằng hiện lỗi chưa
-  xem khi mở lại cửa sổ. Kiểm lại ở T051.
-- Pipe của tool console gãy khi launcher thoát hẳn (comment `shortcut:` trong `tools_win.rs`).
+Trạng thái ổ tool trên server (`/disk/polym/tool/`, dựng cho E2E):
+- `_runtime/python-3.12/` (embeddable 3.12.10 + `requests`, `Pillow`, đã compileall), `demo/` (`hello.py`,
+  `fail.py`, `fail_late.py` chờ 5 s rồi lỗi, `spam.py`, `s5.py`, `child.bat`, `data.txt`, `app/app.exe` của người
+  dùng, `chmod 755`), `icons/hello.png`, `icons/fail.svg`.
+- `launcher.toml` hiện có 21 tool (12 tool giả để thử tìm kiếm), `foo = 1` trong `[ui]`, `approve_pending = false`,
+  `announcement = ""`. Bản trước từng bước: `/tmp/launcher.toml.orig`, `.good`, `.pre-search` trên server.
+- Kiểm cấu hình không cần sudo: `scp` file về rồi
+  `cargo run -q -p polym-gateway --bin polym-admin -- --config server/templates/gateway.toml.example validate-tools <file>`.
+
+Đã xác minh ở E2E: bấm toast không mở cửa sổ (R9), lỗi chưa xem hiện khi mở lại. Chưa xác minh: pipe của tool
+console gãy khi launcher thoát hẳn (comment `shortcut:` trong `tools_win.rs`).
 - `diagnostics_copy` cho lỗi cấu hình dùng mã `TOOL_CONFIG` (chỉ là chuỗi trong bản copy, không có trong `ALL`).
 
 ## 4b. 004-network-drives: đã làm và việc còn lại
@@ -162,7 +174,17 @@ Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.
   text mặc định: dùng `newline=''`, hoặc `sed -i 's/\r$//'` sau đó.
 - Log launcher: `%LOCALAPPDATA%\Polym\logs\launcher.<ngày>.log` (UTF-8, PowerShell 5.1 cần `-Encoding UTF8`).
   Cài đặt: `%LOCALAPPDATA%\Polym\settings.json`.
-- Đo RAM: đoạn PowerShell ở `specs/002-register-and-approve/quickstart.md` mục 4.
+- Đo RAM: đoạn PowerShell ở `specs/002-register-and-approve/quickstart.md` mục 4. Script `.ps1` bị execution
+  policy chặn: chạy `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`.
+- **Tự test UI không cần người dùng bấm:** mở launcher với
+  `$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222"; Start-Process <exe>` (cài ở
+  `%LOCALAPPDATA%\Polym\polym-launcher.exe`), `npm i playwright-core` trong scratchpad, `chromium.connectOverCDP
+  ("http://127.0.0.1:9222")`, trang đầu của context đầu. Không gọi `browser.close()` (có thể đóng webview); thoát
+  bằng `process.exit`. Gọi thẳng backend: `window.__TAURI_INTERNALS__.invoke("tool_runs")`, `run_log`. Nav dùng
+  `getByRole("button", { name: "Công cụ", exact: true })`. Toast và menu khay vẫn cần người dùng. Cổng 9222 mở cho
+  mọi tiến trình local khi chạy kiểu này: chỉ dùng lúc test.
+- Ép relay: người dùng chạy (admin) `netbird service reconfigure --service-env NB_FORCE_RELAY=true` / `=false`;
+  sau đó daemon Idle, launcher về Welcome, bấm "Đăng nhập".
 - bats local: `npm i bats@1.11.0` vào scratchpad rồi `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối>`.
 - Bit thực thi: `git update-index --chmod=+x <file>`.
 - Skill `netbird-docs` tra docs NetBird ở `../docs/netbird-docs` (không có `Claude.md` trong skill; đọc

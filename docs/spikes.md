@@ -178,6 +178,19 @@ Việc cần làm để chạy S5:
 - `Get-SmbConnection`: `Dialect 3.1.1`, `Signed False`. Phía server `smbstatus -b` báo `SMB3_11`, encryption `AES-128-GCM`, signing `AES-128-GMAC`. Phiên được mã hóa, nên Windows báo `Signed=False`. Mã hóa SMB3 đã bảo đảm toàn vẹn. **Đạt** yêu cầu SMB3 + ký.
 - Chưa làm: bước 5 (đo import Python qua P2P và qua relay) và bước 6 (Win10 22H2, Win11 24H2 Home).
 
+### Kết quả bước 5 (2026-12-10, E2E 005)
+
+Python 3.12.10 embeddable trên `T:\_runtime\python-3.12`, `requests` 2.34.2 và `Pillow` 13.0.0 đã compileall bằng
+chính Python 3.12. `demo/s5.py` import cả hai rồi in thời gian. Đo từ lúc bấm thẻ đến dòng đầu trong tab log (CDP):
+
+| Kết nối | Bấm → dòng đầu (ms) | Thời gian import trong script (s) |
+|---|---|---|
+| P2P, `host/host` LAN, 0,5 ms | 2993, 1899, 2017, 1952, 1836 | 2,54, 1,71, 1,83, 1,76, 1,66 |
+| Relay (`NB_FORCE_RELAY=true`, `rels://vpn.junnio.online:443`) | 4626, 3226, 2758, 2861, 3190 | 3,90, 2,91, 2,44, 2,31, 2,58 |
+
+Lần chạy đầu sau khi gắn ổ (P2P): tổng 3 s. Cùng script trên đĩa local: 0,41 s. **Đạt** SC-005 (P2P < 5 s, relay
+< 15 s). Chưa đo P2P qua Internet (hai máy khác mạng) và bước 6.
+
 ## S6: Cấu hình Traefik thật và route `/polym/onboard`
 
 **Kết luận: Phương án A làm được. Thiết kế mục 2.1 có 3 chỗ phải sửa:** cổng 8090 đã bị dùng, IP bridge khác, và file dynamic là bind-mount một file.
@@ -286,6 +299,41 @@ Lỗi tìm thấy:
   Đã sửa unit, `install.bats` chặn tái phát (research R18 của 001).
 - Server đã tự lên 0.85.0 (image `latest`); `install.sh` từ chối cho tới khi thêm 0.85.0 vào danh sách hỗ trợ.
 - Chưa ghi: mật khẩu cũ có bị từ chối sau khi đổi không (chủ dự án chỉ xác nhận mật khẩu mới vào được).
+
+## E2E của 005-tool-panel-runner (2026-12-10, chưa xong)
+
+Chạy `specs/005-tool-panel-runner/quickstart.md` trên máy dev Win11, server 0.85.0, bản `release-launcher`. Từ §5
+trở đi điều khiển UI qua CDP của WebView2 (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`,
+`playwright-core` `connectOverCDP`).
+
+| Mục | Kết quả |
+|---|---|
+| §1 bộ cài | 5.292.543 B = 5,05 MiB (004: 4,19 MiB) |
+| §2 | Pass: `hello` (env `POLYM_*`, argv, cwd `T:\demo`), exe (cwd `T:\demo\app`), `child.bat` (`cwd=T:\demo`), không có `__pycache__`, tool `linux` ẩn |
+| §3 | Pass: Dừng `child.bat` tắt cả `cmd` và 2 `ping`, `stopped_by_user=true`; `spam` giữ 10.000 dòng, dòng đầu 40001; `fail` mã 3; tool ẩn lỗi lúc cửa sổ đóng có toast; mở từ khay lỗi hiện |
+| §3 R9 | Bấm toast KHÔNG mở launcher (như dự đoán) |
+| §4 | Pass: title/accent/tool mới + Làm mới; tự nạp sau ~5 phút; `announcement=""`; `approve_pending=false`; lỗi dòng 12 giữ bộ cũ + dải vàng + gói admin, qua khởi động lại vẫn còn; `schema=2`; `foo=1`; icon `lucide:trash-2`, png, svg, file thiếu → mặc định |
+| §5 | Pass: `netbird down` thẻ mờ "Ổ công cụ chưa sẵn sàng"; `up` sáng lại, ổ `Keep` |
+| §6 | Pass (20 tool): "resize", "anh"/"ẢNH", tên nhóm, không dấu, không khớp, xoá ô |
+| §7 | Pass, xem S5 bước 5 |
+| §8 | Launcher 9,2 MB private working set (11,1 MB private bytes) sau 2 phút ở Công cụ; 10,9 MB sau `spam`. WebView2 207,5 → 267,1 MB |
+
+Lỗi tìm thấy và đã sửa:
+- `lucide:<alias>` (vd. `trash-2`) không tải: glob chỉ lấy `*.svelte`, alias chỉ có `.js` (7dd9855).
+- Icon png/svg không hiện: CSP `img-src` thiếu `blob:` (bf7ee04).
+- Log của tool console chạy lâu không lên tab tới khi tool xong hoặc đổi tab: `logs` là `$state.raw`, gán
+  `logs.byRun` không reactive. Đổi sang `SvelteMap`, test runes chạy với environment `client` (commit
+  "refresh a running tool's log tab"). **Chưa kiểm lại trên bản cài.**
+
+Phát hiện khác:
+- Exe trên server thiếu bit `x` → Samba từ chối, `TOOL_START_FAILED` win32 5. Đã ghi `docs/design.md` 5.3.
+- (002) `netbird service reconfigure` làm daemon Idle → launcher về Welcome; kết nối NetBird từ ngoài launcher thì
+  launcher vẫn đứng ở Welcome (Welcome không poll, `supervisor.rs` `poll_interval`). Bấm "Đăng nhập" là vào.
+- (004) Sau khi đổi relay → P2P, P: `Remap` gặp `DRIVE_IN_USE` (2401), StatusBar "⚠ Ổ P: lỗi".
+
+Chưa kiểm: thẻ xoay + "Chạy thêm một lần nữa?"; đóng cửa sổ khi `child.bat` chạy rồi mở lại (log tiếp tục);
+"Thoát" ở khay khi tool ẩn đang chạy (tool vẫn chạy); màu stderr / "Copy log" / "Thử lại" của `fail` (người dùng
+báo chạy được, chưa soi từng ý).
 
 ## Việc còn mở
 
