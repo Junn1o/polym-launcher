@@ -9,7 +9,7 @@
 
   const tabs = $derived(runs.list.filter((r) => r.console));
   const run = $derived(tabs.find((r) => r.id === selected) ?? tabs.at(-1) ?? null);
-  const lines = $derived(run ? (logs.byRun[run.id] ?? []) : []);
+  const lines = $derived(run ? (logs.get(run.id) ?? []) : []);
 
   let box = $state<HTMLPreElement | null>(null);
   let stick = true;
@@ -33,7 +33,7 @@
   }
 
   async function copyLog(r: RunView) {
-    const text = (logs.byRun[r.id] ?? []).map((l) => l.text).join("\n");
+    const text = (logs.get(r.id) ?? []).map((l) => l.text).join("\n");
     await navigator.clipboard.writeText(text);
     copied = "log";
   }

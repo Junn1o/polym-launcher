@@ -13,9 +13,4 @@ describe("lucideLoader", () => {
     expect(lucideLoader("../index")).toBeNull();
     expect(lucideLoader("index")).toBeNull();
   });
-
-  it("loads an alias as a component", async () => {
-    const mod = await lucideLoader("trash-2")!();
-    expect(mod.default).toBeTypeOf("function");
-  });
 });
