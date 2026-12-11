@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-10 tối (005-tool-panel-runner, E2E gần xong)
+# Bàn giao phiên làm việc — 2026-12-11 (005-tool-panel-runner, E2E xong)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -7,25 +7,18 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - 001–004 đã merge vào `master` (`946f00f`, PR #6).
 - Nhánh hiện tại: `005-tool-panel-runner`, **chưa push**, chưa có PR.
   `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
-- `tasks.md`: T001–T050 xong. **T051 (E2E) gần xong**: kết quả ở `docs/spikes.md` mục "E2E của 005" và S5
-  "Kết quả bước 5" (S5 đạt). Chưa đánh `[X]` T051/T052.
+- `tasks.md`: T001–T052 xong. Kết quả E2E ở `docs/spikes.md` mục "E2E của 005" và S5 "Kết quả bước 5".
 - E2E tìm và sửa 3 lỗi: icon Lucide alias (`7dd9855`), CSP thiếu `blob:` cho icon ảnh (`bf7ee04`), log tool console
-  chạy lâu không cập nhật (`b8b0365`, `SvelteMap`; test runes chạy với `launcher/tests/env/client.ts`).
-- Bộ cài mới nhất (có `b8b0365`) đã build: `target/release-launcher/bundle/nsis/Polym_0.1.0_x64-setup.exe`
-  5.278.198 B, **chưa cài** (bản đang cài là `bf7ee04`).
+  chạy lâu không cập nhật (`b8b0365`). Bản đang cài trên máy dev có `b8b0365`.
+- `launcher.toml` trên server vẫn là bản E2E (21 tool, mục 4); trả về bản gọn nếu cần.
 
 Việc tiếp theo, theo thứ tự:
-1. Hỏi người dùng rồi: dừng tool đang chạy, `Stop-Process -Name polym-launcher`, cài bản mới bằng `/S`, mở lại với
-   cổng CDP (mục 6). Kiểm log `child.bat` ("Ping con") hiện trực tiếp trên tab.
-2. Mục "Chưa kiểm" trong `docs/spikes.md` "E2E của 005" (thẻ xoay, "Chạy thêm một lần nữa?", đóng/mở lại cửa sổ khi
-   `child.bat` chạy, "Thoát" ở khay khi tool ẩn chạy — mục cuối cần người dùng bấm khay).
-3. Đánh `[X]` T051/T052, cập nhật file này. Trả `launcher.toml` trên server về bản gọn nếu cần (mục 4).
-4. Hỏi trước khi push và mở PR 005.
-5. Người dùng yêu cầu (theo skill `no-comment`): đọc hết ~302 dòng comment trong code (Rust/TS/Svelte/shell), xoá
+1. Hỏi trước khi push và mở PR 005.
+2. Người dùng yêu cầu (theo skill `no-comment`): đọc hết ~302 dòng comment trong code (Rust/TS/Svelte/shell), xoá
    comment nhắc lại code và 5 dòng kẻ phân đoạn (`crates/polym-core/tests/password_flow.rs` 34/127/308/376,
    `crates/polym-core/tests/supervisor.rs:426`). Giữ comment giải thích lý do, trỏ spec/research, `shortcut:`.
    Một commit riêng `refactor: drop comments that restate the code`.
-6. Phát hiện ngoài 005, chưa sửa: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận
+3. Phát hiện ngoài 005, chưa sửa: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận
    (002); P: `DRIVE_IN_USE` 2401 khi Remap sau đổi relay → P2P (004). Ghi ở `docs/spikes.md`.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.

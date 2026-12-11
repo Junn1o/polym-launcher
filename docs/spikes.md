@@ -300,7 +300,7 @@ Lỗi tìm thấy:
 - Server đã tự lên 0.85.0 (image `latest`); `install.sh` từ chối cho tới khi thêm 0.85.0 vào danh sách hỗ trợ.
 - Chưa ghi: mật khẩu cũ có bị từ chối sau khi đổi không (chủ dự án chỉ xác nhận mật khẩu mới vào được).
 
-## E2E của 005-tool-panel-runner (2026-12-10, chưa xong)
+## E2E của 005-tool-panel-runner (2026-12-10 – 2026-12-11)
 
 Chạy `specs/005-tool-panel-runner/quickstart.md` trên máy dev Win11, server 0.85.0, bản `release-launcher`. Từ §5
 trở đi điều khiển UI qua CDP của WebView2 (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`,
@@ -323,7 +323,8 @@ Lỗi tìm thấy và đã sửa:
 - Icon png/svg không hiện: CSP `img-src` thiếu `blob:` (bf7ee04).
 - Log của tool console chạy lâu không lên tab tới khi tool xong hoặc đổi tab: `logs` là `$state.raw`, gán
   `logs.byRun` không reactive. Đổi sang `SvelteMap`, test runes chạy với environment `client` (commit
-  "refresh a running tool's log tab"). **Chưa kiểm lại trên bản cài.**
+  "refresh a running tool's log tab"). Kiểm lại trên bản cài 2026-12-11: `child.bat` 2 → 7 dòng `Reply` sau 5 s,
+  không đổi tab.
 
 Phát hiện khác:
 - Exe trên server thiếu bit `x` → Samba từ chối, `TOOL_START_FAILED` win32 5. Đã ghi `docs/design.md` 5.3.
@@ -331,9 +332,14 @@ Phát hiện khác:
   launcher vẫn đứng ở Welcome (Welcome không poll, `supervisor.rs` `poll_interval`). Bấm "Đăng nhập" là vào.
 - (004) Sau khi đổi relay → P2P, P: `Remap` gặp `DRIVE_IN_USE` (2401), StatusBar "⚠ Ổ P: lỗi".
 
-Chưa kiểm: thẻ xoay + "Chạy thêm một lần nữa?"; đóng cửa sổ khi `child.bat` chạy rồi mở lại (log tiếp tục);
-"Thoát" ở khay khi tool ẩn đang chạy (tool vẫn chạy); màu stderr / "Copy log" / "Thử lại" của `fail` (người dùng
-báo chạy được, chưa soi từng ý).
+Kiểm thêm 2026-12-11 (bản cài có b8b0365), đều đạt:
+- Thẻ `child` đang chạy có biểu tượng xoay; bấm lại hiện "Công cụ đang chạy. Chạy thêm một lần nữa?" (Chạy thêm / Thôi).
+- Đóng cửa sổ (WM_CLOSE) khi `child.bat` chạy: app và `ping` vẫn sống; chạy lại exe mở cửa sổ, tab "Đang chạy" có
+  64 dòng và tiếp tục tăng (69 sau 5 s).
+- `fail`: stdout màu chữ thường, stderr đỏ `rgb(197, 48, 48)`, dòng "Kết thúc với lỗi (mã 3)" xám; "Copy log" chép
+  2 dòng output; "Thử lại" tạo lần chạy mới.
+- Dừng `child` qua nút "Dừng" tắt cả `ping` chạy bằng `start /b`.
+- "Thoát" ở khay khi `app.exe` (tool ẩn) đang chạy: launcher thoát hẳn, `app.exe` vẫn chạy.
 
 ## Việc còn mở
 
