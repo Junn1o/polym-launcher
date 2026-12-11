@@ -342,11 +342,13 @@ impl Supervisor {
 
     // While connected the launcher still asks NetBird, so a `netbird down` or an expired session from outside
     // the launcher does not leave the window saying "connected". Not during the hold after a password change:
-    // the launcher itself just ran `down` there.
+    // the launcher itself just ran `down` there. Welcome polls too, so a `netbird up` from outside is picked up.
     fn poll_interval(&self) -> Option<Duration> {
         if self.up.is_some() || self.state == AppState::Connecting {
             Some(POLL_INTERVAL)
-        } else if matches!(self.state, AppState::Connected(_)) && self.login_after.is_none() {
+        } else if (matches!(self.state, AppState::Connected(_)) && self.login_after.is_none())
+            || matches!(self.state, AppState::Welcome { .. })
+        {
             Some(CONNECTED_POLL_INTERVAL)
         } else {
             None
@@ -655,6 +657,7 @@ impl Supervisor {
                 self.set(AppState::Connected(connected_info(&status)));
             }
             Signal::Connecting if self.up.is_some() => self.set(AppState::Connecting),
+            _ if matches!(self.state, AppState::Welcome { .. }) => {}
             signal if self.up.is_none() => self.apply(signal, &status, None).await,
             _ => {}
         }

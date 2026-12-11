@@ -450,3 +450,23 @@ async fn status_error_while_connected_keeps_connected() {
     tokio::time::sleep(3 * CONNECTED_POLL_INTERVAL).await;
     assert_eq!(h.now().state, "Connected");
 }
+
+#[tokio::test(start_paused = true)]
+async fn connecting_outside_the_launcher_leaves_welcome() {
+    let mut h = start(FakeCli::new("idle"), FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.cli.set_status("connected");
+    h.wait_state(CONNECTED_POLL_INTERVAL + 2 * S, "Connected").await;
+    assert_eq!(h.cli.ups(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn polling_on_welcome_keeps_the_notice() {
+    let mut h = start(FakeCli::new("sessionexpired"), FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.cli.set_status("idle");
+    tokio::time::sleep(3 * CONNECTED_POLL_INTERVAL).await;
+    let s = h.now();
+    assert_eq!(s.state, "Welcome");
+    assert_eq!(s.notice, Some(Notice::SessionExpired));
+}
