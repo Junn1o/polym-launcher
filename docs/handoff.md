@@ -23,9 +23,10 @@ Việc tiếp theo, theo thứ tự:
 - Máy dev: launcher đã thoát; `app.exe` (tool ẩn của E2E) có thể còn chạy. `launcher.toml` server vẫn bản E2E.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
-- Ổ `E:` máy dev 120 GB. `target/debug` từng phình tới 35 GB (chủ yếu `target/debug/build`) làm link lỗi
-  `os error 112`; đã `cargo clean --profile dev` ngày 2026-12-10 (còn trống 35 GB), build sau sẽ biên dịch lại từ
-  đầu. Đầy lại thì chạy lại lệnh đó. `target/release-launcher` (1.5 GB, có bộ cài NSIS) giữ lại cho E2E.
+- Thư mục build đã chuyển khỏi ổ `E:` (từng đầy, link lỗi `os error 112`) sang
+  `G:\DATA\Project\ProjectCache\polym-launcher\target`, đặt bằng `.cargo/config.toml` (`build.target-dir`) chỉ có
+  trên máy dev, bỏ qua qua `.git/info/exclude`. Bộ cài: `<target>\release-launcher\bundle\nsis\`. Clone mới cần tạo lại
+  file đó.
 - Server NetBird 0.85.0. 005 không đổi gì phía server; `launcher.toml` mẫu ở `docs/design.md` 5.2.
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước).
@@ -161,7 +162,7 @@ Bước tiếp theo:
   `Polym/recovery` của tài khoản test (`cmdkey /delete:Polym/recovery`).
 
 - Máy dev còn ổ P:/R:/T:, credential `100.89.253.110`, ZoneMap `Ranges\Polym` và nhãn MountPoints2 của E2E 004;
-  dọn bằng `target/release-launcher/polym-launcher.exe --cleanup-drives` nếu cần.
+  dọn bằng `<target>\release-launcher\polym-launcher.exe --cleanup-drives` nếu cần.
 
 Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.exe` 8,3 MB private working set ở màn
 đã kết nối (cổng 80 MB); WebView2 tổng ~178 MB private bytes. E2E 003: `docs/spikes.md` mục "E2E của 003".
