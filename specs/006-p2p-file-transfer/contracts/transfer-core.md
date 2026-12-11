@@ -54,13 +54,15 @@ impl TransferHandle {
     pub async fn cancel(&self, id: TransferId);
     pub async fn answer(&self, offer: OfferId, accept: bool);
     pub async fn inbox_save(&self, batch: BatchId) -> Result<(), LauncherError>;
+    pub async fn inbox_skip(&self);                                               // ẩn thông báo tới lần chạy sau
     pub async fn history(&self) -> Vec<HistoryEntry>;
     pub async fn dismiss(&self, id: TransferId);                                  // bỏ khỏi danh sách đang hiện
 }
 ```
 
 `Notify` (hiện thực ở `src-tauri`): `offer_arrived(&OfferView)` (dựng cửa sổ, always-on-top, toast),
-`received(&str sender, usize n, &Path dir)` (toast "Đã nhận N file từ …"), `inbox(&InboxView)`, `receiving(bool)`
+`received(&str sender, usize n, &Path dir)` (toast "Đã nhận N file từ …", không có nút; "Mở thư mục" nằm trên thẻ
+lần nhận), `inbox(&InboxView)`, `receiving(bool)`
 (khay).
 
 ## Mã lỗi mới (`LauncherError`)

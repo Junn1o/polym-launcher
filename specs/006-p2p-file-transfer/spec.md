@@ -37,7 +37,7 @@ An mở mục "Gửi file", thấy danh bạ những máy đang online (tên, ch
 1. **Given** An mở mục "Gửi file", **When** danh bạ hiện, **Then** gồm các máy đang online trong mạng (không có máy của chính An), mỗi máy có tên hiển thị, tên người dùng, chữ cái đầu, và chấm xanh nếu đang bật "Nhận file".
 2. **Given** An chọn Bình (đang nhận) và thêm 3 file bằng kéo-thả hoặc nút "Chọn file", **When** bấm "Gửi", **Then** máy Bình hiện popup với tên người gửi, số file, tổng dung lượng, danh sách tên file, nút "Chấp nhận" / "Từ chối" và đếm ngược 60 giây; máy An hiện "Đang chờ Bình chấp nhận…".
 3. **Given** Bình bấm "Chấp nhận", **When** truyền, **Then** file đi trực tiếp giữa hai máy qua mạng công ty; cả hai bên thấy tiến trình theo từng file và tổng, kèm tốc độ và thời gian còn lại.
-4. **Given** truyền xong, **When** mọi file được kiểm tra nội dung khớp, **Then** file nằm trong `Downloads\Polym\<tên người gửi>\`, Bình nhận thông báo "Đã nhận 3 file từ An" có nút "Mở thư mục", An thấy "Đã gửi xong".
+4. **Given** truyền xong, **When** mọi file được kiểm tra nội dung khớp, **Then** file nằm trong `Downloads\Polym\<tên người gửi>\`, Bình nhận thông báo hệ thống "Đã nhận 3 file từ An" và thẻ lần nhận trong launcher có nút "Mở thư mục", An thấy "Đã gửi xong".
 5. **Given** Bình bấm "Từ chối" hoặc không bấm gì trong 60 giây, **When** popup đóng, **Then** An thấy "Bình đã từ chối" hoặc "Bình không phản hồi", không có dữ liệu nào được gửi.
 6. **Given** tên file trùng với file đã có trong thư mục nhận, **When** lưu, **Then** file mới được đặt tên kèm số thứ tự (ví dụ `bao-cao (1).xlsx`), không ghi đè file cũ.
 
@@ -81,7 +81,7 @@ Bình không online hoặc không bật "Nhận file". An vẫn chọn được 
 
 ### User Story 4 - Bật/tắt nhận file (Priority: P2)
 
-Người dùng bật hoặc tắt "Nhận file" trong Cài đặt. Khi bật, máy xuất hiện với chấm xanh trong danh bạ của người khác và có biểu tượng ở khay hệ thống. Khi tắt, máy không nhận bất kỳ kết nối gửi file nào.
+Người dùng bật hoặc tắt "Nhận file" ở đầu mục "Gửi file" hoặc ở Trang chủ (launcher không có màn Cài đặt riêng). Khi bật, máy xuất hiện với chấm xanh trong danh bạ của người khác và biểu tượng khay đổi sang dạng "đang nhận". Khi tắt, máy không nhận bất kỳ kết nối gửi file nào.
 
 **Why this priority**: Bảo vệ người không muốn bị làm phiền và giảm bề mặt tấn công. Mặc định tắt; launcher mời bật một lần ở mục "Gửi file".
 
@@ -89,10 +89,10 @@ Người dùng bật hoặc tắt "Nhận file" trong Cài đặt. Khi bật, m�
 
 **Acceptance Scenarios**:
 
-1. **Given** "Nhận file" bật, **When** launcher chạy, **Then** máy chỉ chờ nhận file trên địa chỉ mạng công ty của nó, có biểu tượng ở khay hệ thống, và báo trạng thái "đang nhận" cho danh bạ định kỳ.
+1. **Given** "Nhận file" bật, **When** launcher chạy, **Then** máy chỉ chờ nhận file trên địa chỉ mạng công ty của nó, biểu tượng khay ở dạng "đang nhận", và báo trạng thái "đang nhận" cho danh bạ định kỳ.
 2. **Given** "Nhận file" tắt, **When** có máy khác thử gửi, **Then** máy không phản hồi kết nối nào; người gửi thấy người này không nhận file trực tiếp và được gợi ý gửi vào hộp thư.
 3. **Given** một kết nối gửi file tới từ địa chỉ ngoài dải mạng công ty, **When** tới máy nhận, **Then** bị từ chối ngay, không hiện popup.
-4. **Given** người dùng đổi thư mục lưu file nhận trong Cài đặt, **When** nhận file, **Then** file nằm trong `<thư mục đã chọn>\<tên người gửi>\`.
+4. **Given** người dùng đổi thư mục lưu file nhận ở đầu mục "Gửi file", **When** nhận file, **Then** file nằm trong `<thư mục đã chọn>\<tên người gửi>\`.
 5. **Given** launcher đóng, **When** người khác xem danh bạ sau tối đa 90 giây, **Then** máy này không còn chấm xanh.
 
 ---
@@ -146,15 +146,15 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 - **FR-010**: Khi "Nhận file" bật, launcher MUST chờ nhận chỉ trên địa chỉ mạng công ty của máy, và MUST từ chối mọi kết nối có địa chỉ nguồn ngoài dải mạng công ty.
 - **FR-010a**: Bật "Nhận file" MUST NOT cần quyền admin hay UAC. Launcher dựa vào quy tắc tường lửa NetBird tự tạo cho IP NetBird. Không mở được cổng nhận (cổng bận, chưa có IP NetBird) thì "Nhận file" vẫn tắt, kèm câu giải thích và "Thử lại".
 - **FR-011**: Khi "Nhận file" tắt hoặc launcher đóng, máy MUST NOT nhận kết nối gửi file nào.
-- **FR-012**: Khi "Nhận file" bật, launcher MUST báo trạng thái "đang nhận" cho gateway mỗi 30 giây, và MUST hiện biểu tượng ở khay hệ thống chỉ khi đang bật.
-- **FR-012a**: "Nhận file" MUST mặc định tắt. Khi còn tắt và người dùng chưa đóng lời mời, mục "Gửi file" MUST hiện thẻ "Bật nhận file để đồng nghiệp gửi trực tiếp cho bạn" với nút "Bật" (dẫn tới FR-010a) và nút đóng; đã đóng thì không hiện lại, vẫn bật được trong Cài đặt.
+- **FR-012**: Khi "Nhận file" bật, launcher MUST báo trạng thái "đang nhận" cho gateway mỗi 30 giây, và biểu tượng khay hệ thống MUST đổi sang dạng "đang nhận" (icon và tooltip riêng) chỉ khi đang bật.
+- **FR-012a**: "Nhận file" MUST mặc định tắt. Khi còn tắt và người dùng chưa đóng lời mời, mục "Gửi file" MUST hiện thẻ "Bật nhận file để đồng nghiệp gửi trực tiếp cho bạn" với nút "Bật" (dẫn tới FR-010a) và nút đóng; đã đóng thì không hiện lại, vẫn bật được bằng công tắc "Nhận file" ở đầu mục "Gửi file" và ở Trang chủ.
 - **FR-013**: Máy nhận MUST xác định người gửi từ địa chỉ mạng nguồn qua danh bạ và hiện danh tính đó trong popup; không xác định được thì từ chối.
 - **FR-014**: Mỗi lời mời gửi MUST hiện popup với người gửi, số file, tổng dung lượng, danh sách tên file, "Chấp nhận" / "Từ chối" và đếm ngược 60 giây; hết giờ coi như từ chối.
 - **FR-015**: Máy nhận MUST kiểm tra dung lượng trống trước khi chấp nhận và từ chối kèm lý do nếu thiếu.
 - **FR-016**: Máy nhận MUST làm sạch tên file thành tên đơn thuần hợp lệ, không cho ghi ra ngoài thư mục nhận, và đặt tên kèm số thứ tự khi trùng.
 - **FR-017**: File MUST chỉ xuất hiện trong thư mục nhận sau khi nhận đủ và mã băm SHA-256 khớp giá trị người gửi khai báo; file không khớp MUST bị loại và báo lỗi cho cả hai bên.
-- **FR-018**: Thư mục nhận mặc định là `Downloads\Polym\<tên người gửi>\`, đổi được trong Cài đặt.
-- **FR-019**: Nhận xong MUST có thông báo hệ thống "Đã nhận N file từ <người gửi>" kèm "Mở thư mục".
+- **FR-018**: Thư mục nhận mặc định là `Downloads\Polym\<tên người gửi>\`, đổi được ở đầu mục "Gửi file".
+- **FR-019**: Nhận xong MUST có thông báo hệ thống "Đã nhận N file từ <người gửi>", và thẻ lần nhận trong launcher MUST có "Mở thư mục". Thông báo hệ thống trên Windows không có nút bấm (research R10).
 
 **Gửi và truyền**
 
@@ -186,7 +186,7 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 - **Lần truyền**: lời mời đã chấp nhận, tiến trình từng file (đã nhận bao nhiêu), trạng thái, thời điểm tiếp tục gần nhất; lưu trên đĩa ở cả hai bên tới khi xong hoặc quá 24 giờ.
 - **Mục hộp thư**: người nhận (mã user NetBird), người gửi, thời điểm, danh sách file kèm mã băm.
 - **Mục lịch sử**: chiều, người kia, file, dung lượng, thời điểm, trạng thái, nơi lưu.
-- **Cài đặt nhận**: bật/tắt nhận file, thư mục lưu.
+- **Cài đặt nhận**: bật/tắt nhận file, thư mục lưu, đã đóng lời mời bật hay chưa.
 
 ## Success Criteria *(mandatory)*
 

@@ -38,29 +38,29 @@ offer một thẻ.
 
 ## Câu thông báo
 
-| Mã / trạng thái | Câu |
-|---|---|
-| chờ | "Đang chờ Bình chấp nhận…" |
-| chuẩn bị | "Đang chuẩn bị file…" |
-| xong (gửi) | "Đã gửi xong" |
-| xong (nhận) | toast "Đã nhận 3 file từ An" + "Mở thư mục" |
-| hộp thư xong | "Đã gửi vào hộp thư của Bình" |
-| `P2P_DECLINED` | "Bình đã từ chối" |
-| `P2P_TIMEOUT` | "Bình không phản hồi" |
-| `P2P_UNREACHABLE` / `P2P_NOT_RECEIVING` | "Không gửi trực tiếp được cho Bình. Bạn có thể gửi vào hộp thư." + "Gửi vào hộp thư" |
-| `P2P_NO_SPACE` | "Máy của Bình không đủ chỗ trống" |
-| `P2P_HASH_MISMATCH` | "File <tên> bị lỗi khi truyền" + "Gửi lại file này" |
-| `P2P_INTERRUPTED` | "Gửi bị gián đoạn" + "Gửi tiếp" |
-| huỷ | bên nhận "An đã huỷ"; bên gửi "Đã huỷ" |
-| `P2P_FILE_CHANGED` | "File <tên> bị thay đổi trong lúc gửi" |
-| `P2P_FILE_READ` | "Không đọc được file <tên>. File có thể đang mở trong chương trình khác." |
-| `P2P_PORT_BUSY` | "Không bật được Nhận file vì một chương trình khác đang dùng cổng nhận." |
-| `P2P_OLD_VERSION` | "Máy của Bình cần cập nhật Polym" |
-| `P2P_BUSY` | "Máy của Bình đang có nhiều lời mời gửi. Thử lại sau ít phút." |
-| `INBOX_NOT_READY` | "Ổ chung chưa sẵn sàng" |
-| `INBOX_WRITE` | "Không chép được vào hộp thư. Ổ chung có thể đã đầy." |
-| `INBOX_HASH_MISMATCH` | "File <tên> trong hộp thư bị lỗi; file vẫn được giữ lại" |
-| thư mục | "Hãy nén thư mục thành file .zip rồi gửi" |
-| `FILE_GONE` | "File không còn ở vị trí cũ" |
+| Mã / trạng thái | Câu | "Thử lại" |
+|---|---|---|
+| chờ | "Đang chờ Bình chấp nhận…" | không |
+| chuẩn bị | "Đang chuẩn bị file…" | không |
+| xong (gửi) | "Đã gửi xong" | không |
+| xong (nhận) | toast "Đã nhận 3 file từ An" (không có nút); thẻ lần nhận có "Mở thư mục" | không |
+| hộp thư xong | "Đã gửi vào hộp thư của Bình" | không |
+| `P2P_DECLINED` | "Bình đã từ chối" | không |
+| `P2P_TIMEOUT` | "Bình không phản hồi" | có (gửi lại offer) |
+| `P2P_UNREACHABLE` / `P2P_NOT_RECEIVING` | "Không gửi trực tiếp được cho Bình. Bạn có thể gửi vào hộp thư." + "Gửi vào hộp thư" | có |
+| `P2P_NO_SPACE` | "Máy của Bình không đủ chỗ trống" | có |
+| `P2P_HASH_MISMATCH` | "File <tên> bị lỗi khi truyền" + "Gửi lại file này" | "Gửi lại file này" |
+| `P2P_INTERRUPTED` | "Gửi bị gián đoạn" + "Gửi tiếp" | "Gửi tiếp" |
+| huỷ | bên nhận "An đã huỷ"; bên gửi "Đã huỷ" | không |
+| `P2P_FILE_CHANGED` | "File <tên> bị thay đổi trong lúc gửi" | có (băm lại, gửi lại file đó) |
+| `P2P_FILE_READ` | "Không đọc được file <tên>. File có thể đang mở trong chương trình khác." | có (gửi lại file đó) |
+| `P2P_PORT_BUSY` | "Không bật được Nhận file vì một chương trình khác đang dùng cổng nhận." | có |
+| `P2P_OLD_VERSION` | "Máy của Bình cần cập nhật Polym" | không |
+| `P2P_BUSY` | "Máy của Bình đang có nhiều lời mời gửi. Thử lại sau ít phút." | có |
+| `INBOX_NOT_READY` | "Ổ chung chưa sẵn sàng" | có |
+| `INBOX_WRITE` | "Không chép được vào hộp thư. Ổ chung có thể đã đầy." | có |
+| `INBOX_HASH_MISMATCH` | "File <tên> trong hộp thư bị lỗi; file vẫn được giữ lại" | có (lưu lại batch) |
+| thư mục | "Hãy nén thư mục thành file .zip rồi gửi" | không |
+| `FILE_GONE` | "File không còn ở vị trí cũ" | không |
 
-Mọi lỗi có "Thử lại" khi phù hợp và "Copy thông tin gửi admin" (`ErrorPanel` có sẵn).
+Mọi lỗi có "Thử lại" theo cột trên và "Copy thông tin gửi admin" (`ErrorPanel` có sẵn).
