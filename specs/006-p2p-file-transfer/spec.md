@@ -14,9 +14,9 @@ Tài liệu tham chiếu: `docs/design.md` (mục 3.9, 5.1, 5.2), `specs/001-pol
 
 ### Session 2026-12-11
 
-- Q: Ai tạo quy tắc tường lửa Windows cho cổng nhận 47800? → A: `polym-helper.exe` (chỉ lệnh `firewall-p2p`), gọi lúc người dùng bật "Nhận file" lần đầu, hỏi UAC một lần; lần sau quy tắc đã có thì bỏ qua.
+- Q: Ai tạo quy tắc tường lửa Windows cho cổng nhận 47800? → A: Không cần tạo. NetBird client (0.85, kiểm trên máy dev) tự tạo quy tắc `Netbird` cho phép mọi kết nối vào IP NetBird của máy, mọi hồ sơ mạng. Không làm `polym-helper.exe`, không UAC (đổi từ câu trả lời ban đầu "helper `firewall-p2p`" sau khi kiểm máy thật, trong lúc plan).
 - Q: Trên Fedora, 006 làm những phần nào? → A: Không làm; Fedora ẩn cả mục "Gửi file" ở bản này (như 004/005), làm ở feature sau cùng ổ mạng Fedora.
-- Q: "Nhận file" mặc định bật hay tắt? → A: Tắt. Lần đầu vào mục "Gửi file" có thẻ mời bật kèm nút "Bật"; bấm thì hỏi UAC (FR-010a).
+- Q: "Nhận file" mặc định bật hay tắt? → A: Tắt. Lần đầu vào mục "Gửi file" có thẻ mời bật kèm nút "Bật"; bấm là bật ngay (FR-010a).
 - Q: Hộp thư thuộc về người dùng hay từng máy? → A: Người dùng: `_inbox\<mã user NetBird>\`; gateway thêm danh sách user đã duyệt (trừ service user); máy nào của người nhận "Lưu về máy" trước thì hộp thư trống ở mọi máy.
 - Q: Launcher thoát hẳn giữa chừng thì lần mở sau "Gửi tiếp" được không? → A: Được, trong 24 giờ; cả hai bên lưu trạng thái lần truyền xuống đĩa, người nhận chấp nhận lại rồi truyền tiếp từ phần đã nhận.
 
@@ -71,7 +71,7 @@ Bình không online hoặc không bật "Nhận file". An vẫn chọn được 
 
 **Acceptance Scenarios**:
 
-1. **Given** Bình không online hoặc không bật "Nhận file", **When** An chọn Bình, **Then** nút gửi đổi thành "Gửi vào hộp thư" kèm lời nhắc "Bình sẽ nhận khi mở launcher. File trong hộp thư nằm trên ổ chung và tự xoá sau 7 ngày".
+1. **Given** Bình không online hoặc không bật "Nhận file", **When** An chọn Bình, **Then** nút gửi đổi thành "Gửi vào hộp thư" kèm lời nhắc "Bình sẽ nhận khi mở launcher. File trong hộp thư nằm trên ổ chung và tự xoá sau 30 ngày".
 2. **Given** An gửi vào hộp thư, **When** chép xong, **Then** file và thông tin đi kèm (người gửi, thời điểm, mã băm) nằm trong hộp thư của Bình trên ổ share; An thấy "Đã gửi vào hộp thư của Bình".
 3. **Given** hộp thư của Bình có file, **When** Bình mở launcher (đã kết nối), **Then** Bình thấy thông báo "Bạn có N file" (theo từng người gửi) ở Trang chủ và một thông báo hệ thống.
 4. **Given** Bình bấm "Lưu về máy", **When** chép về, **Then** file được kiểm tra nội dung, lưu vào `Downloads\Polym\<người gửi>\`, rồi xoá khỏi hộp thư; file không khớp mã băm bị giữ lại trong hộp thư và báo lỗi.
@@ -128,7 +128,7 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 - Người nhận đổi tên peer giữa chừng: không ảnh hưởng lần truyền đang chạy.
 - Hộp thư của người nhận chưa tồn tại: được tạo khi gửi lần đầu.
 - Ổ share chưa sẵn sàng: "Gửi vào hộp thư" bị vô hiệu kèm lý do.
-- File trong hộp thư bị xoá bởi lịch dọn 7 ngày trước khi người nhận lấy: thông báo không còn tính file đó.
+- File trong hộp thư bị xoá bởi lịch dọn hộp thư (mặc định 30 ngày) trước khi người nhận lấy: thông báo không còn tính file đó.
 - Người nhận tắt "Nhận file" khi đang nhận: lần truyền đang chạy vẫn hoàn tất; không nhận lời mời mới.
 
 ## Requirements *(mandatory)*
@@ -144,7 +144,7 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 **Nhận file**
 
 - **FR-010**: Khi "Nhận file" bật, launcher MUST chờ nhận chỉ trên địa chỉ mạng công ty của máy, và MUST từ chối mọi kết nối có địa chỉ nguồn ngoài dải mạng công ty.
-- **FR-010a**: Khi người dùng bật "Nhận file" mà máy chưa có quy tắc tường lửa cho cổng nhận, launcher MUST giải thích lý do rồi gọi `polym-helper.exe firewall-p2p` (một lần UAC) để tạo quy tắc inbound TCP 47800, nguồn chỉ dải mạng công ty, mọi hồ sơ mạng. Người dùng từ chối UAC hoặc helper lỗi thì "Nhận file" vẫn tắt, kèm câu giải thích và "Thử lại". Đã có quy tắc thì không hỏi lại.
+- **FR-010a**: Bật "Nhận file" MUST NOT cần quyền admin hay UAC. Launcher dựa vào quy tắc tường lửa NetBird tự tạo cho IP NetBird. Không mở được cổng nhận (cổng bận, chưa có IP NetBird) thì "Nhận file" vẫn tắt, kèm câu giải thích và "Thử lại".
 - **FR-011**: Khi "Nhận file" tắt hoặc launcher đóng, máy MUST NOT nhận kết nối gửi file nào.
 - **FR-012**: Khi "Nhận file" bật, launcher MUST báo trạng thái "đang nhận" cho gateway mỗi 30 giây, và MUST hiện biểu tượng ở khay hệ thống chỉ khi đang bật.
 - **FR-012a**: "Nhận file" MUST mặc định tắt. Khi còn tắt và người dùng chưa đóng lời mời, mục "Gửi file" MUST hiện thẻ "Bật nhận file để đồng nghiệp gửi trực tiếp cho bạn" với nút "Bật" (dẫn tới FR-010a) và nút đóng; đã đóng thì không hiện lại, vẫn bật được trong Cài đặt.
@@ -168,7 +168,7 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 
 **Hộp thư**
 
-- **FR-030**: Khi người nhận không online hoặc không nhận, người gửi MUST có "Gửi vào hộp thư", kèm lời nhắc hộp thư nằm trên ổ chung và tự xoá sau 7 ngày.
+- **FR-030**: Khi người nhận không online hoặc không nhận, người gửi MUST có "Gửi vào hộp thư", kèm lời nhắc hộp thư nằm trên ổ chung và tự xoá sau 30 ngày.
 - **FR-031**: Gửi vào hộp thư MUST chép file vào `_inbox\<mã user NetBird của người nhận>\` trên ổ share (hộp thư theo người dùng, không theo máy) kèm thông tin người gửi, thời điểm, tên và mã băm từng file.
 - **FR-032**: Khi mở launcher (đã kết nối), launcher MUST quét hộp thư của người dùng và báo "Bạn có N file" theo người gửi, ở Trang chủ và bằng thông báo hệ thống.
 - **FR-033**: "Lưu về máy" MUST chép file về thư mục nhận, kiểm tra mã băm, rồi xoá khỏi hộp thư; file không khớp giữ lại và báo lỗi. "Bỏ qua" giữ nguyên.
@@ -205,10 +205,10 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 - Danh bạ và trạng thái "đang nhận" do gateway cung cấp (`specs/001-polym-gateway-server` User Story 6); máy online quá 90 giây không báo thì coi là không nhận.
 - Danh sách người dùng để gửi vào hộp thư lấy từ endpoint private mới của gateway (FR-003); feature này đổi cả gateway.
 - Người có nhiều máy: hộp thư dùng chung; hai máy cùng "Lưu về máy" một lúc thì máy chép xong trước xoá file, máy kia bỏ qua file đã mất mà không báo lỗi.
-- Quy tắc tường lửa cho cổng nhận file (chỉ từ dải mạng công ty, mọi hồ sơ mạng) được tạo một lần bởi `polym-helper.exe firewall-p2p` khi bật "Nhận file" lần đầu (FR-010a). Helper là binary riêng, manifest `requireAdministrator`, feature này chỉ thêm lệnh `firewall-p2p` (hiến chương II).
+- NetBird client trên Windows tự tạo quy tắc tường lửa `Netbird` (inbound, mọi giao thức, LocalIP = IP NetBird, mọi hồ sơ). Chỉ peer trong VPN tới được IP đó, và ACL của NetBird vẫn áp dụng: policy phải cho máy user tới máy user ở TCP 47800 (policy mặc định "All" đã cho).
 - Dải mạng công ty mặc định `100.64.0.0/10`, đọc từ trạng thái NetBird nếu có; cổng nhận cố định theo design (47800).
 - Mô hình D10/D14: hộp thư nằm trên ổ share dùng một tài khoản chung, nên người khác có quyền truy cập ổ share về mặt kỹ thuật xem được file trong hộp thư. Đây là rủi ro chấp nhận có chủ đích; người gửi được nhắc trước khi gửi.
-- File trong hộp thư chịu lịch dọn ổ share (mặc định 7 ngày, `specs/001-polym-gateway-server` FR-055).
+- File trong hộp thư chịu lịch dọn ổ share riêng của `_inbox` (mặc định 30 ngày, cấu hình được, `specs/001-polym-gateway-server` FR-055). Launcher không đọc được giá trị cấu hình nên lời nhắc ghi mặc định.
 - Không hỗ trợ gửi thư mục ở phiên bản này; người dùng nén thành .zip.
 - Không giới hạn dung lượng file; chỉ giới hạn bởi dung lượng trống của máy nhận (hoặc ổ share với hộp thư).
 - Truyền trực tiếp có thể đi qua relay của NetBird khi hai máy không kết nối thẳng được; SC-002 áp dụng cho kết nối trực tiếp.

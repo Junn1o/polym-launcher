@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-11 (005 đã merge, đang sửa 2 lỗi ngoài 005)
+# Bàn giao phiên làm việc — 2026-12-11 (005 và PR #8 đã merge, 006 đã plan)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -6,19 +6,22 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 - 001–004 đã merge vào `master` (`946f00f`, PR #6).
 - 005 đã merge vào `master` (`dc38988`, PR #7). `master` không bật branch protection.
-  `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
+  `.specify/feature.json` (bị gitignore) trỏ `specs/006-p2p-file-transfer`.
 - `tasks.md`: T001–T052 xong. Kết quả E2E ở `docs/spikes.md` mục "E2E của 005" và S5 "Kết quả bước 5".
 - E2E tìm và sửa 3 lỗi: icon Lucide alias (`7dd9855`), CSP thiếu `blob:` cho icon ảnh (`bf7ee04`), log tool console
   chạy lâu không cập nhật (`b8b0365`). Bản đang cài trên máy dev có `b8b0365`.
 - `launcher.toml` trên server vẫn là bản E2E (21 tool, mục 4); trả về bản gọn nếu cần.
 
-Việc tiếp theo, theo thứ tự:
-1. Nhánh `fix-welcome-poll-and-remap` (từ `master` sau PR #7), chưa push: sửa 2 lỗi ngoài 005, test xanh
-   (`cargo test -p polym-core`, clippy). Chi tiết ở `docs/spikes.md` mục "E2E của 005", "Phát hiện khác".
-   Bộ cài đã build và cài (bản có 2 bản sửa). Welcome: đạt trên máy thật. `DRIVE_IN_USE`: không tái hiện được
-   (xem `docs/spikes.md`), chỉ có test. Còn: hỏi trước khi push và mở PR.
-2. Sau đó hỏi người dùng chọn: feature 006 `p2p-file-transfer` (mới có `spec.md`, bước kế `/speckit-clarify`; 007,
-   008 cùng trạng thái) hay việc còn mở của 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật).
+- PR #8 (`fix-welcome-poll-and-remap`, 2 lỗi ngoài 005) đã merge vào `master` (`5cc61fe`).
+
+Việc tiếp theo:
+1. Nhánh `006-p2p-file-transfer` (từ `master` `5cc61fe`), chưa push. Đã clarify 5 câu và plan (`specs/006-…/plan.md`,
+   `research.md`, `data-model.md`, `contracts/`, `quickstart.md`). Bước kế: `/speckit-tasks`.
+   - Quyết định chính: không làm `polym-helper`, không UAC: NetBird tự tạo quy tắc tường lửa `Netbird` cho IP
+     NetBird (kiểm trên máy dev). Fedora ẩn cả mục. "Nhận file" mặc định tắt. Hộp thư theo `user_id` NetBird,
+     gateway thêm `GET /users`. Trạng thái lần truyền lưu đĩa để "Gửi tiếp" sau khi launcher thoát.
+   - Hộp thư tự xoá sau 30 ngày (cron `_inbox` của 001), spec cũ ghi 7 đã sửa.
+2. Việc còn mở của 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007, 008 mới có `spec.md`.
 - Comment nhắc lại code đã dọn (`649d42a`, theo skill `no-comment`); các comment còn lại đã đọc và giữ.
 - Máy dev: launcher đã thoát; `app.exe` (tool ẩn của E2E) có thể còn chạy. `launcher.toml` server vẫn bản E2E.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
