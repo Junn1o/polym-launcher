@@ -120,7 +120,14 @@ pub struct AccountInfo {
 impl AccountInfo {
     pub fn new(email: &str, name: &str, idp: Idp, role: &str) -> Self {
         let can_reset = idp == Idp::Local && !is_admin_role(role);
-        Self { email: email.into(), name: name.into(), idp, role: role.into(), can_reset, user_id: String::new() }
+        Self {
+            email: email.into(),
+            name: name.into(),
+            idp,
+            role: role.into(),
+            can_reset,
+            user_id: String::new(),
+        }
     }
 
     pub fn with_user_id(mut self, id: &str) -> Self {

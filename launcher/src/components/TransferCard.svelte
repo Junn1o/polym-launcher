@@ -85,7 +85,9 @@
       <button class="link" onclick={() => ipc.transferDismiss(t.id)}>Đóng</button>
     {/if}
     {#if t.state === "Failed" && t.error}
-      <button class="link" onclick={() => ipc.diagnosticsCopy(t.error!.code)}>Copy thông tin gửi admin</button>
+      <button class="link" onclick={() => ipc.diagnosticsCopy(t.error!.code, null, null, false, t.id)}>
+        Copy thông tin gửi admin
+      </button>
     {/if}
   </div>
   {#if actionError}<p class="err small" role="alert">{actionError}</p>{/if}

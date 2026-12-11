@@ -179,11 +179,11 @@ tên file, dải IP, resume, hộp thư, lịch sử và gateway `GET /users`. T
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T061 [P] Thêm `transfer_line` vào `crates/polym-core/src/diag.rs` (người kia, số file, dung lượng, mã lỗi; không tên file) kèm test, và tham số `transfer` cho `diagnostics_copy` trong `launcher/src-tauri/src/commands.rs` (FR-041)
-- [ ] T062 [P] Ghi log target `polym_core::transfer` cho mỗi lần gửi/nhận/hộp thư (người kia, số file, dung lượng, kết quả, mã lỗi) trong `crates/polym-core/src/transfer/worker.rs`; thêm test trong `crates/polym-core/tests/redaction.rs` rằng log không có tên file (FR-042)
-- [ ] T063 [P] Thêm chấm đỏ trên mục "Gửi file" khi hộp thư có file hoặc có lần truyền lỗi chưa xem trong `launcher/src/screens/Home.svelte`
-- [ ] T064 [P] Sửa `docs/design.md` 3.3 và 3.9: bỏ việc helper tạo quy tắc tường lửa P2P (research R1), hộp thư theo `user_id`, `/v1`, `GET /users`, hạn 30 ngày
-- [ ] T065 Chạy `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`; sửa đến khi xanh
+- [X] T061 [P] Thêm `transfer_line` vào `crates/polym-core/src/diag.rs` (người kia, số file, dung lượng, mã lỗi; không tên file) kèm test, và tham số `transfer` cho `diagnostics_copy` trong `launcher/src-tauri/src/commands.rs` (FR-041)
+- [X] T062 [P] Ghi log target `polym_core::transfer` cho mỗi lần gửi/nhận/hộp thư (người kia, số file, dung lượng, kết quả, mã lỗi) trong `crates/polym-core/src/transfer/worker.rs`; thêm test trong `crates/polym-core/tests/redaction.rs` rằng log không có tên file (FR-042)
+- [X] T063 [P] Thêm chấm đỏ trên mục "Gửi file" khi hộp thư có file hoặc có lần truyền lỗi chưa xem trong `launcher/src/screens/Home.svelte`
+- [X] T064 [P] Sửa `docs/design.md` 3.3 và 3.9: bỏ việc helper tạo quy tắc tường lửa P2P (research R1), hộp thư theo `user_id`, `/v1`, `GET /users`, hạn 30 ngày
+- [X] T065 Chạy `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`; sửa đến khi xanh
 - [ ] T066 Build bộ cài (`npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`), cài lên máy dev và máy thứ hai (hoặc profile `test`)
 - [ ] T067 E2E theo `specs/006-p2p-file-transfer/quickstart.md` mục 3 và 4: 16 kịch bản, SC-002 (P2P so với SMB), kích thước bộ cài, RAM `polym-launcher.exe` idle và WebView2; xác minh cửa sổ nổi lên khi offer tới (research R10)
 - [ ] T068 Ghi kết quả vào `docs/spikes.md` mục "E2E của 006", cập nhật `docs/handoff.md`, đánh dấu các task đã xong; hỏi người dùng trước khi mở PR `006-p2p-file-transfer` → `master`

@@ -15,8 +15,12 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - PR #8 (`fix-welcome-poll-and-remap`, 2 lỗi ngoài 005) đã merge vào `master` (`5cc61fe`).
 
 Việc tiếp theo:
-1. Nhánh `006-p2p-file-transfer` (từ `master` `5cc61fe`), chưa push. Đã clarify 5 câu và plan (`specs/006-…/plan.md`,
-   `research.md`, `data-model.md`, `contracts/`, `quickstart.md`). Bước kế: `/speckit-tasks`.
+1. Nhánh `006-p2p-file-transfer` (từ `master` `5cc61fe`), chưa push. Đã clarify, plan, tasks, analyze và implement
+   T001–T065 (`specs/006-…/tasks.md`). Kiểm cục bộ xanh (fmt, clippy, `cargo test --workspace`, npm check/test).
+   Còn: T052 cập nhật gateway trên server (cần người dùng chạy sudo, ghi backup/rollback trước), T066 build bộ cài,
+   T067 E2E hai máy theo `quickstart.md`, T068 ghi `docs/spikes.md` và hỏi trước khi mở PR.
+   - Khác plan: dải IP cố định `100.64.0.0/10` (R2); `GET /peers` thêm `user_id`; hộp thoại chọn file/thư mục gọi
+     từ Rust, không thêm gói npm.
    - Quyết định chính: không làm `polym-helper`, không UAC: NetBird tự tạo quy tắc tường lửa `Netbird` cho IP
      NetBird (kiểm trên máy dev). Fedora ẩn cả mục. "Nhận file" mặc định tắt. Hộp thư theo `user_id` NetBird,
      gateway thêm `GET /users`. Trạng thái lần truyền lưu đĩa để "Gửi tiếp" sau khi launcher thoát.

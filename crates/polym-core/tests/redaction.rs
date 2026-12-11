@@ -319,3 +319,48 @@ async fn samba_password_stays_out_of_logs_and_diagnostics() {
     };
     assert!(!bundle.render().contains(SAMBA_PASSWORD));
 }
+
+#[tokio::test]
+async fn transfer_logs_and_diagnostics_never_name_the_files() {
+    use polym_core::diag::transfer_line;
+    use polym_core::transfer::State;
+    use support::transfer::{NodeOpts, node, peer, test_config, until};
+
+    const SECRET_NAME: &str = "hop-dong-mat-2026.pdf";
+    let dir = tempfile::tempdir().unwrap();
+    let log_path = dir.path().join("launcher.log");
+    let file = FileWriter(Arc::new(Mutex::new(std::fs::File::create(&log_path).unwrap())));
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::DEBUG)
+        .with_ansi(false)
+        .with_writer(move || file.clone())
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+
+    let mut b = node(NodeOpts::default());
+    *b.directory.peers.lock().unwrap() = vec![peer("pa", "An", "127.0.0.1")];
+    until(&mut b.view, "receiving", |v| v.receiving).await;
+    let mut cfg = test_config();
+    cfg.peer_port = b.handle.local_addr().unwrap().port();
+    let mut a = node(NodeOpts { config: cfg, receive: false, ..Default::default() });
+    *a.directory.peers.lock().unwrap() = vec![peer("pb", "Bình", "127.0.0.1")];
+    let src = a.tmp.path().join(SECRET_NAME);
+    std::fs::write(&src, "nội dung").unwrap();
+    {
+        let h = b.handle.clone();
+        let mut v = b.view.clone();
+        tokio::spawn(async move {
+            let o = until(&mut v, "offer", |v| !v.offers.is_empty()).await;
+            h.answer(o.offers[0].id, true);
+        });
+    }
+    let id = a.handle.send("pb", vec![src]).await.unwrap();
+    until(&mut a.view, "done", |v| v.active.iter().any(|t| t.id == id && t.state == State::Done)).await;
+
+    let log = std::fs::read_to_string(&log_path).unwrap();
+    assert!(log.contains("polym_core::transfer"), "{log}");
+    assert!(!log.contains(SECRET_NAME), "{log}");
+    assert!(!log.contains("nội dung"), "{log}");
+    let line = transfer_line(true, "Bình", 1, 9, Some("P2P_HASH_MISMATCH"));
+    assert_eq!(line, "Gửi file cho: Bình — 1 file, 9 byte — Mã lỗi: P2P_HASH_MISMATCH");
+}

@@ -141,7 +141,10 @@ async fn old_versions_and_unreachable_machines() {
     assert_eq!((t.state, t.error), (State::Failed, Some(LauncherError::P2pUnreachable)));
 
     let a = sender_to(closed);
-    assert_eq!(a.handle.send("nobody", vec![write(&a, "a.txt", b"a")]).await, Err(LauncherError::P2pUnreachable));
+    assert_eq!(
+        a.handle.send("nobody", vec![write(&a, "a.txt", b"a")]).await,
+        Err(LauncherError::P2pUnreachable)
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -168,7 +171,9 @@ async fn progress_rate_and_eta_while_sending() {
     let big = vec![1u8; 64 * 1024 * 1024];
     a.handle.send("pb", vec![write(&a, "big.bin", &big)]).await.unwrap();
     let v = until(&mut a.view, "sending progress", |v| {
-        v.active.first().is_some_and(|t| t.state == State::Sending && t.done > 0 && t.rate > 0 && t.eta.is_some())
+        v.active
+            .first()
+            .is_some_and(|t| t.state == State::Sending && t.done > 0 && t.rate > 0 && t.eta.is_some())
             || v.active.first().is_some_and(|t| t.state == State::Done)
     })
     .await;

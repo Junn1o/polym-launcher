@@ -14,9 +14,9 @@ use super::names::safe_name;
 use super::net::{Cidr, NETBIRD_RANGE};
 use super::store::{History, HistoryEntry, Store};
 use super::{
-    Direction, Directory, FileEntry, FileState, FileView, InboxSender, InboxView, Notify, OfferView, PeerEntry,
-    PeerRef, ReceiveOs, ReceiveSettings, State, Transfer, TransferId, TransferView, TransfersView, UserEntry, Via,
-    display, now_secs,
+    Direction, Directory, FileEntry, FileState, FileView, InboxSender, InboxView, Notify, OfferView,
+    PeerEntry, PeerRef, ReceiveOs, ReceiveSettings, State, Transfer, TransferId, TransferView, TransfersView,
+    UserEntry, Via, display, now_secs,
 };
 use crate::drives::{DriveKind, DriveState, DrivesSnapshot};
 use crate::error::LauncherError;
@@ -119,7 +119,13 @@ pub(crate) struct Live {
 
 impl Live {
     pub fn new(t: Transfer) -> Self {
-        Self { t, meter: Meter::default(), cancel: Arc::new(AtomicBool::new(false)), last_data: Instant::now(), dismissed: false }
+        Self {
+            t,
+            meter: Meter::default(),
+            cancel: Arc::new(AtomicBool::new(false)),
+            last_data: Instant::now(),
+            dismissed: false,
+        }
     }
 }
 
@@ -175,7 +181,12 @@ impl Shared {
 
     // Progress during a transfer: at most four views a second.
     pub fn progress(&self) {
-        let due = self.inner.lock().unwrap().last_progress.is_none_or(|t| t.elapsed() >= Duration::from_millis(250));
+        let due = self
+            .inner
+            .lock()
+            .unwrap()
+            .last_progress
+            .is_none_or(|t| t.elapsed() >= Duration::from_millis(250));
         if due {
             self.publish();
         }
@@ -258,7 +269,8 @@ impl Shared {
     }
 
     fn wanted(&self) -> Option<IpAddr> {
-        let on = self.cfg().supported && self.deps.features.get().send_file && self.deps.settings.receive_files();
+        let on =
+            self.cfg().supported && self.deps.features.get().send_file && self.deps.settings.receive_files();
         if on { self.inner.lock().unwrap().ip } else { None }
     }
 
@@ -357,10 +369,8 @@ fn view_of(l: &Live) -> TransferView {
     let done = t.done();
     let active = matches!(t.state, State::Sending | State::Receiving | State::Copying);
     let rate = if active { l.meter.rate() } else { 0 };
-    let folder = t
-        .files
-        .iter()
-        .find_map(|f| f.saved_as.as_ref().and_then(|p| p.parent().map(|d| d.to_path_buf())));
+    let folder =
+        t.files.iter().find_map(|f| f.saved_as.as_ref().and_then(|p| p.parent().map(|d| d.to_path_buf())));
     TransferView {
         id: t.id.clone(),
         direction: t.direction,
@@ -395,7 +405,11 @@ pub struct TransferHandle {
 }
 
 impl TransferHandle {
-    pub fn spawn(deps: TransferDeps, net: watch::Receiver<Snapshot>, drives: watch::Receiver<DrivesSnapshot>) -> Self {
+    pub fn spawn(
+        deps: TransferDeps,
+        net: watch::Receiver<Snapshot>,
+        drives: watch::Receiver<DrivesSnapshot>,
+    ) -> Self {
         let store = Store::new(deps.state_dir.clone());
         let history = History::load(deps.state_dir.join("history.json"));
         let mut inner = Inner {
@@ -417,10 +431,16 @@ impl TransferHandle {
             }
             inner.transfers.push(Live::new(t));
         }
-        inner.transfers.sort_by(|a, b| b.t.updated_at.cmp(&a.t.updated_at));
+        inner.transfers.sort_by_key(|a| std::cmp::Reverse(a.t.updated_at));
         let (view, _) = watch::channel(TransfersView::default());
-        let shared =
-            Arc::new(Shared { deps, store, history, inner: Mutex::new(inner), view, reconcile_lock: Default::default() });
+        let shared = Arc::new(Shared {
+            deps,
+            store,
+            history,
+            inner: Mutex::new(inner),
+            view,
+            reconcile_lock: Default::default(),
+        });
         shared.sweep();
         shared.publish();
         tokio::spawn(run(Arc::clone(&shared), net, drives));
@@ -464,10 +484,9 @@ impl TransferHandle {
         let peers = self.shared.peers(true).await?;
         // People with no machine online can still be reached through the mailbox.
         let others: Vec<UserEntry> = match self.shared.deps.directory.users().await {
-            Ok(users) => users
-                .into_iter()
-                .filter(|u| !peers.iter().any(|p| p.user_id == u.user_id))
-                .collect(),
+            Ok(users) => {
+                users.into_iter().filter(|u| !peers.iter().any(|p| p.user_id == u.user_id)).collect()
+            }
             Err(e) => {
                 tracing::warn!(target: "polym_core::transfer", code = e.code(), "không tải được danh sách người dùng");
                 Vec::new()
@@ -534,7 +553,8 @@ impl TransferHandle {
     pub fn dismiss(&self, id: &str) {
         let mut inner = self.shared.inner.lock().unwrap();
         if let Some(l) = inner.live(id)
-            && (l.t.state.is_final() || l.t.state == State::Interrupted && l.t.direction == Direction::Receive)
+            && (l.t.state.is_final()
+                || l.t.state == State::Interrupted && l.t.direction == Direction::Receive)
         {
             l.dismissed = true;
         }
@@ -554,7 +574,11 @@ fn share_root(cfg: &TransferConfig, d: &DrivesSnapshot) -> Option<PathBuf> {
         .then(|| cfg.share_override.clone().unwrap_or_else(|| PathBuf::from(format!("{}:\\", s.letter))))
 }
 
-async fn run(shared: Arc<Shared>, mut net: watch::Receiver<Snapshot>, mut drives: watch::Receiver<DrivesSnapshot>) {
+async fn run(
+    shared: Arc<Shared>,
+    mut net: watch::Receiver<Snapshot>,
+    mut drives: watch::Receiver<DrivesSnapshot>,
+) {
     let mut tick = tokio::time::interval(shared.cfg().tick);
     let mut last_presence = Instant::now();
     loop {
@@ -576,7 +600,9 @@ async fn run(shared: Arc<Shared>, mut net: watch::Receiver<Snapshot>, mut drives
             let fresh = share.is_some() && (inner.share.is_none() || inner.inbox_scanned.is_none());
             inner.share = share;
             let due = inner.inbox_scanned.is_none_or(|t| t.elapsed() >= shared.cfg().inbox_every);
-            inner.share.is_some() && inner.me.as_ref().is_some_and(|m| !m.user_id.is_empty()) && (fresh || due)
+            inner.share.is_some()
+                && inner.me.as_ref().is_some_and(|m| !m.user_id.is_empty())
+                && (fresh || due)
         };
         if scan {
             scan_inbox(&shared).await;
@@ -650,12 +676,14 @@ pub(crate) async fn scan_inbox(shared: &Arc<Shared>) {
 }
 
 fn sent_at() -> String {
-    time::OffsetDateTime::now_utc()
-        .format(&time::format_description::well_known::Rfc3339)
-        .unwrap_or_default()
+    time::OffsetDateTime::now_utc().format(&time::format_description::well_known::Rfc3339).unwrap_or_default()
 }
 
-async fn send_inbox(shared: &Arc<Shared>, user_id: &str, paths: Vec<PathBuf>) -> Result<TransferId, LauncherError> {
+async fn send_inbox(
+    shared: &Arc<Shared>,
+    user_id: &str,
+    paths: Vec<PathBuf>,
+) -> Result<TransferId, LauncherError> {
     let (share, me, my_peer) = {
         let inner = shared.inner.lock().unwrap();
         (inner.share.clone(), inner.me.clone(), inner.my_peer.clone())
@@ -666,7 +694,8 @@ async fn send_inbox(shared: &Arc<Shared>, user_id: &str, paths: Vec<PathBuf>) ->
     if paths.is_empty() {
         return Err(LauncherError::P2pFileRead);
     }
-    let to = shared.deps.directory.users().await.ok().and_then(|us| us.into_iter().find(|u| u.user_id == user_id));
+    let to =
+        shared.deps.directory.users().await.ok().and_then(|us| us.into_iter().find(|u| u.user_id == user_id));
     let to_name = to.as_ref().map(|u| display(&u.name, &u.email).to_string()).unwrap_or_default();
     let files = paths
         .iter()
@@ -692,7 +721,12 @@ async fn send_inbox(shared: &Arc<Shared>, user_id: &str, paths: Vec<PathBuf>) ->
     t.touch();
     let id = t.id.clone();
     shared.add(t);
-    let from = MetaFrom { user_id: me.user_id.clone(), name: me.name.clone(), email: me.email.clone(), peer_name: my_peer };
+    let from = MetaFrom {
+        user_id: me.user_id.clone(),
+        name: me.name.clone(),
+        email: me.email.clone(),
+        peer_name: my_peer,
+    };
     let batch = inbox::batch_id(time::OffsetDateTime::now_utc());
     let (sh, tid, to) = (Arc::clone(shared), id.clone(), user_id.to_string());
     tokio::spawn(async move {
@@ -757,13 +791,20 @@ async fn inbox_save(shared: &Arc<Shared>, ids: Vec<String>) -> Result<TransferId
     let Some(first) = batches.first() else { return Err(LauncherError::FileGone) };
     let sender = display(&first.meta.from.name, &first.meta.from.email).to_string();
     let root = shared.deps.settings.receive_root();
-    let files: Vec<FileEntry> =
-        batches.iter().flat_map(|b| b.meta.files.iter().map(|f| FileEntry::new(&f.name, f.size, &f.sha256))).collect();
+    let files: Vec<FileEntry> = batches
+        .iter()
+        .flat_map(|b| b.meta.files.iter().map(|f| FileEntry::new(&f.name, f.size, &f.sha256)))
+        .collect();
     let mut t = Transfer {
         id: uuid::Uuid::new_v4().to_string(),
         direction: Direction::Receive,
         via: Via::Inbox,
-        peer: PeerRef { user_id: first.meta.from.user_id.clone(), user_name: sender.clone(), peer_name: first.meta.from.peer_name.clone(), ..Default::default() },
+        peer: PeerRef {
+            user_id: first.meta.from.user_id.clone(),
+            user_name: sender.clone(),
+            peer_name: first.meta.from.peer_name.clone(),
+            ..Default::default()
+        },
         files,
         root: Some(root.clone()),
         state: State::Copying,

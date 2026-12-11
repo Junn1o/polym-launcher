@@ -135,27 +135,42 @@ mod inbox {
     #[tokio::test(flavor = "multi_thread")]
     async fn mail_goes_from_one_user_to_another_through_the_share() {
         let shared = tempfile::tempdir().unwrap();
-        let mut a = node(NodeOpts { receive: false, share: Some(shared.path().to_path_buf()), me: ("u-an", "An"), ..Default::default() });
+        let mut a = node(NodeOpts {
+            receive: false,
+            share: Some(shared.path().to_path_buf()),
+            me: ("u-an", "An"),
+            ..Default::default()
+        });
         *a.directory.users.lock().unwrap() = vec![user("u-binh", "Bình")];
         *a.directory.peers.lock().unwrap() = vec![peer("pc", "Chi", "127.0.0.3")];
         let dir = a.handle.directory().await.unwrap();
         assert!(dir.share_ready);
         assert_eq!(dir.others.iter().map(|u| u.user_id.as_str()).collect::<Vec<_>>(), vec!["u-binh"]);
 
-        let id = a.handle.send_inbox("u-binh", vec![src(&a, "a.txt", b"aaa"), src(&a, "b.txt", b"bb")]).await.unwrap();
-        let v = until(&mut a.view, "sent", |v| v.active.iter().any(|t| t.id == id && t.state.is_final())).await;
+        let id = a
+            .handle
+            .send_inbox("u-binh", vec![src(&a, "a.txt", b"aaa"), src(&a, "b.txt", b"bb")])
+            .await
+            .unwrap();
+        let v =
+            until(&mut a.view, "sent", |v| v.active.iter().any(|t| t.id == id && t.state.is_final())).await;
         let t = v.active.iter().find(|t| t.id == id).unwrap();
         assert_eq!(t.state, State::Done);
         assert_eq!(t.user_name, "Bình");
 
-        let mut b = node(NodeOpts { share: Some(shared.path().to_path_buf()), me: ("u-binh", "Bình"), ..Default::default() });
+        let mut b = node(NodeOpts {
+            share: Some(shared.path().to_path_buf()),
+            me: ("u-binh", "Bình"),
+            ..Default::default()
+        });
         let v = until(&mut b.view, "mail", |v| !v.inbox.by_sender.is_empty()).await;
         let s = &v.inbox.by_sender[0];
         assert_eq!((s.name.as_str(), s.files, s.bytes), ("An", 2, 5));
         eventually("toast", || !b.notify.inbox.lock().unwrap().is_empty()).await;
 
         let id = b.handle.inbox_save(s.batches.clone()).await.unwrap();
-        let v = until(&mut b.view, "saved", |v| v.active.iter().any(|t| t.id == id && t.state.is_final())).await;
+        let v =
+            until(&mut b.view, "saved", |v| v.active.iter().any(|t| t.id == id && t.state.is_final())).await;
         assert_eq!(v.active.iter().find(|t| t.id == id).unwrap().state, State::Done);
         assert_eq!(std::fs::read(b.root.join("An").join("a.txt")).unwrap(), b"aaa");
         until(&mut b.view, "empty", |v| v.inbox.by_sender.is_empty()).await;
@@ -178,9 +193,11 @@ mod inbox {
     fn futures_ready(a: &super::support::transfer::Node) -> bool {
         let h = a.handle.clone();
         std::thread::spawn(move || {
-            tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
-                h.directory().await.map(|d| d.share_ready).unwrap_or(false)
-            })
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(async { h.directory().await.map(|d| d.share_ready).unwrap_or(false) })
         })
         .join()
         .unwrap()
@@ -191,9 +208,19 @@ mod inbox {
         let shared = tempfile::tempdir().unwrap();
         let mut cfg = test_config();
         cfg.inbox_every = Duration::from_millis(300);
-        let mut b = node(NodeOpts { config: cfg, share: Some(shared.path().to_path_buf()), me: ("u-binh", "Bình"), ..Default::default() });
+        let mut b = node(NodeOpts {
+            config: cfg,
+            share: Some(shared.path().to_path_buf()),
+            me: ("u-binh", "Bình"),
+            ..Default::default()
+        });
         until(&mut b.view, "view", |v| v.supported).await;
-        let a = node(NodeOpts { receive: false, share: Some(shared.path().to_path_buf()), me: ("u-an", "An"), ..Default::default() });
+        let a = node(NodeOpts {
+            receive: false,
+            share: Some(shared.path().to_path_buf()),
+            me: ("u-an", "An"),
+            ..Default::default()
+        });
         a.handle.send_inbox("u-binh", vec![src(&a, "a.txt", b"a")]).await.unwrap();
         let v = until(&mut b.view, "mail", |v| !v.inbox.by_sender.is_empty()).await;
         assert!(!v.inbox.hidden);
@@ -210,12 +237,20 @@ async fn an_unreachable_send_can_go_to_the_mailbox_instead() {
     let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let mut cfg = test_config();
     cfg.peer_port = closed;
-    let mut a = node(NodeOpts { config: cfg, receive: false, share: Some(shared.path().to_path_buf()), ..Default::default() });
+    let mut a = node(NodeOpts {
+        config: cfg,
+        receive: false,
+        share: Some(shared.path().to_path_buf()),
+        ..Default::default()
+    });
     *a.directory.peers.lock().unwrap() = vec![support::transfer::peer("pb", "Bình", "127.0.0.1")];
     let p = a.tmp.path().join("a.txt");
     std::fs::write(&p, "a").unwrap();
     let id = a.handle.send("pb", vec![p]).await.unwrap();
-    until(&mut a.view, "failed", |v| v.active.iter().any(|t| t.id == id && t.error == Some(LauncherError::P2pUnreachable))).await;
+    until(&mut a.view, "failed", |v| {
+        v.active.iter().any(|t| t.id == id && t.error == Some(LauncherError::P2pUnreachable))
+    })
+    .await;
     let new = a.handle.to_inbox(&id).await.unwrap();
     let v = until(&mut a.view, "inbox", |v| v.active.iter().any(|t| t.id == new && t.state.is_final())).await;
     assert_eq!(v.active.iter().find(|t| t.id == new).unwrap().state, State::Done);

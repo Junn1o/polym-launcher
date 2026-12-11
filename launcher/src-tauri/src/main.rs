@@ -53,7 +53,8 @@ fn main() {
         .setup(move |app| {
             let site = Site::default();
             let downloads = app.path().download_dir().unwrap_or_default();
-            let settings = Arc::new(Settings::load(log_dir.with_file_name("settings.json")).with_downloads(downloads));
+            let settings =
+                Arc::new(Settings::load(log_dir.with_file_name("settings.json")).with_downloads(downloads));
             let private = Arc::new(PrivateClient::new(&site.private_base));
             let features = Arc::new(SharedFeatures::default());
             let deps = Deps {
@@ -79,13 +80,20 @@ fn main() {
                 commands::forward_tools(app.handle().clone(), t.subscribe());
                 commands::forward_runs(app.handle().clone(), t.events());
             }
-            let transfers = drives
-                .as_ref()
-                .and_then(|d| start_transfers(app.handle(), &log_dir, &settings, private, &handle, d, features));
+            let transfers = drives.as_ref().and_then(|d| {
+                start_transfers(app.handle(), &log_dir, &settings, private, &handle, d, features)
+            });
             if let Some(t) = &transfers {
                 commands::forward_transfers(app.handle().clone(), t.subscribe());
             }
-            app.manage(commands::Ctx { handle, drives, tools, transfers, log_dir: log_dir.clone(), settings });
+            app.manage(commands::Ctx {
+                handle,
+                drives,
+                tools,
+                transfers,
+                log_dir: log_dir.clone(),
+                settings,
+            });
             build_tray(app.handle())?;
             Ok(())
         })

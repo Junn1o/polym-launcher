@@ -28,6 +28,12 @@
   let page = $state<"home" | "tools" | "runs" | "transfer" | "approve" | "drives" | "account">("home");
   // Hidden on Fedora (supported = false) and when launcher.toml turns send_file off.
   const canSend = $derived(!!transfers.view?.supported && (tools?.features.send_file ?? true));
+  // Mail waiting, or a transfer that failed or was cut and is still on screen.
+  const attention = $derived(
+    !!transfers.view &&
+      (transfers.view.inbox.by_sender.length > 0 ||
+        transfers.view.active.some((t) => t.state === "Failed" || t.state === "Interrupted")),
+  );
   let selectedRun = $state<number | null>(null);
   const hasTabs = $derived(runs.list.some((r) => r.console));
   // Failures of hidden tools wait here until the user dismisses them, even across window reopenings.
@@ -93,6 +99,7 @@
     {#if canSend}
       <button class:active={page === "transfer"} onclick={() => (page = "transfer")}>
         <Send size={18} /> Gửi file
+        {#if attention}<span class="badge" aria-label="Có việc cần xem"></span>{/if}
       </button>
     {/if}
     {#if snapshot.approve_menu}
@@ -279,6 +286,13 @@
     border-radius: 12px;
     padding: 20px 24px;
     max-width: 520px;
+  }
+  .badge {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--err);
+    margin-left: 4px;
   }
   .receive-error {
     color: var(--err);

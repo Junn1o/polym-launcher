@@ -11,7 +11,9 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
 use super::server::hex;
 use super::worker::Shared;
-use super::{Direction, FileEntry, FileState, PeerEntry, PeerRef, State, Transfer, TransferId, Via, WireFile};
+use super::{
+    Direction, FileEntry, FileState, PeerEntry, PeerRef, State, Transfer, TransferId, Via, WireFile,
+};
 use crate::error::LauncherError;
 
 const CHUNK: usize = 256 * 1024;
@@ -50,7 +52,11 @@ fn describe(path: &Path) -> Result<FileEntry, LauncherError> {
     Ok(f)
 }
 
-pub(crate) async fn send(shared: &Arc<Shared>, peer_id: &str, paths: Vec<PathBuf>) -> Result<TransferId, LauncherError> {
+pub(crate) async fn send(
+    shared: &Arc<Shared>,
+    peer_id: &str,
+    paths: Vec<PathBuf>,
+) -> Result<TransferId, LauncherError> {
     let peer = shared
         .peers(false)
         .await
@@ -68,7 +74,11 @@ fn start(shared: &Arc<Shared>, peer: &PeerEntry, paths: Vec<PathBuf>) -> Result<
         .iter()
         .map(|p| {
             describe(p).unwrap_or_else(|e| {
-                let mut f = FileEntry::new(&p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), 0, "");
+                let mut f = FileEntry::new(
+                    &p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+                    0,
+                    "",
+                );
                 f.path = Some(p.clone());
                 f.state = FileState::Failed;
                 f.error = Some(e);
@@ -95,7 +105,11 @@ fn start(shared: &Arc<Shared>, peer: &PeerEntry, paths: Vec<PathBuf>) -> Result<
     Ok(id)
 }
 
-pub(crate) async fn retry_file(shared: &Arc<Shared>, id: &str, index: usize) -> Result<TransferId, LauncherError> {
+pub(crate) async fn retry_file(
+    shared: &Arc<Shared>,
+    id: &str,
+    index: usize,
+) -> Result<TransferId, LauncherError> {
     let (peer_id, path) = {
         let mut inner = shared.inner.lock().unwrap();
         let l = inner.live(id).ok_or(LauncherError::P2pUnreachable)?;
@@ -326,7 +340,14 @@ fn changed(f: &FileEntry) -> bool {
 }
 
 // Sends offered file `k` (local index `i`), reconnecting for up to `reconnect_window` when the link drops.
-async fn send_file(shared: &Arc<Shared>, id: &str, ip: &str, remote: &str, k: usize, i: usize) -> Result<(), Stop> {
+async fn send_file(
+    shared: &Arc<Shared>,
+    id: &str,
+    ip: &str,
+    remote: &str,
+    k: usize,
+    i: usize,
+) -> Result<(), Stop> {
     let url = format!("{}/transfer/{remote}/{k}", base(shared, ip));
     let client = http(shared);
     let mut down_since: Option<Instant> = None;
@@ -512,7 +533,11 @@ async fn put(
     match resp.status().as_u16() {
         200 => Put::Saved(resp.json::<SavedAs>().await.ok().and_then(|s| s.saved_as)),
         409 => Put::Offset(
-            resp.headers().get("polym-received").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok()).unwrap_or(0),
+            resp.headers()
+                .get("polym-received")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0),
         ),
         410 | 404 => Put::Gone,
         422 => Put::Failed(LauncherError::P2pHashMismatch),

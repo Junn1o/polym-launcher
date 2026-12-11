@@ -9,7 +9,9 @@ use std::time::{Duration, SystemTime};
 use polym_core::error::LauncherError;
 use polym_core::transfer::client::retry_delay;
 use polym_core::transfer::worker::TransferConfig;
-use polym_core::transfer::{Direction, FileEntry, FileState, PeerRef, State, Transfer, TransferView, Via, now_secs};
+use polym_core::transfer::{
+    Direction, FileEntry, FileState, PeerRef, State, Transfer, TransferView, Via, now_secs,
+};
 use support::transfer::{Node, NodeOpts, node, peer, sha256_hex, test_config, until};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -136,7 +138,10 @@ fn first(n: &Node) -> Option<TransferView> {
 }
 
 // A node running on its own runtime, so dropping that runtime is like the launcher exiting.
-fn node_on_own_runtime(o: NodeOpts, peers: Vec<polym_core::transfer::PeerEntry>) -> (Node, tokio::runtime::Runtime) {
+fn node_on_own_runtime(
+    o: NodeOpts,
+    peers: Vec<polym_core::transfer::PeerEntry>,
+) -> (Node, tokio::runtime::Runtime) {
     std::thread::spawn(move || {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
         let n = rt.block_on(async move {
@@ -186,7 +191,8 @@ async fn a_short_cut_resumes_where_it_stopped() {
         });
     }
     a.handle.send("pb", vec![write(&a, "big.bin", &big)]).await.unwrap();
-    until(&mut a.view, "reconnecting", |v| v.active.first().is_some_and(|t| t.state == State::Reconnecting)).await;
+    until(&mut a.view, "reconnecting", |v| v.active.first().is_some_and(|t| t.state == State::Reconnecting))
+        .await;
     tokio::time::sleep(Duration::from_secs(3)).await;
     proxy.down.store(false, Ordering::SeqCst);
 
@@ -207,9 +213,15 @@ async fn a_long_cut_interrupts_both_sides() {
     proxy.cut_after.store(2 * MB as u64, Ordering::SeqCst);
     a.handle.send("pb", vec![write(&a, "big.bin", &data(8 * MB))]).await.unwrap();
 
-    let v = until(&mut a.view, "A interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted)).await;
+    let v = until(&mut a.view, "A interrupted", |v| {
+        v.active.first().is_some_and(|t| t.state == State::Interrupted)
+    })
+    .await;
     assert_eq!(v.active[0].error, Some(LauncherError::P2pInterrupted));
-    let v = until(&mut b.view, "B interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted)).await;
+    let v = until(&mut b.view, "B interrupted", |v| {
+        v.active.first().is_some_and(|t| t.state == State::Interrupted)
+    })
+    .await;
     assert!(v.active[0].done > 0, "phần đã nhận vẫn giữ");
     assert!(a.state_dir.join(format!("{}.json", v.active[0].id)).exists() || first(&a).is_some());
 }
@@ -241,9 +253,15 @@ async fn continues_after_the_receiver_restarts() {
     until(&mut b1_view, "B1 half", |v| v.active.first().is_some_and(|t| t.done >= 6 * MB as u64)).await;
     rt_b1.shutdown_background();
     let id_b = b1_view.borrow().active[0].id.clone();
-    assert!(tmp_b.path().join("transfers").join(format!("{id_b}.json")).exists(), "B lưu trạng thái xuống đĩa");
+    assert!(
+        tmp_b.path().join("transfers").join(format!("{id_b}.json")).exists(),
+        "B lưu trạng thái xuống đĩa"
+    );
 
-    let t = until(&mut a.view, "A interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted)).await;
+    let t = until(&mut a.view, "A interrupted", |v| {
+        v.active.first().is_some_and(|t| t.state == State::Interrupted)
+    })
+    .await;
     let id_a = t.active[0].id.clone();
 
     let mut b2 = receiver(cfg(window), Some(tmp_b.clone())).await;
@@ -290,7 +308,8 @@ async fn the_sender_keeps_resume_after_its_own_restart() {
     // Data already queued in the proxy would otherwise still reach B after the sender is gone.
     proxy.down.store(true, Ordering::SeqCst);
     proxy.slow_ms.store(0, Ordering::SeqCst);
-    until(&mut b.view, "B interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted)).await;
+    until(&mut b.view, "B interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted))
+        .await;
 
     proxy.down.store(false, Ordering::SeqCst);
     let mut a2 = sender(cfg(window), proxy.port, Some(tmp_a.clone()));
@@ -313,8 +332,12 @@ async fn a_resume_from_another_machine_or_other_files_is_a_new_offer() {
     answer_all(&b, true);
     proxy.cut_after.store(2 * MB as u64, Ordering::SeqCst);
     a.handle.send("pb", vec![write(&a, "big.bin", &data(8 * MB))]).await.unwrap();
-    until(&mut a.view, "A interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted)).await;
-    let v = until(&mut b.view, "B interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted)).await;
+    until(&mut a.view, "A interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted))
+        .await;
+    let v = until(&mut b.view, "B interrupted", |v| {
+        v.active.first().is_some_and(|t| t.state == State::Interrupted)
+    })
+    .await;
     let id_b = v.active[0].id.clone();
 
     // The record now belongs to another machine: the continuation no longer matches.
@@ -337,14 +360,18 @@ async fn cancelling_clears_the_receiver() {
     answer_all(&b, true);
     proxy.cut_after.store(2 * MB as u64, Ordering::SeqCst);
     let id = a.handle.send("pb", vec![write(&a, "big.bin", &data(8 * MB))]).await.unwrap();
-    until(&mut a.view, "reconnecting", |v| v.active.first().is_some_and(|t| t.state == State::Reconnecting)).await;
+    until(&mut a.view, "reconnecting", |v| v.active.first().is_some_and(|t| t.state == State::Reconnecting))
+        .await;
     let id_b = first(&b).unwrap().id;
     proxy.down.store(false, Ordering::SeqCst);
     a.handle.cancel(&id).await;
 
-    let v = until(&mut a.view, "A cancelled", |v| v.active.first().is_some_and(|t| t.state == State::Cancelled)).await;
+    let v =
+        until(&mut a.view, "A cancelled", |v| v.active.first().is_some_and(|t| t.state == State::Cancelled))
+            .await;
     assert_eq!(v.active[0].id, id);
-    until(&mut b.view, "B cancelled", |v| v.active.first().is_some_and(|t| t.state == State::Cancelled)).await;
+    until(&mut b.view, "B cancelled", |v| v.active.first().is_some_and(|t| t.state == State::Cancelled))
+        .await;
     assert!(!b.root.join(".polym-incoming").join(&id_b).exists());
     assert!(!b.state_dir.join(format!("{id_b}.json")).exists());
 
@@ -367,8 +394,12 @@ async fn declining_a_continuation_drops_the_partial_data() {
     let answering = answer_all(&b, true);
     proxy.cut_after.store(2 * MB as u64, Ordering::SeqCst);
     a.handle.send("pb", vec![write(&a, "big.bin", &data(8 * MB))]).await.unwrap();
-    until(&mut a.view, "A interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted)).await;
-    let v = until(&mut b.view, "B interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted)).await;
+    until(&mut a.view, "A interrupted", |v| v.active.first().is_some_and(|t| t.state == State::Interrupted))
+        .await;
+    let v = until(&mut b.view, "B interrupted", |v| {
+        v.active.first().is_some_and(|t| t.state == State::Interrupted)
+    })
+    .await;
     let id_b = v.active[0].id.clone();
     answering.abort();
 
@@ -421,7 +452,10 @@ async fn a_file_changed_after_hashing_fails_alone() {
     let b = receiver(test_config(), None).await;
     let mut a = sender(test_config(), b.handle.local_addr().unwrap().port(), None);
     let p2 = write(&a, "b.txt", b"bbbb");
-    a.handle.send("pb", vec![write(&a, "a.txt", b"aaaa"), p2.clone(), write(&a, "c.txt", b"cccc")]).await.unwrap();
+    a.handle
+        .send("pb", vec![write(&a, "a.txt", b"aaaa"), p2.clone(), write(&a, "c.txt", b"cccc")])
+        .await
+        .unwrap();
     let mut bv = b.view.clone();
     let o = until(&mut bv, "offer", |v| !v.offers.is_empty()).await;
     std::fs::write(&p2, b"bbbbbb").unwrap();
@@ -453,7 +487,8 @@ async fn a_corrupted_file_can_be_sent_again() {
 
     answer_all(&b, true);
     let again = a.handle.retry_file(&id, 0).await.unwrap();
-    let v = until(&mut a.view, "again", |v| v.active.iter().any(|t| t.id == again && t.state.is_final())).await;
+    let v =
+        until(&mut a.view, "again", |v| v.active.iter().any(|t| t.id == again && t.state.is_final())).await;
     assert_eq!(v.active.iter().find(|t| t.id == again).unwrap().state, State::Done);
     assert_eq!(std::fs::read(b.root.join("An").join("a.txt")).unwrap(), b"corrupt!");
     let _ = sha256_hex(b"");

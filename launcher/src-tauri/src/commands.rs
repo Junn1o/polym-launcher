@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, config_line, drive_line, read_log_tail, tool_line};
+use polym_core::diag::{
+    DiagnosticBundle, LOG_TAIL_LINES, config_line, drive_line, read_log_tail, tool_line, transfer_line,
+};
 use polym_core::drives::worker::DrivesHandle;
 use polym_core::drives::{DriveKind, DrivesSnapshot};
 use polym_core::error::LauncherError;
@@ -328,7 +330,11 @@ pub async fn transfer_directory(ctx: State<'_, Ctx>) -> Result<DirectoryView, La
 }
 
 #[tauri::command]
-pub async fn transfer_send(ctx: State<'_, Ctx>, peer_id: String, paths: Vec<PathBuf>) -> Result<String, LauncherError> {
+pub async fn transfer_send(
+    ctx: State<'_, Ctx>,
+    peer_id: String,
+    paths: Vec<PathBuf>,
+) -> Result<String, LauncherError> {
     transfers(&ctx)?.send(&peer_id, paths).await
 }
 
@@ -363,7 +369,11 @@ pub async fn transfer_resume(ctx: State<'_, Ctx>, transfer_id: String) -> Result
 }
 
 #[tauri::command]
-pub async fn transfer_retry_file(ctx: State<'_, Ctx>, transfer_id: String, index: usize) -> Result<String, LauncherError> {
+pub async fn transfer_retry_file(
+    ctx: State<'_, Ctx>,
+    transfer_id: String,
+    index: usize,
+) -> Result<String, LauncherError> {
     transfers(&ctx)?.retry_file(&transfer_id, index).await
 }
 
@@ -428,7 +438,8 @@ pub async fn paths_inspect(paths: Vec<PathBuf>) -> Picked {
 pub async fn files_pick(app: AppHandle) -> Picked {
     use tauri_plugin_dialog::DialogExt;
     tauri::async_runtime::spawn_blocking(move || {
-        let picked = app.dialog().file().set_title("Chọn file để gửi").blocking_pick_files().unwrap_or_default();
+        let picked =
+            app.dialog().file().set_title("Chọn file để gửi").blocking_pick_files().unwrap_or_default();
         inspect(picked.into_iter().filter_map(|f| f.into_path().ok()).collect())
     })
     .await
@@ -481,6 +492,7 @@ pub async fn diagnostics_copy(
     drive: Option<DriveKind>,
     tool: Option<ToolRef>,
     tool_config: Option<bool>,
+    transfer: Option<String>,
 ) -> Result<(), LauncherError> {
     let drive = drive.zip(ctx.drives.as_ref()).map(|(kind, d)| {
         let snap = d.snapshot();
@@ -497,7 +509,13 @@ pub async fn diagnostics_copy(
         .filter(|on| *on)
         .and_then(|_| ctx.tools.as_ref()?.view().config_error)
         .map(|e| config_line(&e.lines));
-    let details = [drive, tool, config].into_iter().flatten().collect::<Vec<_>>().join("\n");
+    let transfer = transfer.and_then(|id| {
+        let view = transfers_view(&ctx);
+        let t = view.active.into_iter().find(|t| t.id == id)?;
+        let sending = t.direction == polym_core::transfer::Direction::Send;
+        Some(transfer_line(sending, &t.user_name, t.files.len(), t.total, t.error.map(|e| e.code())))
+    });
+    let details = [drive, tool, config, transfer].into_iter().flatten().collect::<Vec<_>>().join("\n");
     let log_tail =
         latest_log_file(&ctx.log_dir).map(|p| read_log_tail(&p, LOG_TAIL_LINES)).unwrap_or_default();
     let bundle = DiagnosticBundle {

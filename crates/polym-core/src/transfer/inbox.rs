@@ -96,7 +96,11 @@ pub fn send(
                 let _ = std::fs::remove_file(&target);
                 let read_side = !f.is_file() || std::fs::File::open(f).is_err();
                 tracing::warn!(target: "polym_core::transfer", error = %e, "không chép được file vào hộp thư");
-                out.push(Sent::Failed(if read_side { LauncherError::P2pFileRead } else { LauncherError::InboxWrite }));
+                out.push(Sent::Failed(if read_side {
+                    LauncherError::P2pFileRead
+                } else {
+                    LauncherError::InboxWrite
+                }));
             }
         }
     }
@@ -140,7 +144,12 @@ pub enum Saved {
 }
 
 // Copies one file of a batch into `dest_dir`, checks it, and removes it from the mailbox.
-pub fn save(batch: &Batch, index: usize, dest_dir: &Path, progress: &mut dyn FnMut(u64)) -> Result<Saved, LauncherError> {
+pub fn save(
+    batch: &Batch,
+    index: usize,
+    dest_dir: &Path,
+    progress: &mut dyn FnMut(u64),
+) -> Result<Saved, LauncherError> {
     let f = &batch.meta.files[index];
     let src = batch.dir.join(safe_name(&f.name));
     if !src.is_file() {

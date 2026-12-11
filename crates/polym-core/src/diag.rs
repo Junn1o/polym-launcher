@@ -26,6 +26,12 @@ pub fn tool_line(tool_id: &str, exit_code: Option<i32>, stderr_tail: &[String]) 
     line
 }
 
+// The other person and the size only: file names can be private (spec FR-041).
+pub fn transfer_line(sending: bool, peer: &str, files: usize, bytes: u64, code: Option<&str>) -> String {
+    let what = if sending { "Gửi file cho" } else { "Nhận file từ" };
+    format!("{what}: {peer} — {files} file, {bytes} byte — Mã lỗi: {}", code.unwrap_or("không có"))
+}
+
 pub fn config_line(lines: &[usize]) -> String {
     let lines: Vec<String> = lines.iter().map(ToString::to_string).collect();
     format!("Cấu hình công cụ: lỗi dòng {}", lines.join(", "))

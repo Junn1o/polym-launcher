@@ -83,10 +83,10 @@ async fn every_ending_is_recorded_once_on_both_sides() {
     until(&mut a.view, "declined", |v| v.active.iter().any(|t| t.id == declined && t.state.is_final())).await;
 
     let sent = a.handle.history();
-    assert_eq!(sent.iter().map(|e| (e.id.clone(), e.status)).collect::<Vec<_>>(), vec![
-        (declined, HistoryStatus::Declined),
-        (done, HistoryStatus::Done)
-    ]);
+    assert_eq!(
+        sent.iter().map(|e| (e.id.clone(), e.status)).collect::<Vec<_>>(),
+        vec![(declined, HistoryStatus::Declined), (done, HistoryStatus::Done)]
+    );
     assert_eq!(sent[1].peer_name, "Bình");
     assert_eq!(sent[1].files[0].name, "a.txt");
     assert_eq!(sent[1].total, 3);

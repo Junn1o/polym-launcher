@@ -40,7 +40,10 @@ impl Store {
         entries
             .filter_map(|e| e.ok())
             .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|x| x == "json") && p.file_name().is_some_and(|n| n != "history.json"))
+            .filter(|p| {
+                p.extension().is_some_and(|x| x == "json")
+                    && p.file_name().is_some_and(|n| n != "history.json")
+            })
             .filter_map(|p| std::fs::read(&p).ok())
             .filter_map(|b| serde_json::from_slice::<Transfer>(&b).ok())
             .collect()
@@ -106,7 +109,8 @@ impl HistoryEntry {
             State::Interrupted => HistoryStatus::Interrupted,
             _ => return None,
         };
-        let folder = t.files.iter().find_map(|f| f.saved_as.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf));
+        let folder =
+            t.files.iter().find_map(|f| f.saved_as.as_ref().and_then(|p| p.parent()).map(Path::to_path_buf));
         Some(Self {
             id: t.id.clone(),
             direction: t.direction,
@@ -133,7 +137,8 @@ pub struct History {
 
 impl History {
     pub fn load(path: PathBuf) -> Self {
-        let entries = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let entries =
+            std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Self { path, entries: Mutex::new(entries) }
     }
 
@@ -142,7 +147,7 @@ impl History {
         let mut entries = self.entries.lock().unwrap();
         entries.retain(|x| x.id != e.id);
         entries.insert(0, e);
-        entries.sort_by(|a, b| b.at.cmp(&a.at));
+        entries.sort_by_key(|a| std::cmp::Reverse(a.at));
         entries.retain(|x| now.saturating_sub(x.at) <= HISTORY_DAYS * 86_400);
         entries.truncate(HISTORY_MAX);
         let bytes = serde_json::to_vec(&*entries).unwrap_or_default();

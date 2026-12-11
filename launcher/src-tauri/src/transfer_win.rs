@@ -6,7 +6,8 @@ use polym_core::transfer::{InboxView, Notify, OfferView, ReceiveOs};
 use tauri::{AppHandle, Manager, UserAttentionType};
 use tauri_plugin_notification::NotificationExt;
 use windows_sys::Win32::Storage::FileSystem::{
-    FILE_ATTRIBUTE_HIDDEN, GetDiskFreeSpaceExW, GetFileAttributesW, INVALID_FILE_ATTRIBUTES, SetFileAttributesW,
+    FILE_ATTRIBUTE_HIDDEN, GetDiskFreeSpaceExW, GetFileAttributesW, INVALID_FILE_ATTRIBUTES,
+    SetFileAttributesW,
 };
 
 fn wide(p: &Path) -> Vec<u16> {
@@ -19,7 +20,9 @@ impl ReceiveOs for WinReceiveOs {
     fn free_space(&self, dir: &Path) -> io::Result<u64> {
         let mut free = 0u64;
         // SAFETY: `wide` is NUL-terminated and `free` outlives the call.
-        let ok = unsafe { GetDiskFreeSpaceExW(wide(dir).as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut()) };
+        let ok = unsafe {
+            GetDiskFreeSpaceExW(wide(dir).as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut())
+        };
         if ok == 0 { Err(io::Error::last_os_error()) } else { Ok(free) }
     }
 
@@ -62,7 +65,10 @@ impl Notify for TauriNotify {
                 let _ = w.request_user_attention(Some(UserAttentionType::Critical));
             }
         });
-        self.toast(&format!("{} muốn gửi bạn {} file", offer.user_name, offer.files.len()), "Mở Polym để chấp nhận hoặc từ chối.");
+        self.toast(
+            &format!("{} muốn gửi bạn {} file", offer.user_name, offer.files.len()),
+            "Mở Polym để chấp nhận hoặc từ chối.",
+        );
     }
 
     fn offers_pending(&self, count: usize) {

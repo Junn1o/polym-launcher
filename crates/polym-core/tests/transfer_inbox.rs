@@ -5,7 +5,12 @@ use polym_core::error::LauncherError;
 use polym_core::transfer::inbox::{self, META, MetaFrom, Saved, Sent};
 
 fn from() -> MetaFrom {
-    MetaFrom { user_id: "u-an".into(), name: "An".into(), email: "an@cty.vn".into(), peer_name: "may-an".into() }
+    MetaFrom {
+        user_id: "u-an".into(),
+        name: "An".into(),
+        email: "an@cty.vn".into(),
+        peer_name: "may-an".into(),
+    }
 }
 
 fn src(dir: &std::path::Path, name: &str, data: &[u8]) -> PathBuf {
@@ -33,8 +38,16 @@ fn sending_writes_fresh_files_then_the_meta() {
     let missing = tmp.path().join("src").join("nope.txt");
 
     let mut moved = 0;
-    let out = inbox::send(&share, "u-binh", "b1", from(), "2026-12-11T08:00:00Z".into(), &[old, missing], &mut |n| moved += n)
-        .unwrap();
+    let out = inbox::send(
+        &share,
+        "u-binh",
+        "b1",
+        from(),
+        "2026-12-11T08:00:00Z".into(),
+        &[old, missing],
+        &mut |n| moved += n,
+    )
+    .unwrap();
     assert!(matches!(out[0], Sent::Copied(_)));
     assert!(matches!(out[1], Sent::Failed(LauncherError::P2pFileRead)));
     assert_eq!(moved, 5);
@@ -42,7 +55,8 @@ fn sending_writes_fresh_files_then_the_meta() {
     let dir = share.join("_inbox").join("u-binh").join("b1");
     let copied = dir.join("bao cao.xlsx");
     assert_eq!(std::fs::read(&copied).unwrap(), b"hello");
-    let age = SystemTime::now().duration_since(std::fs::metadata(&copied).unwrap().modified().unwrap()).unwrap();
+    let age =
+        SystemTime::now().duration_since(std::fs::metadata(&copied).unwrap().modified().unwrap()).unwrap();
     assert!(age < Duration::from_secs(3600), "ngày sửa phải là hôm nay, không giữ ngày cũ");
 
     let meta: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join(META)).unwrap()).unwrap();
@@ -66,7 +80,11 @@ fn listing_skips_batches_without_meta_and_missing_folders() {
     std::fs::write(share.join("_inbox").join("u-binh").join("half").join("a.txt"), "a").unwrap();
     let v2 = share.join("_inbox").join("u-binh").join("v2");
     std::fs::create_dir_all(&v2).unwrap();
-    std::fs::write(v2.join(META), r#"{"version":2,"from":{"user_id":"","name":"","email":"","peer_name":""},"sent_at":"","files":[]}"#).unwrap();
+    std::fs::write(
+        v2.join(META),
+        r#"{"version":2,"from":{"user_id":"","name":"","email":"","peer_name":""},"sent_at":"","files":[]}"#,
+    )
+    .unwrap();
     assert!(inbox::list(&share, "u-binh").unwrap().is_empty());
 }
 
@@ -74,7 +92,11 @@ fn listing_skips_batches_without_meta_and_missing_folders() {
 fn saving_checks_and_removes_from_the_mailbox() {
     let tmp = tempfile::tempdir().unwrap();
     let share = tmp.path().join("P");
-    let files = [src(tmp.path(), "a.txt", b"aaa"), src(tmp.path(), "b.txt", b"bbb"), src(tmp.path(), "c.txt", b"ccc")];
+    let files = [
+        src(tmp.path(), "a.txt", b"aaa"),
+        src(tmp.path(), "b.txt", b"bbb"),
+        src(tmp.path(), "c.txt", b"ccc"),
+    ];
     inbox::send(&share, "u-binh", "b1", from(), "t".into(), &files, &mut |_| {}).unwrap();
     let batch = inbox::list(&share, "u-binh").unwrap().remove(0);
     let dest = tmp.path().join("Downloads").join("Polym").join("An");

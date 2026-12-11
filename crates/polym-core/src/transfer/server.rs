@@ -18,8 +18,8 @@ use tokio::net::TcpListener;
 use super::names::{safe_name, unique_path};
 use super::worker::{Pending, Shared};
 use super::{
-    Direction, FileEntry, FileState, OfferFile, OfferView, PeerEntry, PeerRef, State, Transfer, Via, WireFile,
-    display, now_secs,
+    Direction, FileEntry, FileState, OfferFile, OfferView, PeerEntry, PeerRef, State, Transfer, Via,
+    WireFile, display, now_secs,
 };
 use crate::error::LauncherError;
 
@@ -46,7 +46,8 @@ pub(crate) async fn accept_loop(shared: Arc<Shared>, listener: TcpListener) {
                 let shared = Arc::clone(&shared);
                 async move { Ok::<_, std::convert::Infallible>(handle(shared, ip, req).await) }
             });
-            let _ = hyper::server::conn::http1::Builder::new().serve_connection(TokioIo::new(stream), svc).await;
+            let _ =
+                hyper::server::conn::http1::Builder::new().serve_connection(TokioIo::new(stream), svc).await;
         });
     }
 }
@@ -144,7 +145,8 @@ async fn offer(shared: Arc<Shared>, ip: IpAddr, req: Request<Incoming>) -> Resp 
             && live.t.files.iter().map(FileEntry::wire).eq(body.files.iter().cloned());
         (same && !live.t.state.is_final()).then(|| live.t.clone())
     });
-    let root = resumed.as_ref().and_then(|t| t.root.clone()).unwrap_or_else(|| shared.deps.settings.receive_root());
+    let root =
+        resumed.as_ref().and_then(|t| t.root.clone()).unwrap_or_else(|| shared.deps.settings.receive_root());
     let received: Vec<u64> = match &resumed {
         Some(t) => (0..t.files.len()).map(|i| have(t, i)).collect(),
         None => vec![0; body.files.len()],
@@ -328,7 +330,8 @@ async fn put(shared: Arc<Shared>, ip: IpAddr, id: &str, index: &str, req: Reques
     }
     let Some(file) = t.files.get(i).cloned() else { return code(StatusCode::NOT_FOUND, "NOT_FOUND") };
     if file.state == FileState::Done {
-        let name = file.saved_as.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string());
+        let name =
+            file.saved_as.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string());
         return reply(StatusCode::OK, serde_json::json!({ "saved_as": name }));
     }
     let range = req.headers().get("content-range").and_then(|v| v.to_str().ok()).and_then(content_range);
@@ -406,11 +409,10 @@ async fn put(shared: Arc<Shared>, ip: IpAddr, id: &str, index: &str, req: Reques
         return code(StatusCode::UNPROCESSABLE_ENTITY, "HASH_MISMATCH");
     }
     let folder = t.root.clone().unwrap_or_default().join(safe_name(&t.peer.user_name));
-    let saved = std::fs::create_dir_all(&folder)
-        .and_then(|_| {
-            let target = unique_path(&folder, &safe_name(&file.name), |p| p.exists());
-            std::fs::rename(&part, &target).map(|_| target)
-        });
+    let saved = std::fs::create_dir_all(&folder).and_then(|_| {
+        let target = unique_path(&folder, &safe_name(&file.name), |p| p.exists());
+        std::fs::rename(&part, &target).map(|_| target)
+    });
     match saved {
         Ok(target) => {
             let name = target.file_name().map(|n| n.to_string_lossy().to_string());

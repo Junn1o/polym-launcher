@@ -48,7 +48,8 @@ fn file(name: &str, data: &[u8]) -> Value {
 #[tokio::test(flavor = "multi_thread")]
 async fn bad_offers_are_refused() {
     let (_b, base) = receiver(NodeOpts::default()).await;
-    let many: Vec<Value> = (0..1001).map(|i| json!({"name": format!("{i}"), "size": 0, "sha256": ZERO})).collect();
+    let many: Vec<Value> =
+        (0..1001).map(|i| json!({"name": format!("{i}"), "size": 0, "sha256": ZERO})).collect();
     for body in [
         json!({ "files": [] }),
         json!({ "files": many }),
@@ -60,7 +61,8 @@ async fn bad_offers_are_refused() {
     ] {
         assert_eq!(code_of(offer(&base, body).await).await, (400, "BAD_OFFER".into()));
     }
-    let huge = json!({ "files": [{ "name": "a", "size": 1, "sha256": ZERO }], "pad": "x".repeat(1024 * 1024) });
+    let huge =
+        json!({ "files": [{ "name": "a", "size": 1, "sha256": ZERO }], "pad": "x".repeat(1024 * 1024) });
     assert_eq!(code_of(offer(&base, huge).await).await, (400, "BAD_OFFER".into()));
 }
 
@@ -69,7 +71,10 @@ async fn unknown_senders_are_refused_after_one_refresh() {
     let (b, base) = receiver(NodeOpts::default()).await;
     b.directory.peers.lock().unwrap().clear();
     let before = b.directory.peer_calls.load(Ordering::SeqCst);
-    assert_eq!(code_of(offer(&base, json!({"files":[file("a.txt", b"a")]})).await).await, (403, "UNKNOWN_SENDER".into()));
+    assert_eq!(
+        code_of(offer(&base, json!({"files":[file("a.txt", b"a")]})).await).await,
+        (403, "UNKNOWN_SENDER".into())
+    );
     assert!(b.directory.peer_calls.load(Ordering::SeqCst) - before <= 2);
     assert!(b.notify.offers.lock().unwrap().is_empty());
 }
@@ -155,7 +160,12 @@ async fn put(base: &str, id: &str, i: usize, range: &str, data: &[u8]) -> reqwes
 async fn uploads_save_verified_files_in_the_sender_folder() {
     let (mut b, base) = receiver(NodeOpts::default()).await;
     let a = b"hello world".to_vec();
-    let id = accepted(&b, &base, json!([file("../../bao cao.txt", &a), file("empty.bin", b""), file("x.txt", b"xyz")])).await;
+    let id = accepted(
+        &b,
+        &base,
+        json!([file("../../bao cao.txt", &a), file("empty.bin", b""), file("x.txt", b"xyz")]),
+    )
+    .await;
     assert!(b.os.hidden.lock().unwrap().iter().any(|p| p.ends_with(".polym-incoming")));
 
     let h = http().head(format!("{base}/transfer/{id}/0")).send().await.unwrap();
@@ -208,7 +218,10 @@ async fn clashing_names_get_a_number() {
 async fn other_machines_cannot_touch_a_transfer() {
     let (b, base) = receiver(NodeOpts::default()).await;
     let id = accepted(&b, &base, json!([file("a.txt", b"a")])).await;
-    let stranger = reqwest::Client::builder().local_address("127.0.0.2".parse::<std::net::IpAddr>().unwrap()).build().unwrap();
+    let stranger = reqwest::Client::builder()
+        .local_address("127.0.0.2".parse::<std::net::IpAddr>().unwrap())
+        .build()
+        .unwrap();
     let r = stranger
         .put(format!("{base}/transfer/{id}/0"))
         .header("content-range", "bytes 0-0/1")
@@ -242,7 +255,8 @@ async fn receiver_shows_progress_while_receiving() {
         tx.send(Ok(chunk.to_vec())).await.unwrap();
         tokio::time::sleep(Duration::from_millis(60)).await;
     }
-    let v = until(&mut b.view, "progress", |v| v.active.first().is_some_and(|t| t.done > 0 && t.rate > 0)).await;
+    let v =
+        until(&mut b.view, "progress", |v| v.active.first().is_some_and(|t| t.done > 0 && t.rate > 0)).await;
     assert_eq!(v.active[0].state, State::Receiving);
     assert!(v.active[0].eta.is_some());
     assert!(v.active[0].files[0].done > 0);

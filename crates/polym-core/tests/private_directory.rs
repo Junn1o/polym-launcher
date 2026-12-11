@@ -44,7 +44,10 @@ async fn users_parse_every_field() {
         .mount(&server)
         .await;
     let users = PrivateClient::new(&server.uri()).users().await.unwrap();
-    assert_eq!(users, vec![UserEntry { user_id: "u1".into(), name: "Bình".into(), email: "binh@cty.vn".into() }]);
+    assert_eq!(
+        users,
+        vec![UserEntry { user_id: "u1".into(), name: "Bình".into(), email: "binh@cty.vn".into() }]
+    );
 }
 
 #[tokio::test]

@@ -113,7 +113,10 @@ impl Directory for PrivateClient {
     }
 
     async fn presence(&self, receiving: bool) -> Result<(), LauncherError> {
-        let req = self.http.post(format!("{}/presence", self.base)).json(&serde_json::json!({ "receiving": receiving }));
+        let req = self
+            .http
+            .post(format!("{}/presence", self.base))
+            .json(&serde_json::json!({ "receiving": receiving }));
         self.send(req).await.map(|_| ())
     }
 }

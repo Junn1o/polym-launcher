@@ -254,10 +254,28 @@ pub fn node(o: NodeOpts) -> Node {
     };
     let handle = TransferHandle::spawn(deps, rx, drives_rx);
     let view = handle.subscribe();
-    Node { handle, view, directory, os, notify, settings, features, net, drives, share: share_dir, root, state_dir, tmp }
+    Node {
+        handle,
+        view,
+        directory,
+        os,
+        notify,
+        settings,
+        features,
+        net,
+        drives,
+        share: share_dir,
+        root,
+        state_dir,
+        tmp,
+    }
 }
 
-pub async fn until(view: &mut watch::Receiver<TransfersView>, what: &str, f: impl Fn(&TransfersView) -> bool) -> TransfersView {
+pub async fn until(
+    view: &mut watch::Receiver<TransfersView>,
+    what: &str,
+    f: impl Fn(&TransfersView) -> bool,
+) -> TransfersView {
     let r = tokio::time::timeout(Duration::from_secs(20), async {
         loop {
             {
