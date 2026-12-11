@@ -310,9 +310,11 @@ impl Worker {
                             }
                         }
                     }
+                    // Open files on a drive that is only briefly unreachable (a relay/P2P switch) clear up once
+                    // Windows reconnects it, so they are waited for like a silent server before DRIVE_IN_USE.
                     Err(e)
-                        if e.code == LauncherError::SmbUnreachable
-                            && !gave_up
+                        if ((e.code == LauncherError::SmbUnreachable && !gave_up)
+                            || e.code == LauncherError::DriveInUse)
                             && attempt < self.deps.retry_delays.len() =>
                     {
                         tokio::time::sleep(self.deps.retry_delays[attempt]).await;

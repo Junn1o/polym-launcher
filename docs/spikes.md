@@ -330,7 +330,13 @@ Phát hiện khác:
 - Exe trên server thiếu bit `x` → Samba từ chối, `TOOL_START_FAILED` win32 5. Đã ghi `docs/design.md` 5.3.
 - (002) `netbird service reconfigure` làm daemon Idle → launcher về Welcome; kết nối NetBird từ ngoài launcher thì
   launcher vẫn đứng ở Welcome (Welcome không poll, `supervisor.rs` `poll_interval`). Bấm "Đăng nhập" là vào.
-- (004) Sau khi đổi relay → P2P, P: `Remap` gặp `DRIVE_IN_USE` (2401), StatusBar "⚠ Ổ P: lỗi".
+  Đã sửa 2026-12-11: Welcome poll 10 s, chỉ nhận `Connected` (giữ notice). Đạt trên bản cài: `netbird down` rồi
+  `netbird up` từ terminal, và sau `service reconfigure`, launcher tự từ Welcome vào Connected, không bấm gì.
+- (004) Sau khi đổi relay → P2P, P: `Remap` gặp `DRIVE_IN_USE` (2401), StatusBar "⚠ Ổ P: lỗi". Đã sửa
+  2026-12-11: `DRIVE_IN_USE` trong lượt gắn được thử lại 2/4/8/16 s (dò lại ổ mỗi lần) rồi mới báo. Chưa kiểm
+  trên máy thật: lần thử 2026-12-11 (Explorer + tiến trình đứng trong `P:\_inbox`) không tái hiện được: `down`/`up`
+  và ép relay đều ra `action=Keep`; bỏ ép relay thì launcher không rời Connected và server vẫn `Relayed`, không
+  lên P2P, nên không có lượt `Remap`. Chỉ có test `drives_worker` bảo đảm.
 
 Kiểm thêm 2026-12-11 (bản cài có b8b0365), đều đạt:
 - Thẻ `child` đang chạy có biểu tượng xoay; bấm lại hiện "Công cụ đang chạy. Chạy thêm một lần nữa?" (Chạy thêm / Thôi).
