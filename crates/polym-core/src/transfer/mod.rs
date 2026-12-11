@@ -158,9 +158,27 @@ pub struct FileEntry {
     pub saved_as: Option<PathBuf>,
     #[serde(default)]
     pub error: Option<LauncherError>,
+    // Sender: the file was in the offer, so the receiver knows it by its place among offered files.
+    #[serde(default)]
+    pub offered: bool,
 }
 
 impl FileEntry {
+    pub fn new(name: &str, size: u64, sha256: &str) -> Self {
+        Self {
+            name: name.into(),
+            size,
+            sha256: sha256.into(),
+            path: None,
+            modified: None,
+            state: FileState::Pending,
+            done_bytes: 0,
+            saved_as: None,
+            error: None,
+            offered: false,
+        }
+    }
+
     pub fn wire(&self) -> WireFile {
         WireFile { name: self.name.clone(), size: self.size, sha256: self.sha256.clone() }
     }
@@ -208,6 +226,9 @@ pub struct Transfer {
     pub error: Option<LauncherError>,
     // Unix seconds of the last activity; an interrupted transfer is dropped 24 hours after it.
     pub updated_at: u64,
+    // Sender: the id the receiver gave this transfer when it accepted.
+    #[serde(default)]
+    pub remote_id: Option<String>,
 }
 
 impl Transfer {
