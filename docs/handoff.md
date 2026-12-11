@@ -5,7 +5,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 ## 1. Trạng thái hiện tại
 
 - 001–004 đã merge vào `master` (`946f00f`, PR #6).
-- Nhánh hiện tại: `005-tool-panel-runner`, **chưa push**, chưa có PR.
+- Nhánh hiện tại: `005-tool-panel-runner`, đã push, PR #7 vào `master` đang mở.
   `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
 - `tasks.md`: T001–T052 xong. Kết quả E2E ở `docs/spikes.md` mục "E2E của 005" và S5 "Kết quả bước 5".
 - E2E tìm và sửa 3 lỗi: icon Lucide alias (`7dd9855`), CSP thiếu `blob:` cho icon ảnh (`bf7ee04`), log tool console
@@ -13,12 +13,8 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - `launcher.toml` trên server vẫn là bản E2E (21 tool, mục 4); trả về bản gọn nếu cần.
 
 Việc tiếp theo, theo thứ tự:
-1. Hỏi trước khi push và mở PR 005.
-2. Người dùng yêu cầu (theo skill `no-comment`): đọc hết ~302 dòng comment trong code (Rust/TS/Svelte/shell), xoá
-   comment nhắc lại code và 5 dòng kẻ phân đoạn (`crates/polym-core/tests/password_flow.rs` 34/127/308/376,
-   `crates/polym-core/tests/supervisor.rs:426`). Giữ comment giải thích lý do, trỏ spec/research, `shortcut:`.
-   Một commit riêng `refactor: drop comments that restate the code`.
-3. Phát hiện ngoài 005, chưa sửa: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận
+1. Chờ người dùng duyệt và merge PR #7. Comment nhắc lại code đã dọn (`649d42a`).
+2. Phát hiện ngoài 005, chưa sửa: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận
    (002); P: `DRIVE_IN_USE` 2401 khi Remap sau đổi relay → P2P (004). Ghi ở `docs/spikes.md`.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
