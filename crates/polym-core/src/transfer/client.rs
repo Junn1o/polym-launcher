@@ -247,7 +247,8 @@ async fn run(shared: Arc<Shared>, id: String, resuming: bool) {
         for (k, &i) in offered.iter().enumerate() {
             let f = &mut l.t.files[i];
             f.offered = true;
-            if acc.received.get(k).copied() == Some(f.size) && f.state != FileState::Failed {
+            // An empty file always counts as "0 received", so it is only skipped when this side saw it saved.
+            if f.size > 0 && acc.received.get(k).copied() == Some(f.size) && f.state != FileState::Failed {
                 f.state = FileState::Done;
             } else if resuming && f.state != FileState::Done {
                 f.state = FileState::Pending;
