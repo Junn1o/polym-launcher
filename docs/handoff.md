@@ -1,11 +1,12 @@
-# Bàn giao phiên làm việc — 2026-12-11 (005-tool-panel-runner, E2E xong)
+# Bàn giao phiên làm việc — 2026-12-11 (005 xong, PR #7 chờ merge)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
 - 001–004 đã merge vào `master` (`946f00f`, PR #6).
-- Nhánh hiện tại: `005-tool-panel-runner`, đã push, PR #7 vào `master` đang mở.
+- Nhánh hiện tại: `005-tool-panel-runner`, đã push. PR #7 vào `master` đang mở, CI xanh cả 4 job (`rust`,
+  `fedora`, `windows`, `server-scripts`). `master` không bật branch protection.
   `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
 - `tasks.md`: T001–T052 xong. Kết quả E2E ở `docs/spikes.md` mục "E2E của 005" và S5 "Kết quả bước 5".
 - E2E tìm và sửa 3 lỗi: icon Lucide alias (`7dd9855`), CSP thiếu `blob:` cho icon ảnh (`bf7ee04`), log tool console
@@ -13,9 +14,18 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - `launcher.toml` trên server vẫn là bản E2E (21 tool, mục 4); trả về bản gọn nếu cần.
 
 Việc tiếp theo, theo thứ tự:
-1. Chờ người dùng duyệt và merge PR #7. Comment nhắc lại code đã dọn (`649d42a`).
-2. Phát hiện ngoài 005, chưa sửa: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận
-   (002); P: `DRIVE_IN_USE` 2401 khi Remap sau đổi relay → P2P (004). Ghi ở `docs/spikes.md`.
+1. Người dùng merge PR #7 (Claude không merge). Kiểm bằng
+   `ssh local 'gh pr view 7 --repo Junn1o/polym-launcher --json state'`. Merge xong: `git fetch`, chuyển sang
+   `master`, tạo nhánh mới cho việc kế tiếp.
+2. Hỏi người dùng chọn hướng (đã đề xuất làm (a) trước, phạm vi nhỏ, ảnh hưởng hằng ngày):
+   a. Sửa 2 lỗi ngoài 005: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận (002,
+      `supervisor.rs` `poll_interval`); P: `DRIVE_IN_USE` 2401 khi Remap sau đổi relay → P2P (004). Ghi ở
+      `docs/spikes.md`.
+   b. Feature 006 `p2p-file-transfer`: mới có `spec.md` + `checklists/`; bước kế `/speckit-clarify` rồi
+      `/speckit-plan`. 007 `rename-device`, 008 `launcher-self-update` cùng trạng thái.
+   c. Việc còn mở của 004 (mục 4b): `1219` khi VPN nối lại, R4, đổi ký tự ổ, cài/gỡ NSIS thật.
+- Comment nhắc lại code đã dọn (`649d42a`, theo skill `no-comment`); các comment còn lại đã đọc và giữ.
+- Máy dev: launcher đã thoát; `app.exe` (tool ẩn của E2E) có thể còn chạy. `launcher.toml` server vẫn bản E2E.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
 - Ổ `E:` máy dev 120 GB. `target/debug` từng phình tới 35 GB (chủ yếu `target/debug/build`) làm link lỗi
