@@ -10,6 +10,16 @@
 
 Tài liệu tham chiếu: `docs/design.md` (mục 3.9, 5.1, 5.2), `specs/001-polym-gateway-server/spec.md` (User Story 6), `specs/004-network-drives/spec.md`, `.specify/memory/constitution.md`.
 
+## Clarifications
+
+### Session 2026-12-11
+
+- Q: Ai tạo quy tắc tường lửa Windows cho cổng nhận 47800? → A: `polym-helper.exe` (chỉ lệnh `firewall-p2p`), gọi lúc người dùng bật "Nhận file" lần đầu, hỏi UAC một lần; lần sau quy tắc đã có thì bỏ qua.
+- Q: Trên Fedora, 006 làm những phần nào? → A: Không làm; Fedora ẩn cả mục "Gửi file" ở bản này (như 004/005), làm ở feature sau cùng ổ mạng Fedora.
+- Q: "Nhận file" mặc định bật hay tắt? → A: Tắt. Lần đầu vào mục "Gửi file" có thẻ mời bật kèm nút "Bật"; bấm thì hỏi UAC (FR-010a).
+- Q: Hộp thư thuộc về người dùng hay từng máy? → A: Người dùng: `_inbox\<mã user NetBird>\`; gateway thêm danh sách user đã duyệt (trừ service user); máy nào của người nhận "Lưu về máy" trước thì hộp thư trống ở mọi máy.
+- Q: Launcher thoát hẳn giữa chừng thì lần mở sau "Gửi tiếp" được không? → A: Được, trong 24 giờ; cả hai bên lưu trạng thái lần truyền xuống đĩa, người nhận chấp nhận lại rồi truyền tiếp từ phần đã nhận.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Người gửi và người nhận là nhân viên không rành máy tính, cùng ở trong mạng công ty (VPN). Tính năng hiện trong mục "Gửi file" khi admin bật nó trong file cấu hình launcher.
@@ -73,7 +83,7 @@ Bình không online hoặc không bật "Nhận file". An vẫn chọn được 
 
 Người dùng bật hoặc tắt "Nhận file" trong Cài đặt. Khi bật, máy xuất hiện với chấm xanh trong danh bạ của người khác và có biểu tượng ở khay hệ thống. Khi tắt, máy không nhận bất kỳ kết nối gửi file nào.
 
-**Why this priority**: Bảo vệ người không muốn bị làm phiền và giảm bề mặt tấn công; mặc định hợp lý đủ cho đa số.
+**Why this priority**: Bảo vệ người không muốn bị làm phiền và giảm bề mặt tấn công. Mặc định tắt; launcher mời bật một lần ở mục "Gửi file".
 
 **Independent Test**: Tắt "Nhận file" trên máy B: máy A thấy B không có chấm xanh; thử kết nối gửi file tới B bị từ chối ở mức mạng. Bật lại: B có chấm xanh trong vòng 1 phút và nhận được file.
 
@@ -114,6 +124,7 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 - File 0 byte: gửi được.
 - File đang bị chương trình khác khoá ghi hoặc thay đổi trong lúc gửi: báo lỗi cho file đó, các file khác vẫn gửi.
 - Máy gửi ngủ giữa chừng: xử lý như ngắt kết nối (User Story 2).
+- Launcher bên gửi hoặc bên nhận thoát hẳn giữa chừng: lần truyền thành "gián đoạn"; mở lại trong 24 giờ thì "Gửi tiếp" được (FR-023a).
 - Người nhận đổi tên peer giữa chừng: không ảnh hưởng lần truyền đang chạy.
 - Hộp thư của người nhận chưa tồn tại: được tạo khi gửi lần đầu.
 - Ổ share chưa sẵn sàng: "Gửi vào hộp thư" bị vô hiệu kèm lý do.
@@ -127,14 +138,16 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 **Danh bạ**
 
 - **FR-001**: Mục "Gửi file" MUST hiện danh bạ máy đang online lấy từ gateway: tên hiển thị, tên người dùng, chữ cái đầu, chấm xanh khi đang nhận; không gồm máy của chính người dùng; làm mới mỗi 30 giây và khi bấm "Làm mới".
-- **FR-002**: Mục "Gửi file" MUST hiện hoặc ẩn theo cờ tính năng gửi file trong file cấu hình launcher.
-- **FR-003**: Người gửi MUST chọn được người nhận không online (từ danh sách người dùng) để gửi vào hộp thư.
+- **FR-002**: Mục "Gửi file" MUST hiện hoặc ẩn theo cờ tính năng gửi file trong file cấu hình launcher. Trên Fedora mục này MUST bị ẩn có chủ đích (không nghe cổng nhận, không báo "đang nhận"), bất kể cờ.
+- **FR-003**: Người gửi MUST chọn được người nhận không online từ danh sách người dùng để gửi vào hộp thư. Gateway MUST cung cấp danh sách này qua private API: mọi user đã duyệt, không bị khoá, không phải service user, trừ chính người gọi; mỗi mục có mã user NetBird, tên, email.
 
 **Nhận file**
 
 - **FR-010**: Khi "Nhận file" bật, launcher MUST chờ nhận chỉ trên địa chỉ mạng công ty của máy, và MUST từ chối mọi kết nối có địa chỉ nguồn ngoài dải mạng công ty.
+- **FR-010a**: Khi người dùng bật "Nhận file" mà máy chưa có quy tắc tường lửa cho cổng nhận, launcher MUST giải thích lý do rồi gọi `polym-helper.exe firewall-p2p` (một lần UAC) để tạo quy tắc inbound TCP 47800, nguồn chỉ dải mạng công ty, mọi hồ sơ mạng. Người dùng từ chối UAC hoặc helper lỗi thì "Nhận file" vẫn tắt, kèm câu giải thích và "Thử lại". Đã có quy tắc thì không hỏi lại.
 - **FR-011**: Khi "Nhận file" tắt hoặc launcher đóng, máy MUST NOT nhận kết nối gửi file nào.
 - **FR-012**: Khi "Nhận file" bật, launcher MUST báo trạng thái "đang nhận" cho gateway mỗi 30 giây, và MUST hiện biểu tượng ở khay hệ thống chỉ khi đang bật.
+- **FR-012a**: "Nhận file" MUST mặc định tắt. Khi còn tắt và người dùng chưa đóng lời mời, mục "Gửi file" MUST hiện thẻ "Bật nhận file để đồng nghiệp gửi trực tiếp cho bạn" với nút "Bật" (dẫn tới FR-010a) và nút đóng; đã đóng thì không hiện lại, vẫn bật được trong Cài đặt.
 - **FR-013**: Máy nhận MUST xác định người gửi từ địa chỉ mạng nguồn qua danh bạ và hiện danh tính đó trong popup; không xác định được thì từ chối.
 - **FR-014**: Mỗi lời mời gửi MUST hiện popup với người gửi, số file, tổng dung lượng, danh sách tên file, "Chấp nhận" / "Từ chối" và đếm ngược 60 giây; hết giờ coi như từ chối.
 - **FR-015**: Máy nhận MUST kiểm tra dung lượng trống trước khi chấp nhận và từ chối kèm lý do nếu thiếu.
@@ -149,13 +162,14 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 - **FR-021**: File MUST truyền trực tiếp giữa hai máy qua mạng công ty, không đi qua máy chủ.
 - **FR-022**: Cả hai bên MUST thấy tiến trình theo từng file và tổng, tốc độ, thời gian còn lại; người gửi có "Huỷ".
 - **FR-023**: Khi kết nối bị ngắt, việc truyền MUST tự tiếp tục từ phần đã nhận khi kết nối trở lại trong vòng 5 phút; quá 5 phút thì báo gián đoạn và cho "Gửi tiếp" (tiếp tục từ phần đã nhận nếu người nhận vẫn giữ và chấp nhận lại).
+- **FR-023a**: Trạng thái lần truyền chưa xong (danh sách file, mã băm, số byte đã nhận) MUST được lưu xuống đĩa ở cả hai bên. Launcher bên nào thoát hẳn giữa chừng thì lần truyền thành "gián đoạn"; mở lại trong 24 giờ, người gửi có "Gửi tiếp" và việc truyền tiếp tục từ phần đã nhận sau khi người nhận chấp nhận lại.
 - **FR-024**: Phần dở MUST bị xoá khi bị huỷ, bị từ chối lại, hoặc sau 24 giờ không được tiếp tục.
 - **FR-025**: Lỗi của một file MUST NOT làm hỏng các file khác trong cùng lần gửi.
 
 **Hộp thư**
 
 - **FR-030**: Khi người nhận không online hoặc không nhận, người gửi MUST có "Gửi vào hộp thư", kèm lời nhắc hộp thư nằm trên ổ chung và tự xoá sau 7 ngày.
-- **FR-031**: Gửi vào hộp thư MUST chép file vào `_inbox\<mã người nhận>\` trên ổ share kèm thông tin người gửi, thời điểm, tên và mã băm từng file.
+- **FR-031**: Gửi vào hộp thư MUST chép file vào `_inbox\<mã user NetBird của người nhận>\` trên ổ share (hộp thư theo người dùng, không theo máy) kèm thông tin người gửi, thời điểm, tên và mã băm từng file.
 - **FR-032**: Khi mở launcher (đã kết nối), launcher MUST quét hộp thư của người dùng và báo "Bạn có N file" theo người gửi, ở Trang chủ và bằng thông báo hệ thống.
 - **FR-033**: "Lưu về máy" MUST chép file về thư mục nhận, kiểm tra mã băm, rồi xoá khỏi hộp thư; file không khớp giữ lại và báo lỗi. "Bỏ qua" giữ nguyên.
 
@@ -169,8 +183,8 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 
 - **Mục danh bạ**: máy (tên hiển thị, địa chỉ mạng công ty), người dùng (tên, email), đang nhận hay không, lần báo gần nhất.
 - **Lời mời gửi**: người gửi (xác định theo địa chỉ mạng), danh sách file (tên, dung lượng, mã băm), thời điểm, hạn 60 giây, kết quả.
-- **Lần truyền**: lời mời đã chấp nhận, tiến trình từng file (đã nhận bao nhiêu), trạng thái, thời điểm tiếp tục gần nhất.
-- **Mục hộp thư**: người nhận, người gửi, thời điểm, danh sách file kèm mã băm.
+- **Lần truyền**: lời mời đã chấp nhận, tiến trình từng file (đã nhận bao nhiêu), trạng thái, thời điểm tiếp tục gần nhất; lưu trên đĩa ở cả hai bên tới khi xong hoặc quá 24 giờ.
+- **Mục hộp thư**: người nhận (mã user NetBird), người gửi, thời điểm, danh sách file kèm mã băm.
 - **Mục lịch sử**: chiều, người kia, file, dung lượng, thời điểm, trạng thái, nơi lưu.
 - **Cài đặt nhận**: bật/tắt nhận file, thư mục lưu.
 
@@ -189,12 +203,13 @@ Người dùng xem tab "Lịch sử" bên dưới vùng gửi: các lần gửi 
 ## Assumptions
 
 - Danh bạ và trạng thái "đang nhận" do gateway cung cấp (`specs/001-polym-gateway-server` User Story 6); máy online quá 90 giây không báo thì coi là không nhận.
-- Danh sách người dùng để gửi vào hộp thư cũng lấy từ gateway.
-- Quy tắc tường lửa cho cổng nhận file (chỉ từ dải mạng công ty, mọi hồ sơ mạng) được tạo một lần bởi công cụ nâng quyền lúc cài (D2, design 3.3/3.9); feature này không bật UAC.
+- Danh sách người dùng để gửi vào hộp thư lấy từ endpoint private mới của gateway (FR-003); feature này đổi cả gateway.
+- Người có nhiều máy: hộp thư dùng chung; hai máy cùng "Lưu về máy" một lúc thì máy chép xong trước xoá file, máy kia bỏ qua file đã mất mà không báo lỗi.
+- Quy tắc tường lửa cho cổng nhận file (chỉ từ dải mạng công ty, mọi hồ sơ mạng) được tạo một lần bởi `polym-helper.exe firewall-p2p` khi bật "Nhận file" lần đầu (FR-010a). Helper là binary riêng, manifest `requireAdministrator`, feature này chỉ thêm lệnh `firewall-p2p` (hiến chương II).
 - Dải mạng công ty mặc định `100.64.0.0/10`, đọc từ trạng thái NetBird nếu có; cổng nhận cố định theo design (47800).
 - Mô hình D10/D14: hộp thư nằm trên ổ share dùng một tài khoản chung, nên người khác có quyền truy cập ổ share về mặt kỹ thuật xem được file trong hộp thư. Đây là rủi ro chấp nhận có chủ đích; người gửi được nhắc trước khi gửi.
 - File trong hộp thư chịu lịch dọn ổ share (mặc định 7 ngày, `specs/001-polym-gateway-server` FR-055).
 - Không hỗ trợ gửi thư mục ở phiên bản này; người dùng nén thành .zip.
 - Không giới hạn dung lượng file; chỉ giới hạn bởi dung lượng trống của máy nhận (hoặc ổ share với hộp thư).
 - Truyền trực tiếp có thể đi qua relay của NetBird khi hai máy không kết nối thẳng được; SC-002 áp dụng cho kết nối trực tiếp.
-- Fedora: nhận và gửi hoạt động tương đương; thư mục nhận mặc định `~/Downloads/Polym/<người gửi>/`.
+- Fedora: chưa hỗ trợ ở bản này; mục "Gửi file" bị ẩn (hiến chương IX). Máy Fedora không bao giờ có chấm xanh trong danh bạ.
