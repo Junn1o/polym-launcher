@@ -240,11 +240,27 @@ async fn open_files_keep_the_old_drive() {
         'T',
         polym_core::drives::LetterState::Network { remote: DriveKind::Tool.unc(SERVER_IP), available: false },
     );
-    os.fail_unmap('T', &[2401]);
+    os.fail_unmap('T', &[2401; 9]);
     let w = world_with(os, FakeConfig::with_ip(SERVER_IP), FakePrivate::new(), connected());
     let snap = settle(&w, |s| s.get(DriveKind::Tool).state == DriveState::Error).await;
     assert_eq!(snap.get(DriveKind::Tool).error.unwrap().code, LauncherError::DriveInUse);
     assert_eq!(w.os.count("map T"), 0);
+    assert_eq!(w.os.count("unmap T"), 1 + RETRY_DELAYS.len());
+}
+
+// A network switch (relay to P2P) leaves the drive briefly unreachable while Explorer holds files on it.
+#[tokio::test]
+async fn open_files_on_a_briefly_unreachable_drive_are_waited_for() {
+    let os = FakeDriveOs::new();
+    os.set(
+        'T',
+        polym_core::drives::LetterState::Network { remote: DriveKind::Tool.unc(SERVER_IP), available: false },
+    );
+    os.fail_unmap('T', &[2401]);
+    let w = world_with(os, FakeConfig::with_ip(SERVER_IP), FakePrivate::new(), connected());
+    let snap = settle(&w, |s| s.get(DriveKind::Tool).state == DriveState::Connected).await;
+    assert_eq!(snap.get(DriveKind::Tool).error, None);
+    assert_eq!(w.os.count("unmap T"), 2);
 }
 
 // US3: commands from the drives screen.
