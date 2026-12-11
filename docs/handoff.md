@@ -15,8 +15,8 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 Việc tiếp theo, theo thứ tự:
 1. Nhánh `fix-welcome-poll-and-remap` (từ `master` sau PR #7), chưa push: sửa 2 lỗi ngoài 005, test xanh
    (`cargo test -p polym-core`, clippy). Chi tiết ở `docs/spikes.md` mục "E2E của 005", "Phát hiện khác".
-   Còn: build bộ cài, kiểm trên máy thật (Welcome nhận `netbird up` từ ngoài; ép relay rồi bỏ ép khi Explorer mở P:,
-   người dùng chạy lệnh admin ở mục 6), rồi hỏi trước khi mở PR.
+   Bộ cài đã build và cài (bản có 2 bản sửa). Welcome: đạt trên máy thật. `DRIVE_IN_USE`: không tái hiện được
+   (xem `docs/spikes.md`), chỉ có test. Còn: hỏi trước khi push và mở PR.
 2. Sau đó hỏi người dùng chọn: feature 006 `p2p-file-transfer` (mới có `spec.md`, bước kế `/speckit-clarify`; 007,
    008 cùng trạng thái) hay việc còn mở của 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật).
 - Comment nhắc lại code đã dọn (`649d42a`, theo skill `no-comment`); các comment còn lại đã đọc và giữ.
