@@ -14,6 +14,8 @@ use polym_core::secret::Secret;
 use polym_core::tools::runs::{RunError, RunEvent, RunState, RunView};
 use polym_core::tools::worker::ToolsHandle;
 use polym_core::tools::{LogLine, ToolsView};
+use polym_core::transfer::worker::TransferHandle;
+use polym_core::transfer::{DirectoryView, TransfersView};
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -28,11 +30,13 @@ pub const STATE_EVENT: &str = "state-changed";
 pub const DRIVES_EVENT: &str = "drives-changed";
 pub const TOOLS_EVENT: &str = "tools-changed";
 pub const RUN_EVENT: &str = "tool-run";
+pub const TRANSFERS_EVENT: &str = "transfers-changed";
 
 pub struct Ctx {
     pub handle: Handle,
     pub drives: Option<DrivesHandle>,
     pub tools: Option<ToolsHandle>,
+    pub transfers: Option<TransferHandle>,
     pub log_dir: PathBuf,
     pub settings: Arc<Settings>,
 }
@@ -48,6 +52,7 @@ pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(STATE_EVENT, ctx.handle.snapshot());
     let _ = app.emit(DRIVES_EVENT, ctx.drives.as_ref().map(DrivesHandle::snapshot));
     let _ = app.emit(TOOLS_EVENT, tools_view(&ctx));
+    let _ = app.emit(TRANSFERS_EVENT, transfers_view(&ctx));
 }
 
 #[tauri::command]
@@ -287,6 +292,106 @@ pub fn run_seen(ctx: State<'_, Ctx>, run_id: u64) {
     }
 }
 
+fn transfers_view(ctx: &Ctx) -> TransfersView {
+    ctx.transfers.as_ref().map(|t| t.subscribe().borrow().clone()).unwrap_or_default()
+}
+
+fn transfers(ctx: &Ctx) -> Result<TransferHandle, LauncherError> {
+    ctx.transfers.clone().ok_or(LauncherError::P2pNotReceiving)
+}
+
+#[tauri::command]
+pub fn transfers_get(ctx: State<'_, Ctx>) -> TransfersView {
+    transfers_view(&ctx)
+}
+
+#[tauri::command]
+pub async fn receive_set(ctx: State<'_, Ctx>, on: bool) -> Result<(), LauncherError> {
+    transfers(&ctx)?.set_receiving(on).await
+}
+
+#[tauri::command]
+pub fn receive_dir_set(ctx: State<'_, Ctx>, path: Option<PathBuf>) -> Result<(), LauncherError> {
+    transfers(&ctx)?.set_receive_dir(path);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn receive_invite_dismiss(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
+    transfers(&ctx)?.dismiss_invite();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn transfer_directory(ctx: State<'_, Ctx>) -> Result<DirectoryView, LauncherError> {
+    transfers(&ctx)?.directory().await
+}
+
+#[tauri::command]
+pub async fn transfer_send(ctx: State<'_, Ctx>, peer_id: String, paths: Vec<PathBuf>) -> Result<String, LauncherError> {
+    transfers(&ctx)?.send(&peer_id, paths).await
+}
+
+#[tauri::command]
+pub async fn transfer_resume(ctx: State<'_, Ctx>, transfer_id: String) -> Result<(), LauncherError> {
+    transfers(&ctx)?.resume(&transfer_id).await
+}
+
+#[tauri::command]
+pub async fn transfer_retry_file(ctx: State<'_, Ctx>, transfer_id: String, index: usize) -> Result<String, LauncherError> {
+    transfers(&ctx)?.retry_file(&transfer_id, index).await
+}
+
+#[tauri::command]
+pub async fn transfer_cancel(ctx: State<'_, Ctx>, transfer_id: String) -> Result<(), LauncherError> {
+    transfers(&ctx)?.cancel(&transfer_id).await;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn transfer_dismiss(ctx: State<'_, Ctx>, transfer_id: String) -> Result<(), LauncherError> {
+    transfers(&ctx)?.dismiss(&transfer_id);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn offer_answer(ctx: State<'_, Ctx>, offer_id: u64, accept: bool) -> Result<(), LauncherError> {
+    transfers(&ctx)?.answer(offer_id, accept);
+    Ok(())
+}
+
+#[derive(Serialize)]
+pub struct PickedFile {
+    path: PathBuf,
+    name: String,
+    size: u64,
+}
+
+#[derive(Serialize)]
+pub struct Picked {
+    files: Vec<PickedFile>,
+    folders: Vec<String>,
+}
+
+// Splits dropped or chosen paths into files to send and folders to refuse (spec FR-020).
+#[tauri::command]
+pub async fn paths_inspect(paths: Vec<PathBuf>) -> Picked {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut out = Picked { files: Vec::new(), folders: Vec::new() };
+        for p in paths {
+            let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            match std::fs::metadata(&p) {
+                Ok(m) if m.is_dir() => out.folders.push(name),
+                Ok(m) => out.files.push(PickedFile { path: p, name, size: m.len() }),
+                Err(_) => {}
+            }
+        }
+        out
+    })
+    .await
+    .unwrap_or(Picked { files: Vec::new(), folders: Vec::new() })
+}
+
 #[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
@@ -346,6 +451,15 @@ pub fn forward_snapshots(app: AppHandle, mut rx: watch::Receiver<Snapshot>) {
         while rx.changed().await.is_ok() {
             let snap = rx.borrow_and_update().clone();
             let _ = app.emit(STATE_EVENT, snap);
+        }
+    });
+}
+
+pub fn forward_transfers(app: AppHandle, mut rx: watch::Receiver<TransfersView>) {
+    tauri::async_runtime::spawn(async move {
+        while rx.changed().await.is_ok() {
+            let view = rx.borrow_and_update().clone();
+            let _ = app.emit(TRANSFERS_EVENT, view);
         }
     });
 }
