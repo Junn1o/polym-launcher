@@ -161,6 +161,7 @@ export type RunEvent =
 export interface PeerEntry {
   peer_id: string;
   peer_name: string;
+  user_id: string;
   user_name: string;
   email: string;
   ip: string;
@@ -353,6 +354,10 @@ export const ipc = {
   receiveInviteDismiss: () => invoke<void>("receive_invite_dismiss"),
   transferDirectory: () => invoke<DirectoryView>("transfer_directory"),
   transferSend: (peerId: string, paths: string[]) => invoke<string>("transfer_send", { peerId, paths }),
+  transferSendInbox: (userId: string, paths: string[]) => invoke<string>("transfer_send_inbox", { userId, paths }),
+  transferToInbox: (transferId: string) => invoke<string>("transfer_to_inbox", { transferId }),
+  inboxSave: (batchIds: string[]) => invoke<string>("inbox_save", { batchIds }),
+  inboxSkip: () => invoke<void>("inbox_skip"),
   transferResume: (transferId: string) => invoke<void>("transfer_resume", { transferId }),
   transferRetryFile: (transferId: string, index: number) =>
     invoke<string>("transfer_retry_file", { transferId, index }),

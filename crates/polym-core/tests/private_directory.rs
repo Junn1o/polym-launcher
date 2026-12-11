@@ -11,7 +11,7 @@ async fn peers_parse_every_field() {
     Mock::given(method("GET"))
         .and(path("/peers"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!([
-            {"peer_id":"p1","peer_name":"may-binh","user_name":"Bình","email":"binh@cty.vn","ip":"100.89.0.7","receiving":true},
+            {"peer_id":"p1","peer_name":"may-binh","user_id":"u1","user_name":"Bình","email":"binh@cty.vn","ip":"100.89.0.7","receiving":true},
             {"peer_id":"p2","peer_name":"may-chi","user_name":"","email":"chi@cty.vn","ip":"100.89.0.8","receiving":false}
         ])))
         .mount(&server)
@@ -22,6 +22,7 @@ async fn peers_parse_every_field() {
         PeerEntry {
             peer_id: "p1".into(),
             peer_name: "may-binh".into(),
+            user_id: "u1".into(),
             user_name: "Bình".into(),
             email: "binh@cty.vn".into(),
             ip: "100.89.0.7".into(),

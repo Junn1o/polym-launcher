@@ -16,4 +16,5 @@ Lỗi: như các route private khác (`UNKNOWN_PEER` khi IP không khớp peer n
 Test-first (`gateway/tests/`): user pending, bị khoá, service user, chính người gọi đều không có trong kết quả; thứ
 tự; dùng cache (không gọi NetBird lần hai trong TTL).
 
-Không đổi: `GET /peers`, `POST /presence`, `GET /me` (đã có `user_id`).
+`GET /peers` thêm `user_id` cho mỗi máy (gửi vào hộp thư của người đang online nhưng không nhận trực tiếp).
+Không đổi: `POST /presence`, `GET /me` (đã có `user_id`).

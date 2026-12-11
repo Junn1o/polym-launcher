@@ -5,9 +5,12 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
+use polym_core::drives::{DriveKind, DriveState, DriveStatus, DrivesSnapshot};
 use polym_core::error::LauncherError;
 use polym_core::features::SharedFeatures;
 use polym_core::flow::state::{AppState, ConnectedInfo, Snapshot};
+use polym_core::onboard::Idp;
+use polym_core::recovery::AccountInfo;
 use polym_core::transfer::net::Cidr;
 use polym_core::transfer::worker::{TransferConfig, TransferDeps, TransferHandle};
 use polym_core::transfer::{
@@ -127,8 +130,26 @@ impl ReceiveSettings for MemSettings {
 }
 
 pub fn connected(ip: &str) -> Snapshot {
+    connected_as(ip, "u-me", "Tôi")
+}
+
+pub fn connected_as(ip: &str, user_id: &str, name: &str) -> Snapshot {
     let info = ConnectedInfo { ip: ip.into(), name: "may".into(), peers_online: 1 };
-    Snapshot::new(&AppState::Connected(info), false, None)
+    let me = AccountInfo::new(&format!("{user_id}@cty.vn"), name, Idp::Local, "user").with_user_id(user_id);
+    Snapshot::new(&AppState::Connected(info), false, Some(&me))
+}
+
+pub fn share(state: DriveState) -> DrivesSnapshot {
+    let s = |kind, letter, state| DriveStatus { kind, letter, state, error: None };
+    DrivesSnapshot {
+        drives: vec![
+            s(DriveKind::Share, 'P', state),
+            s(DriveKind::Release, 'R', DriveState::Connected),
+            s(DriveKind::Tool, 'T', DriveState::Connected),
+        ],
+        server: None,
+        busy: false,
+    }
 }
 
 pub fn offline() -> Snapshot {
@@ -139,6 +160,7 @@ pub fn peer(id: &str, name: &str, ip: &str) -> PeerEntry {
     PeerEntry {
         peer_id: id.into(),
         peer_name: format!("may-{id}"),
+        user_id: format!("u-{id}"),
         user_name: name.into(),
         email: format!("{id}@cty.vn"),
         ip: ip.into(),
@@ -168,6 +190,8 @@ pub struct Node {
     pub settings: Arc<MemSettings>,
     pub features: Arc<SharedFeatures>,
     pub net: watch::Sender<Snapshot>,
+    pub drives: watch::Sender<DrivesSnapshot>,
+    pub share: PathBuf,
     pub root: PathBuf,
     pub state_dir: PathBuf,
     pub tmp: Arc<tempfile::TempDir>,
@@ -179,11 +203,23 @@ pub struct NodeOpts {
     pub ip: Option<&'static str>,
     // Reuse the folders of an earlier node, as after a launcher restart.
     pub tmp: Option<Arc<tempfile::TempDir>>,
+    pub share_ready: bool,
+    // The shared drive several nodes see; a fresh folder when absent.
+    pub share: Option<PathBuf>,
+    pub me: (&'static str, &'static str),
 }
 
 impl Default for NodeOpts {
     fn default() -> Self {
-        Self { config: test_config(), receive: true, ip: Some("127.0.0.1"), tmp: None }
+        Self {
+            config: test_config(),
+            receive: true,
+            ip: Some("127.0.0.1"),
+            tmp: None,
+            share_ready: true,
+            share: None,
+            me: ("u-me", "Tôi"),
+        }
     }
 }
 
@@ -201,7 +237,12 @@ pub fn node(o: NodeOpts) -> Node {
         dismissed: AtomicBool::new(false),
     });
     let features = Arc::new(SharedFeatures::default());
-    let (net, rx) = watch::channel(o.ip.map(connected).unwrap_or_else(offline));
+    let (net, rx) = watch::channel(o.ip.map(|ip| connected_as(ip, o.me.0, o.me.1)).unwrap_or_else(offline));
+    let share_dir = o.share.unwrap_or_else(|| tmp.path().join("P"));
+    let (drives, drives_rx) =
+        watch::channel(share(if o.share_ready { DriveState::Connected } else { DriveState::Waiting }));
+    let mut config = o.config;
+    config.share_override = Some(share_dir.clone());
     let deps = TransferDeps {
         os: os.clone(),
         directory: directory.clone(),
@@ -209,11 +250,11 @@ pub fn node(o: NodeOpts) -> Node {
         notify: notify.clone(),
         features: features.clone(),
         state_dir: state_dir.clone(),
-        config: o.config,
+        config,
     };
-    let handle = TransferHandle::spawn(deps, rx);
+    let handle = TransferHandle::spawn(deps, rx, drives_rx);
     let view = handle.subscribe();
-    Node { handle, view, directory, os, notify, settings, features, net, root, state_dir, tmp }
+    Node { handle, view, directory, os, notify, settings, features, net, drives, share: share_dir, root, state_dir, tmp }
 }
 
 pub async fn until(view: &mut watch::Receiver<TransfersView>, what: &str, f: impl Fn(&TransfersView) -> bool) -> TransfersView {

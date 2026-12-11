@@ -2,7 +2,7 @@
 
 ## Danh bạ
 
-- **PeerEntry** (từ `GET /peers`): `peer_id`, `peer_name`, `user_name`, `email`, `ip`, `receiving`.
+- **PeerEntry** (từ `GET /peers`): `peer_id`, `peer_name`, `user_id`, `user_name`, `email`, `ip`, `receiving`.
 - **UserEntry** (từ `GET /users`, mới): `user_id`, `name`, `email`.
 - **DirectoryView**: `peers: PeerEntry[]`, `others: UserEntry[]` (user không có máy nào online, dùng cho hộp thư),
   `share_ready: bool`.

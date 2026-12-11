@@ -111,3 +111,114 @@ async fn sources_outside_the_range_are_cut_before_http() {
     assert!(n.notify.offers.lock().unwrap().is_empty());
     assert_eq!(n.directory.peer_calls.load(std::sync::atomic::Ordering::SeqCst), 0);
 }
+
+mod inbox {
+    use std::time::Duration;
+
+    use polym_core::drives::DriveState;
+    use polym_core::error::LauncherError;
+    use polym_core::transfer::{State, UserEntry};
+
+    use super::support::transfer::{NodeOpts, eventually, node, peer, share, test_config, until};
+
+    fn user(id: &str, name: &str) -> UserEntry {
+        UserEntry { user_id: id.into(), name: name.into(), email: format!("{id}@cty.vn") }
+    }
+
+    fn src(n: &super::support::transfer::Node, name: &str, data: &[u8]) -> std::path::PathBuf {
+        let p = n.tmp.path().join("src").join(name);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, data).unwrap();
+        p
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn mail_goes_from_one_user_to_another_through_the_share() {
+        let shared = tempfile::tempdir().unwrap();
+        let mut a = node(NodeOpts { receive: false, share: Some(shared.path().to_path_buf()), me: ("u-an", "An"), ..Default::default() });
+        *a.directory.users.lock().unwrap() = vec![user("u-binh", "Bình")];
+        *a.directory.peers.lock().unwrap() = vec![peer("pc", "Chi", "127.0.0.3")];
+        let dir = a.handle.directory().await.unwrap();
+        assert!(dir.share_ready);
+        assert_eq!(dir.others.iter().map(|u| u.user_id.as_str()).collect::<Vec<_>>(), vec!["u-binh"]);
+
+        let id = a.handle.send_inbox("u-binh", vec![src(&a, "a.txt", b"aaa"), src(&a, "b.txt", b"bb")]).await.unwrap();
+        let v = until(&mut a.view, "sent", |v| v.active.iter().any(|t| t.id == id && t.state.is_final())).await;
+        let t = v.active.iter().find(|t| t.id == id).unwrap();
+        assert_eq!(t.state, State::Done);
+        assert_eq!(t.user_name, "Bình");
+
+        let mut b = node(NodeOpts { share: Some(shared.path().to_path_buf()), me: ("u-binh", "Bình"), ..Default::default() });
+        let v = until(&mut b.view, "mail", |v| !v.inbox.by_sender.is_empty()).await;
+        let s = &v.inbox.by_sender[0];
+        assert_eq!((s.name.as_str(), s.files, s.bytes), ("An", 2, 5));
+        eventually("toast", || !b.notify.inbox.lock().unwrap().is_empty()).await;
+
+        let id = b.handle.inbox_save(s.batches.clone()).await.unwrap();
+        let v = until(&mut b.view, "saved", |v| v.active.iter().any(|t| t.id == id && t.state.is_final())).await;
+        assert_eq!(v.active.iter().find(|t| t.id == id).unwrap().state, State::Done);
+        assert_eq!(std::fs::read(b.root.join("An").join("a.txt")).unwrap(), b"aaa");
+        until(&mut b.view, "empty", |v| v.inbox.by_sender.is_empty()).await;
+        assert_eq!(b.notify.inbox.lock().unwrap().len(), 1, "chỉ báo một lần");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_mailbox_waits_for_the_share_drive() {
+        let mut a = node(NodeOpts { share_ready: false, ..Default::default() });
+        until(&mut a.view, "view", |v| v.supported).await;
+        assert!(!a.handle.directory().await.unwrap().share_ready);
+        assert_eq!(
+            a.handle.send_inbox("u-binh", vec![a.tmp.path().join("x")]).await,
+            Err(LauncherError::InboxNotReady)
+        );
+        a.drives.send_replace(share(DriveState::Connected));
+        eventually("share ready", || futures_ready(&a)).await;
+    }
+
+    fn futures_ready(a: &super::support::transfer::Node) -> bool {
+        let h = a.handle.clone();
+        std::thread::spawn(move || {
+            tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
+                h.directory().await.map(|d| d.share_ready).unwrap_or(false)
+            })
+        })
+        .join()
+        .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn skip_hides_until_next_run_and_rescans_pick_up_new_mail() {
+        let shared = tempfile::tempdir().unwrap();
+        let mut cfg = test_config();
+        cfg.inbox_every = Duration::from_millis(300);
+        let mut b = node(NodeOpts { config: cfg, share: Some(shared.path().to_path_buf()), me: ("u-binh", "Bình"), ..Default::default() });
+        until(&mut b.view, "view", |v| v.supported).await;
+        let a = node(NodeOpts { receive: false, share: Some(shared.path().to_path_buf()), me: ("u-an", "An"), ..Default::default() });
+        a.handle.send_inbox("u-binh", vec![src(&a, "a.txt", b"a")]).await.unwrap();
+        let v = until(&mut b.view, "mail", |v| !v.inbox.by_sender.is_empty()).await;
+        assert!(!v.inbox.hidden);
+        b.handle.inbox_skip();
+        let v = until(&mut b.view, "hidden", |v| v.inbox.hidden).await;
+        assert_eq!(v.inbox.by_sender[0].files, 1, "bỏ qua vẫn giữ file");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unreachable_send_can_go_to_the_mailbox_instead() {
+    use polym_core::transfer::State;
+    let shared = tempfile::tempdir().unwrap();
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut cfg = test_config();
+    cfg.peer_port = closed;
+    let mut a = node(NodeOpts { config: cfg, receive: false, share: Some(shared.path().to_path_buf()), ..Default::default() });
+    *a.directory.peers.lock().unwrap() = vec![support::transfer::peer("pb", "Bình", "127.0.0.1")];
+    let p = a.tmp.path().join("a.txt");
+    std::fs::write(&p, "a").unwrap();
+    let id = a.handle.send("pb", vec![p]).await.unwrap();
+    until(&mut a.view, "failed", |v| v.active.iter().any(|t| t.id == id && t.error == Some(LauncherError::P2pUnreachable))).await;
+    let new = a.handle.to_inbox(&id).await.unwrap();
+    let v = until(&mut a.view, "inbox", |v| v.active.iter().any(|t| t.id == new && t.state.is_final())).await;
+    assert_eq!(v.active.iter().find(|t| t.id == new).unwrap().state, State::Done);
+    assert!(v.active.iter().all(|t| t.id != id), "thẻ gửi trực tiếp đã đóng");
+    assert_eq!(polym_core::transfer::inbox::list(shared.path(), "u-pb").unwrap().len(), 1);
+}

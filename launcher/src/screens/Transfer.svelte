@@ -23,6 +23,7 @@
   const total = $derived(files.reduce((n, f) => n + f.size, 0));
   const name = $derived(target?.kind === "peer" ? target.peer.user_name || target.peer.email : (target?.user.name ?? ""));
   const direct = $derived(target?.kind === "peer" && target.peer.receiving);
+  const mailTo = $derived(target?.kind === "peer" ? target.peer.user_id : (target?.user.user_id ?? ""));
 
   async function load() {
     loading = true;
@@ -61,6 +62,29 @@
       show(errorCode(e));
     } finally {
       busy = false;
+    }
+  }
+
+  async function sendInbox() {
+    if (!mailTo || files.length === 0) return;
+    busy = true;
+    error = null;
+    try {
+      await ipc.transferSendInbox(mailTo, files.map((f) => f.path));
+      files = [];
+    } catch (e) {
+      show(errorCode(e));
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function toInbox(id: string) {
+    error = null;
+    try {
+      await ipc.transferToInbox(id);
+    } catch (e) {
+      show(errorCode(e));
     }
   }
 
@@ -155,7 +179,18 @@
         {#if direct}
           <button class="primary" disabled={busy || files.length === 0} onclick={send}>Gửi</button>
         {:else}
-          <p class="muted">{name} đang không nhận file trực tiếp.</p>
+          <button
+            class="primary"
+            disabled={busy || files.length === 0 || !directory.share_ready || !mailTo}
+            onclick={sendInbox}>Gửi vào hộp thư</button
+          >
+          <p class="muted">
+            {#if directory.share_ready}
+              {name} sẽ nhận khi mở launcher. File trong hộp thư nằm trên ổ chung và tự xoá sau 30 ngày
+            {:else}
+              Ổ chung chưa sẵn sàng
+            {/if}
+          </p>
         {/if}
       </div>
     </div>
@@ -164,7 +199,7 @@
   {#if view.active.length > 0}
     <h2>Đang gửi/nhận</h2>
     {#each view.active as t (t.id)}
-      <TransferCard {t} />
+      <TransferCard {t} oninbox={directory.share_ready ? () => toInbox(t.id) : undefined} />
     {/each}
   {/if}
 </section>

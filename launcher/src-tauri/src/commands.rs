@@ -333,6 +333,31 @@ pub async fn transfer_send(ctx: State<'_, Ctx>, peer_id: String, paths: Vec<Path
 }
 
 #[tauri::command]
+pub async fn transfer_send_inbox(
+    ctx: State<'_, Ctx>,
+    user_id: String,
+    paths: Vec<PathBuf>,
+) -> Result<String, LauncherError> {
+    transfers(&ctx)?.send_inbox(&user_id, paths).await
+}
+
+#[tauri::command]
+pub async fn transfer_to_inbox(ctx: State<'_, Ctx>, transfer_id: String) -> Result<String, LauncherError> {
+    transfers(&ctx)?.to_inbox(&transfer_id).await
+}
+
+#[tauri::command]
+pub async fn inbox_save(ctx: State<'_, Ctx>, batch_ids: Vec<String>) -> Result<String, LauncherError> {
+    transfers(&ctx)?.inbox_save(batch_ids).await
+}
+
+#[tauri::command]
+pub fn inbox_skip(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
+    transfers(&ctx)?.inbox_skip();
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn transfer_resume(ctx: State<'_, Ctx>, transfer_id: String) -> Result<(), LauncherError> {
     transfers(&ctx)?.resume(&transfer_id).await
 }

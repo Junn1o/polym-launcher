@@ -24,6 +24,9 @@ pub type OfferId = u64;
 pub struct PeerEntry {
     pub peer_id: String,
     pub peer_name: String,
+    // The mailbox of this machine's owner; empty from a gateway older than 006.
+    #[serde(default)]
+    pub user_id: String,
     #[serde(default)]
     pub user_name: String,
     #[serde(default)]
@@ -204,7 +207,7 @@ impl From<&PeerEntry> for PeerRef {
             peer_id: p.peer_id.clone(),
             peer_name: p.peer_name.clone(),
             user_name: p.display_name().to_string(),
-            user_id: String::new(),
+            user_id: p.user_id.clone(),
             ip: p.ip.clone(),
         }
     }

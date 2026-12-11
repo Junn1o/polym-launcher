@@ -79,7 +79,9 @@ fn main() {
                 commands::forward_tools(app.handle().clone(), t.subscribe());
                 commands::forward_runs(app.handle().clone(), t.events());
             }
-            let transfers = start_transfers(app.handle(), &log_dir, &settings, private, &handle, features);
+            let transfers = drives
+                .as_ref()
+                .and_then(|d| start_transfers(app.handle(), &log_dir, &settings, private, &handle, d, features));
             if let Some(t) = &transfers {
                 commands::forward_transfers(app.handle().clone(), t.subscribe());
             }
@@ -126,6 +128,10 @@ fn main() {
             commands::receive_invite_dismiss,
             commands::transfer_directory,
             commands::transfer_send,
+            commands::transfer_send_inbox,
+            commands::inbox_save,
+            commands::transfer_to_inbox,
+            commands::inbox_skip,
             commands::transfer_resume,
             commands::transfer_retry_file,
             commands::transfer_cancel,
@@ -236,6 +242,7 @@ fn start_transfers(
     settings: &Arc<Settings>,
     private: Arc<PrivateClient>,
     handle: &Handle,
+    drives: &DrivesHandle,
     features: Arc<SharedFeatures>,
 ) -> Option<TransferHandle> {
     use polym_core::transfer::worker::{TransferConfig, TransferDeps};
@@ -250,7 +257,7 @@ fn start_transfers(
         config: TransferConfig::default(),
     };
     let _rt = tauri::async_runtime::handle().inner().enter();
-    Some(TransferHandle::spawn(deps, handle.subscribe()))
+    Some(TransferHandle::spawn(deps, handle.subscribe(), drives.subscribe()))
 }
 
 #[cfg(not(windows))]
@@ -260,6 +267,7 @@ fn start_transfers(
     _: &Arc<Settings>,
     _: Arc<PrivateClient>,
     _: &Handle,
+    _: &DrivesHandle,
     _: Arc<SharedFeatures>,
 ) -> Option<TransferHandle> {
     None

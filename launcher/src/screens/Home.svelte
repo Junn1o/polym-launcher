@@ -172,6 +172,17 @@
         <p>Địa chỉ trong mạng: <strong>{snapshot.connected.ip || "không rõ"}</strong></p>
         <p class="muted">{snapshot.connected.peers_online} máy đang online</p>
       </section>
+      {#if canSend && transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0}
+        <section class="card inbox" role="status">
+          {#each transfers.view.inbox.by_sender as s (s.name)}
+            <div class="inbox-row">
+              <span>Bạn có {s.files} file từ {s.name}</span>
+              <button class="primary" onclick={() => ipc.inboxSave(s.batches).then(() => (page = "transfer"))}>Lưu về máy</button>
+            </div>
+          {/each}
+          <button class="link" onclick={() => ipc.inboxSkip()}>Bỏ qua</button>
+        </section>
+      {/if}
       {#if drives}
         <button class="card drives-card" onclick={() => (page = "drives")}>
           <HardDrive size={18} />
@@ -244,6 +255,18 @@
     border-radius: 12px;
     padding: 20px 24px;
     max-width: 520px;
+  }
+  .inbox {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-left: 4px solid var(--accent);
+  }
+  .inbox-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
   }
   .drives-card {
     display: flex;
