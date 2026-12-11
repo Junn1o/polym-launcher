@@ -227,6 +227,20 @@ async fn approve_menu_reflects_feature_source() {
     assert!(h.wait_state(S, "Welcome").await.approve_menu);
 }
 
+#[tokio::test(start_paused = true)]
+async fn new_flags_are_published_without_a_state_change() {
+    let features = std::sync::Arc::new(polym_core::features::SharedFeatures::default());
+    let mut h = start_features(FakeCli::new("idle"), FakeOnboard::new(), features.clone());
+    assert!(h.wait_state(S, "Welcome").await.approve_menu);
+    features.set(polym_core::tools::FeaturesView {
+        approve_pending: false,
+        ..polym_core::tools::FeaturesView::ALL_ON
+    });
+    h.send(Command::FeaturesChanged);
+    let s = h.wait_for(S, |s| !s.approve_menu).await;
+    assert_eq!(s.state, "Welcome");
+}
+
 async fn at_register(h: &mut Harness) {
     h.wait_state(S, "Welcome").await;
     h.send(Command::RegisterOpen);
@@ -408,8 +422,6 @@ async fn approve_from_menu_while_connected_keeps_the_connection() {
     assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 0);
     assert_eq!(h.onboard.approve_calls.load(Ordering::SeqCst), 1);
 }
-
-// ---------- watching NetBird while connected ----------
 
 #[tokio::test(start_paused = true)]
 async fn disconnect_outside_the_launcher_leaves_connected() {

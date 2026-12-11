@@ -6,19 +6,22 @@ mod drives_win;
 mod keystore;
 mod logging;
 mod settings;
+#[cfg(windows)]
+mod tools_win;
 
 use std::sync::Arc;
 
 use polym_core::drives::worker::DrivesHandle;
 #[cfg(windows)]
 use polym_core::drives::worker::{DrivesDeps, RETRY_DELAYS};
-use polym_core::features::FileFeatureSource;
+use polym_core::features::SharedFeatures;
 use polym_core::flow::supervisor::{Deps, Handle};
 use polym_core::invite::client::InviteClient;
 use polym_core::netbird::process::ProcessNetbirdCli;
 use polym_core::onboard::OnboardClient;
 use polym_core::private::PrivateClient;
 use polym_core::site::Site;
+use polym_core::tools::worker::ToolsHandle;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindowBuilder};
@@ -42,15 +45,17 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
             let site = Site::default();
             let settings = Arc::new(Settings::load(log_dir.with_file_name("settings.json")));
             let private = Arc::new(PrivateClient::new(&site.private_base));
+            let features = Arc::new(SharedFeatures::default());
             let deps = Deps {
                 cli: Arc::new(ProcessNetbirdCli::new(&site.domain)),
                 onboard: Arc::new(OnboardClient::new(&site.onboard_base)),
                 invites: Arc::new(InviteClient::new(&site.api_base)),
-                features: Arc::new(FileFeatureSource::from_env()),
+                features: features.clone(),
                 private: private.clone(),
                 store: Arc::new(OsStore { settings: Arc::clone(&settings) }),
                 site,
@@ -64,7 +69,12 @@ fn main() {
             if let Some(d) = &drives {
                 commands::forward_drives(app.handle().clone(), d.subscribe());
             }
-            app.manage(commands::Ctx { handle, drives, log_dir: log_dir.clone(), settings });
+            let tools = drives.as_ref().and_then(|d| start_tools(&log_dir, d, &handle, features));
+            if let Some(t) = &tools {
+                commands::forward_tools(app.handle().clone(), t.subscribe());
+                commands::forward_runs(app.handle().clone(), t.events());
+            }
+            app.manage(commands::Ctx { handle, drives, tools, log_dir: log_dir.clone(), settings });
             build_tray(app.handle())?;
             Ok(())
         })
@@ -92,6 +102,15 @@ fn main() {
             commands::drives_change_letter,
             commands::drives_open,
             commands::drives_clear_conflict,
+            commands::tools_get,
+            commands::tools_refresh,
+            commands::tool_run,
+            commands::tool_icon,
+            commands::tool_stop,
+            commands::tool_runs,
+            commands::run_log,
+            commands::run_close,
+            commands::run_seen,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")
@@ -140,6 +159,51 @@ fn start_drives(_: &Arc<Settings>, _: Arc<PrivateClient>, _: &Handle) -> Option<
     None
 }
 
+// The tool panel needs the tool drive, which exists only on Windows (spec FR-050: hidden on Fedora).
+#[cfg(windows)]
+fn start_tools(
+    log_dir: &std::path::Path,
+    drives: &DrivesHandle,
+    handle: &Handle,
+    features: Arc<SharedFeatures>,
+) -> Option<ToolsHandle> {
+    use polym_core::tools::Platform;
+    use polym_core::tools::worker::{READ_TIMEOUT, RELOAD_EVERY, ToolsDeps};
+
+    let deps = ToolsDeps {
+        fs: Arc::new(tools_win::WinToolFs),
+        process: Arc::new(tools_win::WinProcessOs),
+        cache: Arc::new(tools_win::FileCache { path: log_dir.with_file_name("tools").join("launcher.toml") }),
+        on_features: {
+            let handle = handle.clone();
+            Box::new(move |f| {
+                if features.set(f) {
+                    handle.send(polym_core::flow::supervisor::Command::FeaturesChanged);
+                }
+            })
+        },
+        platform: Platform::Windows,
+        reload_every: RELOAD_EVERY,
+        read_timeout: READ_TIMEOUT,
+        config_override: std::env::var_os(polym_core::features::LAUNCHER_TOML_ENV)
+            .filter(|v| !v.is_empty())
+            .map(Into::into),
+        run_dir: log_dir.with_file_name("runs"),
+    };
+    let _rt = tauri::async_runtime::handle().inner().enter();
+    Some(ToolsHandle::start(deps, drives.subscribe(), handle.subscribe()))
+}
+
+#[cfg(not(windows))]
+fn start_tools(
+    _: &std::path::Path,
+    _: &DrivesHandle,
+    _: &Handle,
+    _: Arc<SharedFeatures>,
+) -> Option<ToolsHandle> {
+    None
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Mở Polym", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
@@ -179,6 +243,10 @@ fn show_main(app: &AppHandle) {
     let Some(cfg) = app.config().app.windows.first() else { return };
     match WebviewWindowBuilder::from_config(app, cfg).and_then(|b| b.build()) {
         Ok(w) => {
+            if let Some(t) = app.try_state::<commands::Ctx>().and_then(|c| c.tools.as_ref().map(|t| t.view()))
+            {
+                let _ = w.set_title(&t.ui.title);
+            }
             let _ = w.set_focus();
         }
         Err(e) => tracing::warn!(error = %e, "không mở lại được cửa sổ"),

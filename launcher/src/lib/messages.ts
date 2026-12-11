@@ -113,12 +113,29 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
     primary: "copy",
     retry: "Kiểm tra lại",
   },
+  // specs/005-tool-panel-runner/contracts/ui-screens.md
+  TOOL_DRIVE_NOT_READY: {
+    text: "Ổ công cụ chưa sẵn sàng. Chờ kết nối mạng công ty rồi thử lại.",
+    primary: "retry",
+    retry: "Chạy lại",
+  },
+  TOOL_RUNTIME_MISSING: { text: "Thiếu môi trường chạy cho công cụ này. Hãy báo admin.", primary: "copy", retry: "Chạy lại" },
+  TOOL_ENTRY_MISSING: { text: "Không tìm thấy file của công cụ. Hãy báo admin.", primary: "copy", retry: "Chạy lại" },
+  TOOL_START_FAILED: {
+    text: "Không mở được công cụ. Thử lại, nếu vẫn lỗi hãy báo admin.",
+    primary: "retry",
+    retry: "Chạy lại",
+  },
+  TOOL_FAILED: { text: "{T} gặp lỗi.", primary: "retry", retry: "Chạy lại" },
 };
 
 export const NOT_PENDING_TEXT = "Tài khoản này đã được duyệt";
 
-export function messageFor(code: ErrorCode, letter?: string): ErrorMessage | null {
+export function messageFor(code: ErrorCode, letter?: string, tool?: string): ErrorMessage | null {
   if (code === "APPROVE_NOT_PENDING" || code === "BUSY") return null;
   const m = ERRORS[code];
-  return letter ? { ...m, text: m.text.replaceAll("{L}", letter) } : m;
+  let text = m.text;
+  if (letter) text = text.replaceAll("{L}", letter);
+  if (tool) text = text.replaceAll("{T}", tool);
+  return { ...m, text };
 }

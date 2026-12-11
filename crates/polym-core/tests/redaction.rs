@@ -113,7 +113,7 @@ async fn logs_and_diagnostics_never_hold_the_password_or_full_token() {
         launcher_version: "0.1.0".into(),
         os: "test".into(),
         netbird_version: None,
-        drive: None,
+        details: None,
         log_tail: format!("{}\nlookup {token}", read_log_tail(&log_path, LOG_TAIL_LINES)),
     };
     let text = bundle.render();
@@ -206,7 +206,7 @@ async fn reset_logs_never_hold_the_recovery_key_or_new_password() {
         launcher_version: "0.1.0".into(),
         os: "test".into(),
         netbird_version: None,
-        drive: None,
+        details: None,
         log_tail: read_log_tail(&log_path, LOG_TAIL_LINES),
     };
     let text = bundle.render();
@@ -222,7 +222,7 @@ fn bundle_shows_the_failing_drive_only_when_there_is_one() {
         launcher_version: "0.1.0".into(),
         os: "test".into(),
         netbird_version: None,
-        drive: None,
+        details: None,
         log_tail: String::new(),
     };
     let plain = bundle.render();
@@ -231,7 +231,7 @@ fn bundle_shows_the_failing_drive_only_when_there_is_one() {
         "Mã lỗi: DRIVE_LETTER_TAKEN\nPolym launcher: 0.1.0\nHệ điều hành: test\nNetBird: không rõ\n---"
     ));
 
-    bundle.drive = Some(drive_line('T', "polym-tool", Some("100.89.253.110"), Some(85)));
+    bundle.details = Some(drive_line('T', "polym-tool", Some("100.89.253.110"), Some(85)));
     let text = bundle.render();
     assert!(text.contains("\nỔ: T: (polym-tool) — Máy chủ: 100.89.253.110 — Mã Windows: 85\n---"), "{text}");
 
@@ -314,7 +314,7 @@ async fn samba_password_stays_out_of_logs_and_diagnostics() {
         launcher_version: "0.1.0".into(),
         os: "test".into(),
         netbird_version: None,
-        drive: Some(drive_line('R', DriveKind::Release.share(), Some("100.89.253.110"), Some(53))),
+        details: Some(drive_line('R', DriveKind::Release.share(), Some("100.89.253.110"), Some(53))),
         log_tail: read_log_tail(&log_path, LOG_TAIL_LINES),
     };
     assert!(!bundle.render().contains(SAMBA_PASSWORD));

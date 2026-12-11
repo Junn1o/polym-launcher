@@ -1,18 +1,37 @@
-# Bàn giao phiên làm việc — 2026-12-09 (004-network-drives, còn E2E)
+# Bàn giao phiên làm việc — 2026-12-11 (005 xong, PR #7 chờ merge)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- 001, 002, 003 và PR #5 đã merge vào `master` (`17d3a40`).
-- Nhánh hiện tại: `004-network-drives`, 26 commit trên `master`, **chưa push**, chưa có PR. Working tree sạch.
-  `.specify/feature.json` trỏ `specs/004-network-drives`.
-- Spec Kit 004 đã chạy specify → clarify → plan → tasks → analyze → implement. `tasks.md`: T001–T039 và T042 xong;
-  còn **T040** (E2E đủ quickstart §2–§7) và **T041** (ghi kết quả vào `docs/spikes.md`, `docs/handoff.md`).
+- 001–004 đã merge vào `master` (`946f00f`, PR #6).
+- Nhánh hiện tại: `005-tool-panel-runner`, đã push. PR #7 vào `master` đang mở, CI xanh cả 4 job (`rust`,
+  `fedora`, `windows`, `server-scripts`). `master` không bật branch protection.
+  `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
+- `tasks.md`: T001–T052 xong. Kết quả E2E ở `docs/spikes.md` mục "E2E của 005" và S5 "Kết quả bước 5".
+- E2E tìm và sửa 3 lỗi: icon Lucide alias (`7dd9855`), CSP thiếu `blob:` cho icon ảnh (`bf7ee04`), log tool console
+  chạy lâu không cập nhật (`b8b0365`). Bản đang cài trên máy dev có `b8b0365`.
+- `launcher.toml` trên server vẫn là bản E2E (21 tool, mục 4); trả về bản gọn nếu cần.
+
+Việc tiếp theo, theo thứ tự:
+1. Người dùng merge PR #7 (Claude không merge). Kiểm bằng
+   `ssh local 'gh pr view 7 --repo Junn1o/polym-launcher --json state'`. Merge xong: `git fetch`, chuyển sang
+   `master`, tạo nhánh mới cho việc kế tiếp.
+2. Hỏi người dùng chọn hướng (đã đề xuất làm (a) trước, phạm vi nhỏ, ảnh hưởng hằng ngày):
+   a. Sửa 2 lỗi ngoài 005: Welcome không poll nên kết nối NetBird từ ngoài launcher không được nhận (002,
+      `supervisor.rs` `poll_interval`); P: `DRIVE_IN_USE` 2401 khi Remap sau đổi relay → P2P (004). Ghi ở
+      `docs/spikes.md`.
+   b. Feature 006 `p2p-file-transfer`: mới có `spec.md` + `checklists/`; bước kế `/speckit-clarify` rồi
+      `/speckit-plan`. 007 `rename-device`, 008 `launcher-self-update` cùng trạng thái.
+   c. Việc còn mở của 004 (mục 4b): `1219` khi VPN nối lại, R4, đổi ký tự ổ, cài/gỡ NSIS thật.
+- Comment nhắc lại code đã dọn (`649d42a`, theo skill `no-comment`); các comment còn lại đã đọc và giữ.
+- Máy dev: launcher đã thoát; `app.exe` (tool ẩn của E2E) có thể còn chạy. `launcher.toml` server vẫn bản E2E.
 - Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
-- Server NetBird 0.85.0. Repo trên server (`/disk/polym-launcher`) vẫn ở nhánh `fix/samba-bind-all` + cherry-pick
-  `f5d095b`; lần cài tới chuyển về `master` trước. 004 không đổi gì phía server.
+- Ổ `E:` máy dev 120 GB. `target/debug` từng phình tới 35 GB (chủ yếu `target/debug/build`) làm link lỗi
+  `os error 112`; đã `cargo clean --profile dev` ngày 2026-12-10 (còn trống 35 GB), build sau sẽ biên dịch lại từ
+  đầu. Đầy lại thì chạy lại lệnh đó. `target/release-launcher` (1.5 GB, có bộ cài NSIS) giữ lại cho E2E.
+- Server NetBird 0.85.0. 005 không đổi gì phía server; `launcher.toml` mẫu ở `docs/design.md` 5.2.
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước).
 
@@ -23,7 +42,8 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
   merge. Không force-push.
 - Commit và PR: không có `Co-Authored-By`, không ghi chú AI dưới bất kỳ hình thức nào. Comment trong code cũng vậy.
 - Không đưa email người dùng vào request ra dịch vụ ngoài. Không commit PAT, mật khẩu Samba, fixture có email thật.
-- **Server thật: chỉ đọc.** Mọi thay đổi trên server chỉ qua `server/install.sh`.
+- **Server thật:** cấu hình hệ thống chỉ đổi qua `server/install.sh`. Từ 2026-12-10 người dùng cho Claude ghi qua
+  SSH (không sudo) để dựng dữ liệu E2E, vd. `/disk/polym/tool/`. Lệnh `sudo` bị chế độ auto chặn.
 - Không thêm user `polym-gw` vào group `docker`.
 - Yêu cầu có hai cách hiểu khác nhau về phạm vi thì hỏi trước (như "chạy nền" ở 002).
 
@@ -56,7 +76,40 @@ launcher/                app Tauri 2 + Svelte 5 (TypeScript 5)
 
 Build bộ cài: `npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`.
 
-## 4. 004-network-drives: đã làm và việc còn lại
+## 4. 005-tool-panel-runner: đã làm và việc còn lại
+
+Thiết kế: `docs/design.md` 3.8, chi tiết `specs/005-tool-panel-runner/research.md`. Fedora ẩn bảng công cụ.
+
+Đã có:
+- `crates/polym-toolcfg`: `parse` trả `LineError { line, message, unsupported_schema }`; `order` là `Option`.
+- `crates/polym-core/src/tools/`: `view.rs` (dựng nhóm, ghim), `launch.rs` (lệnh chạy python/exe/bat, env
+  `POLYM_*`), `runs.rs` (`RunRegistry`, 10.000 dòng, giữ 10 lần đã xong, không xoá lỗi ẩn chưa xem, `decode`),
+  `worker.rs` (đọc `T:\launcher.toml` khi ổ `Connected`, 10 s timeout, một lần đọc một lúc, cache
+  `%LOCALAPPDATA%\Polym\tools\launcher.toml`, nạp lại 300 s/Làm mới/đổi ổ, icon ≤ 512 KB png/svg/ico).
+  `features.rs`: `SharedFeatures`; supervisor có `Command::FeaturesChanged`.
+- `launcher/src-tauri/src/tools_win.rs`: job object (suspended → assign → resume), dừng = `TerminateJobObject`,
+  pipe đọc bằng thread, giải mã OEM khi không phải UTF-8, tool ẩn ghi stderr ra `runs\<id>.err` (giữ 19 file).
+  Test `#[ignore]` chạy thật: `cargo test -p polym-launcher -- --ignored`.
+- `commands.rs`: `tools_get/refresh`, `tool_run/stop/icon`, `tool_runs`, `run_log/close/seen`; `diagnostics_copy`
+  nhận `tool` và `tool_config`; toast khi tool ẩn lỗi lúc cửa sổ ẩn; tiêu đề cửa sổ theo `ui.title`.
+- UI: `screens/Tools.svelte` (nhóm, tìm không dấu, dải lỗi cấu hình), `screens/Runs.svelte` (tab "Đang chạy"),
+  `components/ToolGrid.svelte`/`ToolCard.svelte`/`ToolIcon.svelte`, `lib/runs.svelte.ts`, `lib/search.ts`,
+  `lib/icons.ts` (Lucide tải lười); Trang chủ có thông báo, thẻ ghim, lỗi tool ẩn chưa xem.
+
+Trạng thái ổ tool trên server (`/disk/polym/tool/`, dựng cho E2E):
+- `_runtime/python-3.12/` (embeddable 3.12.10 + `requests`, `Pillow`, đã compileall), `demo/` (`hello.py`,
+  `fail.py`, `fail_late.py` chờ 5 s rồi lỗi, `spam.py`, `s5.py`, `child.bat`, `data.txt`, `app/app.exe` của người
+  dùng, `chmod 755`), `icons/hello.png`, `icons/fail.svg`.
+- `launcher.toml` hiện có 21 tool (12 tool giả để thử tìm kiếm), `foo = 1` trong `[ui]`, `approve_pending = false`,
+  `announcement = ""`. Bản trước từng bước: `/tmp/launcher.toml.orig`, `.good`, `.pre-search` trên server.
+- Kiểm cấu hình không cần sudo: `scp` file về rồi
+  `cargo run -q -p polym-gateway --bin polym-admin -- --config server/templates/gateway.toml.example validate-tools <file>`.
+
+Đã xác minh ở E2E: bấm toast không mở cửa sổ (R9), lỗi chưa xem hiện khi mở lại. Chưa xác minh: pipe của tool
+console gãy khi launcher thoát hẳn (comment `shortcut:` trong `tools_win.rs`).
+- `diagnostics_copy` cho lỗi cấu hình dùng mã `TOOL_CONFIG` (chỉ là chuỗi trong bản copy, không có trong `ALL`).
+
+## 4b. 004-network-drives: đã làm và việc còn lại
 
 Quyết định clarify: Fedora ẩn phần ổ mạng (làm ở feature sau); gỡ cài đặt dọn ổ, credential, mục Intranet; mục
 "Ổ mạng" trên thanh điều hướng, không có màn Cài đặt; launcher chạy elevated thì báo mở lại bình thường
@@ -124,7 +177,17 @@ Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.
   text mặc định: dùng `newline=''`, hoặc `sed -i 's/\r$//'` sau đó.
 - Log launcher: `%LOCALAPPDATA%\Polym\logs\launcher.<ngày>.log` (UTF-8, PowerShell 5.1 cần `-Encoding UTF8`).
   Cài đặt: `%LOCALAPPDATA%\Polym\settings.json`.
-- Đo RAM: đoạn PowerShell ở `specs/002-register-and-approve/quickstart.md` mục 4.
+- Đo RAM: đoạn PowerShell ở `specs/002-register-and-approve/quickstart.md` mục 4. Script `.ps1` bị execution
+  policy chặn: chạy `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`.
+- **Tự test UI không cần người dùng bấm:** mở launcher với
+  `$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222"; Start-Process <exe>` (cài ở
+  `%LOCALAPPDATA%\Polym\polym-launcher.exe`), `npm i playwright-core` trong scratchpad, `chromium.connectOverCDP
+  ("http://127.0.0.1:9222")`, trang đầu của context đầu. Không gọi `browser.close()` (có thể đóng webview); thoát
+  bằng `process.exit`. Gọi thẳng backend: `window.__TAURI_INTERNALS__.invoke("tool_runs")`, `run_log`. Nav dùng
+  `getByRole("button", { name: "Công cụ", exact: true })`. Toast và menu khay vẫn cần người dùng. Cổng 9222 mở cho
+  mọi tiến trình local khi chạy kiểu này: chỉ dùng lúc test.
+- Ép relay: người dùng chạy (admin) `netbird service reconfigure --service-env NB_FORCE_RELAY=true` / `=false`;
+  sau đó daemon Idle, launcher về Welcome, bấm "Đăng nhập".
 - bats local: `npm i bats@1.11.0` vào scratchpad rồi `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối>`.
 - Bit thực thi: `git update-index --chmod=+x <file>`.
 - Skill `netbird-docs` tra docs NetBird ở `../docs/netbird-docs` (không có `Claude.md` trong skill; đọc
@@ -157,6 +220,7 @@ Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.
   `Stop-Process -Name polym-launcher`.
 - `tmpfile` trong `$(...)` mất mảng dọn dẹp; `[ -f x ] && …` cuối hàm dưới `set -e`; SIGPIPE với `pipefail`
   (từ 001, vẫn đúng cho `server/`).
+- Test tools dùng thời gian thật, thời lượng ngắn; `tokio::time::pause` cộng `spawn_blocking` gây timeout giả.
 - Git Bash đổi `/v`, `/delete`, `/c` thành đường dẫn khi gọi `reg`, `net`, `cmd`: dùng `//v` hoặc PowerShell.
   Heredoc bash nuốt `\\` trong raw string Rust: sửa chuỗi có backslash bằng công cụ Edit/Write.
 - Ổ mạng: phiên SMB đã đăng nhập sống qua `smb-rotate`; gắn lại với user + mật khẩu ghi rõ khi Windows còn phiên

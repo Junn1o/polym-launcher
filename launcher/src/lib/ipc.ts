@@ -32,7 +32,12 @@ export type ErrorCode =
   | "SMB_DENIED"
   | "SMB_SECURITY"
   | "SMB_OTHER"
-  | "DRIVE_ELEVATED";
+  | "DRIVE_ELEVATED"
+  | "TOOL_DRIVE_NOT_READY"
+  | "TOOL_RUNTIME_MISSING"
+  | "TOOL_ENTRY_MISSING"
+  | "TOOL_START_FAILED"
+  | "TOOL_FAILED";
 
 export interface LauncherError {
   code: ErrorCode;
@@ -81,6 +86,60 @@ export interface DrivesSnapshot {
   server: { host: string; ip: string } | null;
   busy: boolean;
 }
+
+export type ToolKind = "python" | "exe" | "bat";
+
+export interface ToolCard {
+  id: string;
+  name: string;
+  description: string;
+  icon: string | null;
+  kind: ToolKind;
+  console: boolean;
+}
+
+// specs/005-tool-panel-runner/contracts/tauri-ipc.md; supported = false on Fedora.
+export interface ToolsView {
+  supported: boolean;
+  drive_ready: boolean;
+  ui: { title: string; accent: string; announcement: string };
+  features: { send_file: boolean; rename_desktop: boolean; approve_pending: boolean };
+  categories: { id: string; name: string; tools: ToolCard[] }[];
+  pinned: ToolCard[];
+  config_error: { lines: number[]; unsupported_schema: boolean } | null;
+  running: string[];
+}
+
+export type RunState = "starting" | "running" | "succeeded" | "failed" | "stopped" | "start_failed";
+
+export interface RunView {
+  id: number;
+  tool_id: string;
+  tool_name: string;
+  console: boolean;
+  state: RunState;
+  exit_code: number | null;
+  stderr_tail: string[];
+  error_seen: boolean;
+  error: { code: ErrorCode; win32: number | null } | null;
+  started_at: string;
+  ended_at: string | null;
+}
+
+export interface ToolRef {
+  id: string;
+  run_id: number;
+}
+
+export interface LogLine {
+  stream: "out" | "err";
+  text: string;
+}
+
+export type RunEvent =
+  | { kind: "started"; run: RunView }
+  | { kind: "lines"; run_id: number; lines: LogLine[] }
+  | { kind: "ended"; run: RunView };
 
 export interface Invite {
   email: string;
@@ -135,6 +194,9 @@ export const ipc = {
     listen<Snapshot>("state-changed", (e) => cb(e.payload)),
   onDrives: (cb: (s: DrivesSnapshot | null) => void): Promise<UnlistenFn> =>
     listen<DrivesSnapshot | null>("drives-changed", (e) => cb(e.payload)),
+  onTools: (cb: (v: ToolsView) => void): Promise<UnlistenFn> =>
+    listen<ToolsView>("tools-changed", (e) => cb(e.payload)),
+  onRun: (cb: (e: RunEvent) => void): Promise<UnlistenFn> => listen<RunEvent>("tool-run", (e) => cb(e.payload)),
   appReady: () => invoke<void>("app_ready"),
   backgroundGet: () => invoke<boolean>("background_get"),
   backgroundSet: (enabled: boolean) => invoke<void>("background_set", { enabled }),
@@ -156,11 +218,20 @@ export const ipc = {
   passwordReset: (email: string | null, password: string, confirm: string) =>
     invoke<void>("password_reset", { email, password, confirm }),
   retry: () => invoke<void>("retry"),
-  diagnosticsCopy: (code: string, drive: DriveKind | null = null) =>
-    invoke<void>("diagnostics_copy", { code, drive }),
+  diagnosticsCopy: (code: string, drive: DriveKind | null = null, tool: ToolRef | null = null, toolConfig = false) =>
+    invoke<void>("diagnostics_copy", { code, drive, tool, toolConfig: toolConfig || null }),
   drivesClearConflict: () => invoke<void>("drives_clear_conflict"),
   drivesReconnect: (kind: DriveKind | null) => invoke<void>("drives_reconnect", { kind }),
   drivesFreeLetters: () => invoke<string[]>("drives_free_letters"),
   drivesChangeLetter: (kind: DriveKind, letter: string) => invoke<void>("drives_change_letter", { kind, letter }),
   drivesOpen: (kind: DriveKind) => invoke<void>("drives_open", { kind }),
+  toolsGet: () => invoke<ToolsView>("tools_get"),
+  toolsRefresh: () => invoke<void>("tools_refresh"),
+  toolRun: (id: string) => invoke<number>("tool_run", { id }),
+  toolIcon: (id: string) => invoke<ArrayBuffer>("tool_icon", { id }),
+  toolStop: (runId: number) => invoke<void>("tool_stop", { runId }),
+  toolRuns: () => invoke<RunView[]>("tool_runs"),
+  runLog: (runId: number) => invoke<LogLine[]>("run_log", { runId }),
+  runClose: (runId: number) => invoke<void>("run_close", { runId }),
+  runSeen: (runId: number) => invoke<void>("run_seen", { runId }),
 };

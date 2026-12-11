@@ -2,7 +2,8 @@
   import { onMount } from "svelte";
   import StatusBar from "./components/StatusBar.svelte";
   import { driveSummary } from "./lib/drives";
-  import { ipc, type DrivesSnapshot, type Snapshot } from "./lib/ipc";
+  import { watchRuns } from "./lib/runs.svelte";
+  import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "./lib/ipc";
   import Blocked from "./screens/Blocked.svelte";
   import Checking from "./screens/Checking.svelte";
   import Connecting from "./screens/Connecting.svelte";
@@ -17,14 +18,24 @@
 
   let snapshot = $state<Snapshot | null>(null);
   let drives = $state<DrivesSnapshot | null>(null);
+  let tools = $state<ToolsView | null>(null);
+
+  // Accent colour from launcher.toml (spec FR-010); the parser already replaced an invalid one by the default.
+  $effect(() => {
+    if (tools) document.documentElement.style.setProperty("--accent", tools.ui.accent);
+  });
 
   onMount(() => {
     const unlisten = ipc.onState((s) => (snapshot = s));
     const unlistenDrives = ipc.onDrives((d) => (drives = d));
-    Promise.all([unlisten, unlistenDrives]).then(() => ipc.appReady());
+    const unlistenTools = ipc.onTools((t) => (tools = t));
+    const unlistenRuns = watchRuns();
+    Promise.all([unlisten, unlistenDrives, unlistenTools, unlistenRuns]).then(() => ipc.appReady());
     return () => {
       unlisten.then((f) => f());
       unlistenDrives.then((f) => f());
+      unlistenTools.then((f) => f());
+      unlistenRuns.then((f) => f());
     };
   });
 </script>
@@ -34,6 +45,7 @@
     tone={snapshot.status_bar.tone}
     text={snapshot.status_bar.text}
     drives={snapshot.state === "Connected" ? driveSummary(drives) : null}
+    title={tools?.ui.title}
     onfix={() => ipc.retry()}
   />
   {#if snapshot.state === "Starting"}
@@ -55,7 +67,7 @@
   {:else if snapshot.state === "Blocked"}
     <Blocked />
   {:else if snapshot.state === "Connected"}
-    <Home {snapshot} {drives} />
+    <Home {snapshot} {drives} {tools} />
   {:else if snapshot.state === "Error" && snapshot.error}
     <ErrorScreen code={snapshot.error.code} />
   {:else}

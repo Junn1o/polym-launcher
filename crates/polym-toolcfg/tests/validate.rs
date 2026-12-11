@@ -154,3 +154,25 @@ fn multiple_errors_reported_together() {
         .replace("category = \"design\"", "category = \"nope\"");
     assert!(errs(&src).len() >= 2);
 }
+
+#[test]
+fn order_is_none_when_not_declared() {
+    let cfg = polym_toolcfg::parse(VALID).expect("valid");
+    let design = cfg.categories.iter().find(|c| c.id == "design").unwrap();
+    let util = cfg.categories.iter().find(|c| c.id == "util").unwrap();
+    assert_eq!(design.order, Some(1));
+    assert_eq!(util.order, None);
+    assert!(cfg.tools.iter().all(|t| t.order.is_none()));
+
+    let with_order = VALID.replace("id = \"cleanup\"", "id = \"cleanup\"\norder = 3");
+    let cfg = polym_toolcfg::parse(&with_order).expect("valid");
+    assert_eq!(cfg.tools.iter().find(|t| t.id == "cleanup").unwrap().order, Some(3));
+}
+
+#[test]
+fn unsupported_schema_is_flagged() {
+    let e = polym_toolcfg::parse(&VALID.replace("schema = 1", "schema = 2")).unwrap_err();
+    assert!(e.iter().any(|e| e.unsupported_schema));
+    let e = polym_toolcfg::parse(&VALID.replace("schema = 1", "schema = 1\nbad =")).unwrap_err();
+    assert!(e.iter().all(|e| !e.unsupported_schema));
+}

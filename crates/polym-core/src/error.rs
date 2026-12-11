@@ -64,13 +64,23 @@ pub enum LauncherError {
     SmbOther,
     #[error("DRIVE_ELEVATED")]
     DriveElevated,
+    #[error("TOOL_DRIVE_NOT_READY")]
+    ToolDriveNotReady,
+    #[error("TOOL_RUNTIME_MISSING")]
+    ToolRuntimeMissing,
+    #[error("TOOL_ENTRY_MISSING")]
+    ToolEntryMissing,
+    #[error("TOOL_START_FAILED")]
+    ToolStartFailed,
+    #[error("TOOL_FAILED")]
+    ToolFailed,
     // Internal only: the private gateway did not recognise this peer, so the caller falls back to the key path.
     #[error("UNKNOWN_PEER")]
     UnknownPeer,
 }
 
 impl LauncherError {
-    pub const ALL: [LauncherError; 31] = [
+    pub const ALL: [LauncherError; 36] = [
         Self::NotInvite,
         Self::InviteExpired,
         Self::InviteInvalid,
@@ -102,6 +112,11 @@ impl LauncherError {
         Self::SmbSecurity,
         Self::SmbOther,
         Self::DriveElevated,
+        Self::ToolDriveNotReady,
+        Self::ToolRuntimeMissing,
+        Self::ToolEntryMissing,
+        Self::ToolStartFailed,
+        Self::ToolFailed,
     ];
 
     pub fn code(&self) -> &'static str {
@@ -137,6 +152,11 @@ impl LauncherError {
             Self::SmbSecurity => "SMB_SECURITY",
             Self::SmbOther => "SMB_OTHER",
             Self::DriveElevated => "DRIVE_ELEVATED",
+            Self::ToolDriveNotReady => "TOOL_DRIVE_NOT_READY",
+            Self::ToolRuntimeMissing => "TOOL_RUNTIME_MISSING",
+            Self::ToolEntryMissing => "TOOL_ENTRY_MISSING",
+            Self::ToolStartFailed => "TOOL_START_FAILED",
+            Self::ToolFailed => "TOOL_FAILED",
             Self::UnknownPeer => "UNKNOWN_PEER",
         }
     }

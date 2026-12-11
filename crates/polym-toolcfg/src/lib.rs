@@ -18,6 +18,8 @@ pub struct Summary {
 pub struct LineError {
     pub line: usize,
     pub message: String,
+    // The file was written for a newer launcher; the UI says so instead of listing lines.
+    pub unsupported_schema: bool,
 }
 
 impl std::fmt::Display for LineError {
@@ -45,7 +47,7 @@ pub struct Ui {
 pub struct Category {
     pub id: String,
     pub name: String,
-    pub order: i64,
+    pub order: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -54,7 +56,7 @@ pub struct Tool {
     pub name: String,
     pub description: String,
     pub category: Option<String>,
-    pub order: i64,
+    pub order: Option<i64>,
     pub icon: Option<String>,
     pub kind: ToolKind,
     pub runtime: Option<String>,
@@ -130,8 +132,11 @@ struct RawTool {
 }
 
 pub fn validate(path: &Path) -> Result<Summary, Vec<LineError>> {
-    let src = std::fs::read_to_string(path)
-        .map_err(|e| vec![LineError { line: 0, message: format!("không đọc được file: {e}") }])?;
+    let src = std::fs::read_to_string(path).map_err(|e| {
+        vec![LineError {
+            line: 0, message: format!("không đọc được file: {e}"), unsupported_schema: false
+        }]
+    })?;
     validate_str(&src)
 }
 
@@ -143,20 +148,27 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
     let lines = LineIndex::new(src);
     let raw: RawConfig = toml::from_str(src).map_err(|e| {
         let line = e.span().map(|s| lines.line(s.start)).unwrap_or(0);
-        vec![LineError { line, message: format!("lỗi cú pháp: {}", e.message().trim()) }]
+        vec![LineError {
+            line,
+            message: format!("lỗi cú pháp: {}", e.message().trim()),
+            unsupported_schema: false,
+        }]
     })?;
 
     let mut errors = Vec::new();
-    let mut err = |span: Range<usize>, message: String| {
-        errors.push(LineError { line: lines.line(span.start), message });
-    };
-
     if *raw.schema.get_ref() != SCHEMA_VERSION {
-        err(
-            raw.schema.span(),
-            format!("schema = {} không được hỗ trợ (chỉ hỗ trợ {SCHEMA_VERSION})", raw.schema.get_ref()),
-        );
+        errors.push(LineError {
+            line: lines.line(raw.schema.span().start),
+            message: format!(
+                "schema = {} không được hỗ trợ (chỉ hỗ trợ {SCHEMA_VERSION})",
+                raw.schema.get_ref()
+            ),
+            unsupported_schema: true,
+        });
     }
+    let mut err = |span: Range<usize>, message: String| {
+        errors.push(LineError { line: lines.line(span.start), message, unsupported_schema: false });
+    };
 
     for (name, path) in &raw.runtimes {
         if !is_safe_relative(path.get_ref()) {
@@ -233,7 +245,7 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
                 name: t.name.clone(),
                 description: t.description.clone().unwrap_or_default(),
                 category: t.category.as_ref().map(|c| c.get_ref().clone()),
-                order: t.order.unwrap_or(0),
+                order: t.order,
                 icon: t.icon.as_ref().map(|i| i.get_ref().clone()),
                 kind,
                 runtime: t.runtime.as_ref().map(|r| r.get_ref().clone()),
@@ -267,11 +279,7 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
         categories: raw
             .category
             .iter()
-            .map(|c| Category {
-                id: c.id.get_ref().clone(),
-                name: c.name.clone(),
-                order: c.order.unwrap_or(0),
-            })
+            .map(|c| Category { id: c.id.get_ref().clone(), name: c.name.clone(), order: c.order })
             .collect(),
         tools,
     })

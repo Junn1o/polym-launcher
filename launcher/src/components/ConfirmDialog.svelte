@@ -1,18 +1,29 @@
 <script lang="ts">
   let {
-    email,
+    email = "",
+    text,
+    confirmLabel = "Duyệt",
+    cancelLabel = "Huỷ",
     busy,
     onconfirm,
     oncancel,
-  }: { email: string; busy: boolean; onconfirm: () => void; oncancel: () => void } = $props();
+  }: {
+    email?: string;
+    text?: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
+    busy: boolean;
+    onconfirm: () => void;
+    oncancel: () => void;
+  } = $props();
 </script>
 
 <div class="backdrop" role="presentation">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
-    <p id="confirm-text">Duyệt tài khoản {email}? Chỉ bấm nếu đây đúng là bạn.</p>
+    <p id="confirm-text">{text ?? `Duyệt tài khoản ${email}? Chỉ bấm nếu đây đúng là bạn.`}</p>
     <div class="actions">
-      <button class="primary" disabled={busy} onclick={onconfirm}>Duyệt</button>
-      <button disabled={busy} onclick={oncancel}>Huỷ</button>
+      <button class="primary" disabled={busy} onclick={onconfirm}>{confirmLabel}</button>
+      <button disabled={busy} onclick={oncancel}>{cancelLabel}</button>
     </div>
   </div>
 </div>

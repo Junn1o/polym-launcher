@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, drive_line, read_log_tail};
+use polym_core::diag::{DiagnosticBundle, LOG_TAIL_LINES, config_line, drive_line, read_log_tail, tool_line};
 use polym_core::drives::worker::DrivesHandle;
 use polym_core::drives::{DriveKind, DrivesSnapshot};
 use polym_core::error::LauncherError;
@@ -11,9 +11,12 @@ use polym_core::invite::client::Invite;
 use polym_core::onboard::PendingAccount;
 use polym_core::recovery::ResetOptions;
 use polym_core::secret::Secret;
+use polym_core::tools::runs::{RunError, RunEvent, RunState, RunView};
+use polym_core::tools::worker::ToolsHandle;
+use polym_core::tools::{LogLine, ToolsView};
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::watch;
@@ -23,10 +26,13 @@ use crate::settings::Settings;
 
 pub const STATE_EVENT: &str = "state-changed";
 pub const DRIVES_EVENT: &str = "drives-changed";
+pub const TOOLS_EVENT: &str = "tools-changed";
+pub const RUN_EVENT: &str = "tool-run";
 
 pub struct Ctx {
     pub handle: Handle,
     pub drives: Option<DrivesHandle>,
+    pub tools: Option<ToolsHandle>,
     pub log_dir: PathBuf,
     pub settings: Arc<Settings>,
 }
@@ -41,6 +47,7 @@ impl Ctx {
 pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(STATE_EVENT, ctx.handle.snapshot());
     let _ = app.emit(DRIVES_EVENT, ctx.drives.as_ref().map(DrivesHandle::snapshot));
+    let _ = app.emit(TOOLS_EVENT, tools_view(&ctx));
 }
 
 #[tauri::command]
@@ -210,9 +217,85 @@ pub fn drives_clear_conflict(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
     Ok(())
 }
 
+fn tools_view(ctx: &Ctx) -> ToolsView {
+    ctx.tools.as_ref().map(ToolsHandle::view).unwrap_or_else(ToolsView::unsupported)
+}
+
+#[tauri::command]
+pub fn tools_get(ctx: State<'_, Ctx>) -> ToolsView {
+    tools_view(&ctx)
+}
+
+#[tauri::command]
+pub fn tools_refresh(ctx: State<'_, Ctx>) {
+    if let Some(t) = &ctx.tools {
+        t.refresh();
+    }
+}
+
+fn tools(ctx: &Ctx) -> Result<&ToolsHandle, RunError> {
+    ctx.tools.as_ref().ok_or(RunError::new(LauncherError::ToolDriveNotReady))
+}
+
+#[tauri::command]
+pub async fn tool_run(ctx: State<'_, Ctx>, id: String) -> Result<u64, RunError> {
+    let t = tools(&ctx)?.clone();
+    t.run(&id).await
+}
+
+#[tauri::command]
+pub async fn tool_icon(ctx: State<'_, Ctx>, id: String) -> Result<tauri::ipc::Response, LauncherError> {
+    let t = ctx.tools.clone().ok_or(LauncherError::ToolEntryMissing)?;
+    t.icon(&id).await.map(tauri::ipc::Response::new).ok_or(LauncherError::ToolEntryMissing)
+}
+
+// The window title follows `ui.title` of launcher.toml (spec FR-010).
+pub fn apply_title(app: &AppHandle, title: &str) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_title(title);
+    }
+}
+
+#[tauri::command]
+pub fn tool_stop(ctx: State<'_, Ctx>, run_id: u64) {
+    if let Some(t) = &ctx.tools {
+        t.stop(run_id);
+    }
+}
+
+#[tauri::command]
+pub fn tool_runs(ctx: State<'_, Ctx>) -> Vec<RunView> {
+    ctx.tools.as_ref().map(ToolsHandle::list_runs).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn run_log(ctx: State<'_, Ctx>, run_id: u64) -> Vec<LogLine> {
+    ctx.tools.as_ref().map(|t| t.run_log(run_id)).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn run_close(ctx: State<'_, Ctx>, run_id: u64) {
+    if let Some(t) = &ctx.tools {
+        t.close_run(run_id);
+    }
+}
+
+#[tauri::command]
+pub fn run_seen(ctx: State<'_, Ctx>, run_id: u64) {
+    if let Some(t) = &ctx.tools {
+        t.mark_seen(run_id);
+    }
+}
+
 #[tauri::command]
 pub fn retry(ctx: State<'_, Ctx>) {
     ctx.send(Command::Retry);
+}
+
+#[derive(Deserialize)]
+pub struct ToolRef {
+    id: String,
+    run_id: u64,
 }
 
 #[tauri::command]
@@ -221,6 +304,8 @@ pub async fn diagnostics_copy(
     ctx: State<'_, Ctx>,
     code: String,
     drive: Option<DriveKind>,
+    tool: Option<ToolRef>,
+    tool_config: Option<bool>,
 ) -> Result<(), LauncherError> {
     let drive = drive.zip(ctx.drives.as_ref()).map(|(kind, d)| {
         let snap = d.snapshot();
@@ -228,6 +313,16 @@ pub async fn diagnostics_copy(
         let ip = snap.server.as_ref().map(|s| s.ip.clone());
         drive_line(status.letter, kind.share(), ip.as_deref(), status.error.and_then(|e| e.win32))
     });
+    let tool = tool.zip(ctx.tools.as_ref()).map(|(t, h)| {
+        let run = h.list_runs().into_iter().find(|r| r.id == t.run_id);
+        let (code, tail) = run.map(|r| (r.exit_code, r.stderr_tail)).unwrap_or_default();
+        tool_line(&t.id, code, &tail)
+    });
+    let config = tool_config
+        .filter(|on| *on)
+        .and_then(|_| ctx.tools.as_ref()?.view().config_error)
+        .map(|e| config_line(&e.lines));
+    let details = [drive, tool, config].into_iter().flatten().collect::<Vec<_>>().join("\n");
     let log_tail =
         latest_log_file(&ctx.log_dir).map(|p| read_log_tail(&p, LOG_TAIL_LINES)).unwrap_or_default();
     let bundle = DiagnosticBundle {
@@ -235,7 +330,7 @@ pub async fn diagnostics_copy(
         launcher_version: env!("CARGO_PKG_VERSION").to_string(),
         os: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         netbird_version: ctx.handle.deps().cli.version().await,
-        drive,
+        details: (!details.is_empty()).then_some(details),
         log_tail,
     };
     app.clipboard().write_text(bundle.render()).map_err(|e| {
@@ -260,6 +355,65 @@ pub fn forward_drives(app: AppHandle, mut rx: watch::Receiver<DrivesSnapshot>) {
         while rx.changed().await.is_ok() {
             let snap = rx.borrow_and_update().clone();
             let _ = app.emit(DRIVES_EVENT, Some(snap));
+        }
+    });
+}
+
+pub fn forward_tools(app: AppHandle, mut rx: watch::Receiver<ToolsView>) {
+    tauri::async_runtime::spawn(async move {
+        let mut title = String::new();
+        loop {
+            let view = rx.borrow_and_update().clone();
+            if view.ui.title != title {
+                title.clone_from(&view.ui.title);
+                apply_title(&app, &title);
+            }
+            let _ = app.emit(TOOLS_EVENT, view);
+            if rx.changed().await.is_err() {
+                break;
+            }
+        }
+    });
+}
+
+// A hidden tool failing while nobody looks at Polym gets a Windows toast; the unseen failure also waits in the
+// window for the next time it opens (research.md R9: a click on the toast is not caught).
+fn toast_failure(app: &AppHandle, run: &RunView) {
+    use tauri_plugin_notification::NotificationExt;
+    if run.state != RunState::Failed || run.console {
+        return;
+    }
+    let shown = app
+        .get_webview_window("main")
+        .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+    if shown {
+        return;
+    }
+    let sent = app
+        .notification()
+        .builder()
+        .title(format!("{} gặp lỗi", run.tool_name))
+        .body("Mở Polym để xem chi tiết.")
+        .show();
+    if let Err(e) = sent {
+        tracing::warn!(error = %e, "không hiện được thông báo");
+    }
+}
+
+pub fn forward_runs(app: AppHandle, mut rx: tokio::sync::broadcast::Receiver<RunEvent>) {
+    use tokio::sync::broadcast::error::RecvError;
+    tauri::async_runtime::spawn(async move {
+        loop {
+            match rx.recv().await {
+                Ok(event) => {
+                    if let RunEvent::Ended { run } = &event {
+                        toast_failure(&app, run);
+                    }
+                    let _ = app.emit(RUN_EVENT, event);
+                }
+                Err(RecvError::Lagged(n)) => tracing::warn!(skipped = n, "bỏ qua sự kiện công cụ"),
+                Err(RecvError::Closed) => break,
+            }
         }
     });
 }

@@ -58,6 +58,8 @@ pub enum Command {
     PasswordChanged { email: Option<String> },
     // Sent by the background account task once `/me` answered.
     AccountLoaded(AccountInfo),
+    // The tool panel accepted a launcher.toml with other `[features]`: publish the menus again.
+    FeaturesChanged,
 }
 
 pub struct Supervisor {
@@ -501,6 +503,10 @@ impl Supervisor {
                     let state = self.state.clone();
                     self.set(state);
                 }
+            }
+            Command::FeaturesChanged => {
+                let state = self.state.clone();
+                self.set(state);
             }
         }
     }

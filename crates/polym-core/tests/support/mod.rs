@@ -645,13 +645,31 @@ pub fn start_full(
     store: Arc<FakeStore>,
     approve_menu: bool,
 ) -> Harness {
+    start_deps(cli, onboard, private, store, Arc::new(Flag(approve_menu)))
+}
+
+pub fn start_features(
+    cli: Arc<FakeCli>,
+    onboard: Arc<FakeOnboard>,
+    features: Arc<dyn FeatureSource>,
+) -> Harness {
+    start_deps(cli, onboard, FakePrivate::new(), FakeStore::new(), features)
+}
+
+fn start_deps(
+    cli: Arc<FakeCli>,
+    onboard: Arc<FakeOnboard>,
+    private: Arc<FakePrivate>,
+    store: Arc<FakeStore>,
+    features: Arc<dyn FeatureSource>,
+) -> Harness {
     let invites = FakeInvites::new();
     let handle = Handle::start(Deps {
         site: Site::new("vpn.junnio.online"),
         cli: Arc::clone(&cli) as _,
         onboard: Arc::clone(&onboard) as _,
         invites: Arc::clone(&invites) as _,
-        features: Arc::new(Flag(approve_menu)),
+        features,
         private: Arc::clone(&private) as _,
         store: Arc::clone(&store) as _,
     });
@@ -689,4 +707,298 @@ impl Harness {
     pub async fn wait_state(&mut self, limit: Duration, state: &str) -> Snapshot {
         self.wait_for(limit, |s| s.state == state).await
     }
+}
+
+use polym_core::tools::{LaunchSpec, LogLine, Output, ProcessOs, Running, ToolCache, ToolFs};
+use std::sync::Condvar;
+
+#[derive(Default)]
+pub struct FakeToolFs {
+    pub files: Mutex<HashMap<PathBuf, Result<String, std::io::ErrorKind>>>,
+    pub icons: Mutex<HashMap<PathBuf, Vec<u8>>>,
+    pub existing: Mutex<Vec<PathBuf>>,
+    pub delay: Mutex<Duration>,
+    pub reads: AtomicUsize,
+}
+
+impl FakeToolFs {
+    pub fn with_config(path: &str, text: &str) -> Self {
+        let fs = Self::default();
+        fs.set(path, text);
+        fs
+    }
+
+    pub fn set(&self, path: &str, text: &str) {
+        self.files.lock().unwrap().insert(PathBuf::from(path), Ok(text.to_string()));
+    }
+
+    pub fn fail(&self, path: &str, kind: std::io::ErrorKind) {
+        self.files.lock().unwrap().insert(PathBuf::from(path), Err(kind));
+    }
+
+    pub fn add(&self, path: &str) {
+        self.existing.lock().unwrap().push(PathBuf::from(path));
+    }
+
+    pub fn reads(&self) -> usize {
+        self.reads.load(Ordering::SeqCst)
+    }
+}
+
+impl ToolFs for FakeToolFs {
+    fn read_config(&self, path: &std::path::Path) -> std::io::Result<String> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        let delay = *self.delay.lock().unwrap();
+        if !delay.is_zero() {
+            std::thread::sleep(delay);
+        }
+        match self.files.lock().unwrap().get(path) {
+            Some(Ok(s)) => Ok(s.clone()),
+            Some(Err(k)) => Err((*k).into()),
+            None => Err(std::io::ErrorKind::NotFound.into()),
+        }
+    }
+
+    fn exists(&self, path: &std::path::Path) -> bool {
+        self.existing.lock().unwrap().iter().any(|p| p == path)
+            || self.files.lock().unwrap().contains_key(path)
+            || self.icons.lock().unwrap().contains_key(path)
+    }
+
+    fn read_icon(&self, path: &std::path::Path, max: u64) -> std::io::Result<Vec<u8>> {
+        let bytes = self.icons.lock().unwrap().get(path).cloned().ok_or(std::io::ErrorKind::NotFound)?;
+        if bytes.len() as u64 > max {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        Ok(bytes)
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct Behaviour {
+    pub exit: i32,
+    pub out: Vec<LogLine>,
+    pub stderr: Vec<String>,
+    pub hang: bool,
+    pub spawn_err: Option<u32>,
+}
+
+#[derive(Default)]
+pub struct FakeProcessOs {
+    pub behaviours: Mutex<HashMap<PathBuf, Behaviour>>,
+    pub spawned: Mutex<Vec<LaunchSpec>>,
+}
+
+impl FakeProcessOs {
+    pub fn on(&self, program: &str, b: Behaviour) {
+        self.behaviours.lock().unwrap().insert(PathBuf::from(program), b);
+    }
+
+    pub fn spawned(&self) -> Vec<LaunchSpec> {
+        self.spawned.lock().unwrap().clone()
+    }
+}
+
+impl ProcessOs for FakeProcessOs {
+    fn spawn(&self, spec: &LaunchSpec) -> Result<Box<dyn Running>, u32> {
+        self.spawned.lock().unwrap().push(spec.clone());
+        let b = self.behaviours.lock().unwrap().get(&spec.program).cloned().unwrap_or_default();
+        if let Some(code) = b.spawn_err {
+            return Err(code);
+        }
+        let output = match &spec.output {
+            Output::Piped => {
+                let (tx, rx) = mpsc::unbounded_channel();
+                for l in &b.out {
+                    let _ = tx.send(l.clone());
+                }
+                // Keep the pipe open while a hanging run is alive, like a real process.
+                Some((rx, b.hang.then_some(tx)))
+            }
+            Output::StderrFile(path) => {
+                std::fs::write(path, b.stderr.join("\n")).unwrap();
+                None
+            }
+        };
+        let (output, pipe) = match output {
+            Some((rx, tx)) => (Some(rx), tx),
+            None => (None, None),
+        };
+        Ok(Box::new(FakeRunning { exit: b.exit, hang: b.hang, output, pipe, stop: Arc::default() }))
+    }
+}
+
+pub struct FakeRunning {
+    exit: i32,
+    hang: bool,
+    output: Option<mpsc::UnboundedReceiver<LogLine>>,
+    pipe: Option<mpsc::UnboundedSender<LogLine>>,
+    stop: Arc<(Mutex<bool>, Condvar)>,
+}
+
+impl Running for FakeRunning {
+    fn take_output(&mut self) -> Option<mpsc::UnboundedReceiver<LogLine>> {
+        self.output.take()
+    }
+
+    fn wait(&mut self) -> i32 {
+        if !self.hang {
+            return self.exit;
+        }
+        let (lock, cv) = &*self.stop;
+        let mut stopped = lock.lock().unwrap();
+        while !*stopped {
+            stopped = cv.wait(stopped).unwrap();
+        }
+        self.pipe.take();
+        1
+    }
+
+    fn stopper(&self) -> Box<dyn Fn() + Send + Sync> {
+        let stop = Arc::clone(&self.stop);
+        Box::new(move || {
+            *stop.0.lock().unwrap() = true;
+            stop.1.notify_all();
+        })
+    }
+}
+
+#[derive(Default)]
+pub struct MemCache {
+    pub text: Mutex<Option<String>>,
+    pub stores: AtomicUsize,
+}
+
+impl MemCache {
+    pub fn with(text: &str) -> Self {
+        Self { text: Mutex::new(Some(text.to_string())), stores: AtomicUsize::new(0) }
+    }
+
+    pub fn get(&self) -> Option<String> {
+        self.text.lock().unwrap().clone()
+    }
+
+    pub fn stores(&self) -> usize {
+        self.stores.load(Ordering::SeqCst)
+    }
+}
+
+impl ToolCache for MemCache {
+    fn load(&self) -> Option<String> {
+        self.get()
+    }
+
+    fn store(&self, text: &str) -> std::io::Result<()> {
+        self.stores.fetch_add(1, Ordering::SeqCst);
+        *self.text.lock().unwrap() = Some(text.to_string());
+        Ok(())
+    }
+}
+
+use polym_core::drives::{DriveState, DriveStatus, DrivesSnapshot};
+use polym_core::flow::state::AppState;
+use polym_core::tools::worker::{ToolsDeps, ToolsHandle};
+use polym_core::tools::{FeaturesView, Platform, ToolsView};
+
+pub const VALID: &str = r##"schema = 1
+
+[ui]
+title = "Xưởng"
+
+[[category]]
+id = "util"
+name = "Tiện ích"
+
+[[tool]]
+id = "hello"
+name = "Hello"
+category = "util"
+kind = "exe"
+entry = "hello/hello.exe"
+"##;
+
+pub fn drives(tool: DriveState, tool_letter: char) -> DrivesSnapshot {
+    let status = |kind, letter, state| DriveStatus { kind, letter, state, error: None };
+    DrivesSnapshot {
+        drives: vec![
+            status(DriveKind::Share, 'P', DriveState::Connected),
+            status(DriveKind::Release, 'R', DriveState::Connected),
+            status(DriveKind::Tool, tool_letter, tool),
+        ],
+        server: None,
+        busy: false,
+    }
+}
+
+pub struct Rig {
+    pub fs: Arc<FakeToolFs>,
+    pub process: Arc<FakeProcessOs>,
+    pub cache: Arc<MemCache>,
+    pub features: Arc<Mutex<Vec<FeaturesView>>>,
+    pub drives: watch::Sender<DrivesSnapshot>,
+    pub net: watch::Sender<Snapshot>,
+    pub handle: ToolsHandle,
+    pub view: watch::Receiver<ToolsView>,
+    pub _dir: tempfile::TempDir,
+}
+
+pub struct Opts {
+    pub cache: Option<&'static str>,
+    pub tool: DriveState,
+    pub reload_every: Duration,
+    pub read_timeout: Duration,
+    pub config_override: Option<PathBuf>,
+}
+
+impl Default for Opts {
+    fn default() -> Self {
+        Self {
+            cache: None,
+            tool: DriveState::Waiting,
+            reload_every: Duration::from_secs(3600),
+            read_timeout: Duration::from_millis(300),
+            config_override: None,
+        }
+    }
+}
+
+pub fn rig(fs: FakeToolFs, o: Opts) -> Rig {
+    let fs = Arc::new(fs);
+    let process = Arc::new(FakeProcessOs::default());
+    let cache = Arc::new(o.cache.map(MemCache::with).unwrap_or_default());
+    let features = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&features);
+    let dir = tempfile::tempdir().unwrap();
+    let deps = ToolsDeps {
+        fs: fs.clone(),
+        process: process.clone(),
+        cache: cache.clone(),
+        on_features: Box::new(move |f| seen.lock().unwrap().push(f)),
+        platform: Platform::Windows,
+        reload_every: o.reload_every,
+        read_timeout: o.read_timeout,
+        config_override: o.config_override,
+        run_dir: dir.path().to_path_buf(),
+    };
+    let (drives_tx, drives_rx) = watch::channel(drives(o.tool, 'T'));
+    let (net_tx, net_rx) = watch::channel(Snapshot::new(&AppState::Connecting, false, None));
+    let handle = ToolsHandle::start(deps, drives_rx, net_rx);
+    let view = handle.subscribe();
+    Rig { fs, process, cache, features, drives: drives_tx, net: net_tx, handle, view, _dir: dir }
+}
+
+pub async fn until(view: &mut watch::Receiver<ToolsView>, pred: impl Fn(&ToolsView) -> bool) -> ToolsView {
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            {
+                let v = view.borrow_and_update();
+                if pred(&v) {
+                    return v.clone();
+                }
+            }
+            view.changed().await.unwrap();
+        }
+    })
+    .await
+    .expect("view never matched")
 }

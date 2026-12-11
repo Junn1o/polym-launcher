@@ -121,7 +121,6 @@ impl Recovery {
         .map_err(|_| ApiError::internal())
     }
 
-    /// Highest number of argon2 operations seen running at once.
     pub fn peak_concurrency(&self) -> usize {
         self.peak.load(Ordering::SeqCst)
     }

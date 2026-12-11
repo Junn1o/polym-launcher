@@ -10,3 +10,4 @@ pub mod private;
 pub mod recovery;
 pub mod secret;
 pub mod site;
+pub mod tools;
