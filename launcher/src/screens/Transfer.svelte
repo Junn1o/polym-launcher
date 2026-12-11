@@ -4,9 +4,10 @@
   import { onMount } from "svelte";
   import PeerList from "../components/PeerList.svelte";
   import TransferCard from "../components/TransferCard.svelte";
-  import { errorCode, ipc, type DirectoryView, type ErrorCode, type TransfersView } from "../lib/ipc";
+  import { errorCode, ipc, type DirectoryView, type ErrorCode, type HistoryEntry, type TransfersView } from "../lib/ipc";
   import { messageFor } from "../lib/messages";
-  import { formatBytes, type Target } from "../lib/transfers";
+  import { formatLocal } from "../lib/time";
+  import { formatBytes, HISTORY_TEXT, type Target } from "../lib/transfers";
 
   let { view }: { view: TransfersView } = $props();
 
@@ -19,6 +20,26 @@
   let error = $state<{ code: ErrorCode; text: string } | null>(null);
   let busy = $state(false);
   let dragging = $state(false);
+  let tab = $state<"active" | "history">("active");
+  let history = $state<HistoryEntry[]>([]);
+  let gone = $state<string | null>(null);
+
+  async function showHistory() {
+    tab = "history";
+    history = await ipc.transferHistory();
+  }
+
+  async function reveal(e: HistoryEntry) {
+    gone = null;
+    const path = e.files.find((f) => f.saved_as)?.saved_as ?? e.folder;
+    if (!path) return;
+    try {
+      await ipc.revealPath(path);
+    } catch (err) {
+      gone = e.id;
+      show(errorCode(err));
+    }
+  }
 
   const total = $derived(files.reduce((n, f) => n + f.size, 0));
   const name = $derived(target?.kind === "peer" ? target.peer.user_name || target.peer.email : (target?.user.name ?? ""));
@@ -196,11 +217,41 @@
     </div>
   {/if}
 
-  {#if view.active.length > 0}
-    <h2>Đang gửi/nhận</h2>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected={tab === "active"} class:active={tab === "active"} onclick={() => (tab = "active")}>
+      Đang gửi/nhận
+    </button>
+    <button role="tab" aria-selected={tab === "history"} class:active={tab === "history"} onclick={showHistory}>
+      Lịch sử
+    </button>
+  </div>
+  {#if tab === "active"}
+    {#if view.active.length === 0}
+      <p class="muted">Chưa có lần gửi hoặc nhận nào</p>
+    {/if}
     {#each view.active as t (t.id)}
       <TransferCard {t} oninbox={directory.share_ready ? () => toInbox(t.id) : undefined} />
     {/each}
+  {:else}
+    {#if history.length === 0}
+      <p class="muted">Chưa có lịch sử</p>
+    {/if}
+    <ul class="history">
+      {#each history as e (e.id)}
+        <li>
+          <span class="dir">{e.direction === "Send" ? "Gửi cho" : "Nhận từ"} {e.peer_name}</span>
+          <span class="files" title={e.files.map((f) => f.name).join(", ")}>
+            {e.files.length} file: {e.files.map((f) => f.name).join(", ")}
+          </span>
+          <span class="muted">{formatBytes(e.total)} · {formatLocal(new Date(e.at * 1000).toISOString())}</span>
+          <span class="status">{HISTORY_TEXT[e.status]}</span>
+          {#if e.direction === "Receive" && e.status === "Done"}
+            <button class="link" onclick={() => reveal(e)}>Mở thư mục</button>
+          {/if}
+          {#if gone === e.id}<span class="err">File không còn ở vị trí cũ</span>{/if}
+        </li>
+      {/each}
+    </ul>
   {/if}
 </section>
 
@@ -266,9 +317,38 @@
   .warn {
     color: var(--warn);
   }
-  h2 {
-    font-size: 15px;
-    margin: 8px 0 0;
-    color: var(--muted);
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs button {
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+  }
+  .tabs button.active {
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+  .history {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .history li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .history .files {
+    flex: 1 1 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
   }
 </style>

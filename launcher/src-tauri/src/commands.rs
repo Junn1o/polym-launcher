@@ -380,6 +380,11 @@ pub fn transfer_dismiss(ctx: State<'_, Ctx>, transfer_id: String) -> Result<(), 
 }
 
 #[tauri::command]
+pub fn transfer_history(ctx: State<'_, Ctx>) -> Vec<polym_core::transfer::store::HistoryEntry> {
+    ctx.transfers.as_ref().map(TransferHandle::history).unwrap_or_default()
+}
+
+#[tauri::command]
 pub fn offer_answer(ctx: State<'_, Ctx>, offer_id: u64, accept: bool) -> Result<(), LauncherError> {
     transfers(&ctx)?.answer(offer_id, accept);
     Ok(())

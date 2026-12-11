@@ -168,10 +168,10 @@ tên file, dải IP, resume, hộp thư, lịch sử và gateway `GET /users`. T
 
 **Independent Test**: quickstart.md mục 3, dòng 14.
 
-- [ ] T057 [P] [US5] Viết test fail trước `crates/polym-core/tests/transfer_history.rs`: `History::push` mới nhất trước; quá 500 mục bỏ mục cũ nhất; mục quá 90 ngày bị bỏ; mỗi kết quả (`Done`, `Declined`, `TimedOut`, `Interrupted`, `Failed`, `Cancelled`, `Inbox`) của lần gửi/nhận ghi đúng một mục; file `history.json` hỏng → bắt đầu rỗng, không crash (data-model.md `HistoryEntry.status`, `HistoryEntry.files`, `HistoryEntry.at`, `HistoryEntry.folder`)
-- [ ] T058 [US5] Cài `History` trong `crates/polym-core/src/transfer/store.rs` và ghi lịch sử ở mọi kết thúc trong `crates/polym-core/src/transfer/worker.rs` cho T057 qua; `TransferHandle::history`; mục theo data-model.md `HistoryEntry.status`, `HistoryEntry.files`, `HistoryEntry.at`, `HistoryEntry.folder`
-- [ ] T059 [US5] Lệnh `transfer_history`, `reveal_path` (dùng `tauri-plugin-opener` `reveal_item_in_dir`, file không còn → `FILE_GONE`) trong `launcher/src-tauri/src/commands.rs`
-- [ ] T060 [US5] Tab "Đang gửi/nhận" | "Lịch sử" trong `launcher/src/screens/Transfer.svelte` (chiều, người kia, số file và tên, tổng, thời điểm dùng `lib/time.ts`, trạng thái, "Mở thư mục"); câu `FILE_GONE` trong `launcher/src/lib/messages.ts`
+- [X] T057 [P] [US5] Viết test fail trước `crates/polym-core/tests/transfer_history.rs`: `History::push` mới nhất trước; quá 500 mục bỏ mục cũ nhất; mục quá 90 ngày bị bỏ; mỗi kết quả (`Done`, `Declined`, `TimedOut`, `Interrupted`, `Failed`, `Cancelled`, `Inbox`) của lần gửi/nhận ghi đúng một mục; file `history.json` hỏng → bắt đầu rỗng, không crash (data-model.md `HistoryEntry.status`, `HistoryEntry.files`, `HistoryEntry.at`, `HistoryEntry.folder`)
+- [X] T058 [US5] Cài `History` trong `crates/polym-core/src/transfer/store.rs` và ghi lịch sử ở mọi kết thúc trong `crates/polym-core/src/transfer/worker.rs` cho T057 qua; `TransferHandle::history`; mục theo data-model.md `HistoryEntry.status`, `HistoryEntry.files`, `HistoryEntry.at`, `HistoryEntry.folder`
+- [X] T059 [US5] Lệnh `transfer_history`, `reveal_path` (dùng `tauri-plugin-opener` `reveal_item_in_dir`, file không còn → `FILE_GONE`) trong `launcher/src-tauri/src/commands.rs`
+- [X] T060 [US5] Tab "Đang gửi/nhận" | "Lịch sử" trong `launcher/src/screens/Transfer.svelte` (chiều, người kia, số file và tên, tổng, thời điểm dùng `lib/time.ts`, trạng thái, "Mở thư mục"); câu `FILE_GONE` trong `launcher/src/lib/messages.ts`
 
 **Checkpoint**: quickstart dòng 14 đạt.
 

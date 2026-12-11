@@ -12,7 +12,7 @@ use tokio::task::JoinHandle;
 use super::inbox::{self, Batch, MetaFrom, Saved, Sent};
 use super::names::safe_name;
 use super::net::{Cidr, NETBIRD_RANGE};
-use super::store::Store;
+use super::store::{History, HistoryEntry, Store};
 use super::{
     Direction, Directory, FileEntry, FileState, FileView, InboxSender, InboxView, Notify, OfferView, PeerEntry,
     PeerRef, ReceiveOs, ReceiveSettings, State, Transfer, TransferId, TransferView, TransfersView, UserEntry, Via,
@@ -156,6 +156,7 @@ impl Inner {
 pub(crate) struct Shared {
     pub deps: TransferDeps,
     pub store: Store,
+    pub history: History,
     pub inner: Mutex<Inner>,
     view: watch::Sender<TransfersView>,
     reconcile_lock: tokio::sync::Mutex<()>,
@@ -197,6 +198,9 @@ impl Shared {
     // Saves an unfinished transfer, or forgets the record of one that ended.
     pub fn persist(&self, t: &Transfer) {
         let res = if t.state.is_final() {
+            if let Some(e) = HistoryEntry::of(t) {
+                self.history.push(e, now_secs());
+            }
             self.store.remove(&t.id);
             Ok(())
         } else {
@@ -335,6 +339,9 @@ impl Shared {
             self.persist(t);
         }
         for t in &dropped {
+            if let Some(e) = HistoryEntry::of(t) {
+                self.history.push(e, now_secs());
+            }
             self.store.remove(&t.id);
             super::server::remove_partial(t);
         }
@@ -390,6 +397,7 @@ pub struct TransferHandle {
 impl TransferHandle {
     pub fn spawn(deps: TransferDeps, net: watch::Receiver<Snapshot>, drives: watch::Receiver<DrivesSnapshot>) -> Self {
         let store = Store::new(deps.state_dir.clone());
+        let history = History::load(deps.state_dir.join("history.json"));
         let mut inner = Inner {
             ip: connected_ip(&net.borrow()),
             me: net.borrow().account.clone(),
@@ -411,11 +419,16 @@ impl TransferHandle {
         }
         inner.transfers.sort_by(|a, b| b.t.updated_at.cmp(&a.t.updated_at));
         let (view, _) = watch::channel(TransfersView::default());
-        let shared = Arc::new(Shared { deps, store, inner: Mutex::new(inner), view, reconcile_lock: Default::default() });
+        let shared =
+            Arc::new(Shared { deps, store, history, inner: Mutex::new(inner), view, reconcile_lock: Default::default() });
         shared.sweep();
         shared.publish();
         tokio::spawn(run(Arc::clone(&shared), net, drives));
         Self { shared }
+    }
+
+    pub fn history(&self) -> Vec<HistoryEntry> {
+        self.shared.history.list()
     }
 
     pub fn subscribe(&self) -> watch::Receiver<TransfersView> {

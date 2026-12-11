@@ -248,6 +248,21 @@ export interface TransfersView {
   inbox: InboxView;
 }
 
+export type HistoryStatus = "Done" | "Declined" | "TimedOut" | "Interrupted" | "Failed" | "Cancelled" | "Inbox";
+
+export interface HistoryEntry {
+  id: string;
+  direction: "Send" | "Receive";
+  via: "Direct" | "Inbox";
+  peer_name: string;
+  files: { name: string; size: number; saved_as: string | null }[];
+  total: number;
+  at: number;
+  status: HistoryStatus;
+  error: LauncherError | null;
+  folder: string | null;
+}
+
 export interface Picked {
   files: { path: string; name: string; size: number }[];
   folders: string[];
@@ -363,6 +378,7 @@ export const ipc = {
     invoke<string>("transfer_retry_file", { transferId, index }),
   transferCancel: (transferId: string) => invoke<void>("transfer_cancel", { transferId }),
   transferDismiss: (transferId: string) => invoke<void>("transfer_dismiss", { transferId }),
+  transferHistory: () => invoke<HistoryEntry[]>("transfer_history"),
   offerAnswer: (offerId: number, accept: boolean) => invoke<void>("offer_answer", { offerId, accept }),
   pathsInspect: (paths: string[]) => invoke<Picked>("paths_inspect", { paths }),
   filesPick: () => invoke<Picked>("files_pick"),

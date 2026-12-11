@@ -137,6 +137,7 @@ fn main() {
             commands::transfer_cancel,
             commands::transfer_dismiss,
             commands::offer_answer,
+            commands::transfer_history,
             commands::paths_inspect,
             commands::files_pick,
             commands::folder_pick,

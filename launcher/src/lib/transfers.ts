@@ -1,4 +1,4 @@
-import type { PeerEntry, TransferState, UserEntry } from "./ipc";
+import type { HistoryStatus, PeerEntry, TransferState, UserEntry } from "./ipc";
 
 export type Target = { kind: "peer"; peer: PeerEntry } | { kind: "user"; user: UserEntry };
 
@@ -34,6 +34,16 @@ export function formatEta(seconds: number | null): string {
   if (m < 60) return `còn khoảng ${m} phút`;
   return `còn khoảng ${Math.floor(m / 60)} giờ ${m % 60} phút`;
 }
+
+export const HISTORY_TEXT: Record<HistoryStatus, string> = {
+  Done: "Hoàn tất",
+  Declined: "Bị từ chối",
+  TimedOut: "Không phản hồi",
+  Interrupted: "Gián đoạn",
+  Failed: "Lỗi",
+  Cancelled: "Đã huỷ",
+  Inbox: "Qua hộp thư",
+};
 
 export const STATE_TEXT: Record<TransferState, string> = {
   Preparing: "Đang chuẩn bị file…",
