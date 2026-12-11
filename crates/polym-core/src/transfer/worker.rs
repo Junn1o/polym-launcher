@@ -374,6 +374,11 @@ impl TransferHandle {
                 t.state = State::Interrupted;
                 t.error = Some(LauncherError::P2pInterrupted);
             }
+            if t.direction == Direction::Receive {
+                for i in 0..t.files.len() {
+                    t.files[i].done_bytes = super::server::have(&t, i);
+                }
+            }
             inner.transfers.push(Live::new(t));
         }
         inner.transfers.sort_by(|a, b| b.t.updated_at.cmp(&a.t.updated_at));

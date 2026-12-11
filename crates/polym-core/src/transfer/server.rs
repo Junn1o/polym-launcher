@@ -244,7 +244,7 @@ fn part_path(t: &Transfer, index: usize) -> PathBuf {
 }
 
 // Bytes the receiver holds of file `index`: all of it once saved, else what the partial file has.
-fn have(t: &Transfer, index: usize) -> u64 {
+pub(crate) fn have(t: &Transfer, index: usize) -> u64 {
     let f = &t.files[index];
     match f.state {
         FileState::Done => f.size,
