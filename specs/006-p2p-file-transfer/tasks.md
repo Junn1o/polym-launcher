@@ -27,9 +27,9 @@ tên file, dải IP, resume, hộp thư, lịch sử và gateway `GET /users`. T
 
 **Purpose**: dependency và khung module
 
-- [ ] T001 Thêm `hyper = { version = "1", features = ["server", "http1"] }`, `hyper-util = { version = "0.1", features = ["tokio"] }`, `http-body-util = "0.1"`, `sha2 = "0.10"` và feature `stream` cho `reqwest` vào `crates/polym-core/Cargo.toml`; ghi kích thước bộ cài trước khi thêm (4,19 MiB) để so ở T067
-- [ ] T002 [P] Thêm `tauri-plugin-dialog = "2"` vào `launcher/src-tauri/Cargo.toml`, đăng ký plugin trong `launcher/src-tauri/src/main.rs`, thêm `dialog:allow-open` vào `launcher/src-tauri/capabilities/main.json.in`; kiểm `dragDropEnabled` của cửa sổ `main` trong `launcher/src-tauri/tauri.conf.json` không bị tắt
-- [ ] T003 [P] Tạo khung `crates/polym-core/src/transfer/{mod.rs,names.rs,net.rs,server.rs,client.rs,store.rs,inbox.rs,worker.rs}` (module rỗng) và `pub mod transfer;` trong `crates/polym-core/src/lib.rs`
+- [X] T001 Thêm `hyper = { version = "1", features = ["server", "http1"] }`, `hyper-util = { version = "0.1", features = ["tokio"] }`, `http-body-util = "0.1"`, `sha2 = "0.10"` và feature `stream` cho `reqwest` vào `crates/polym-core/Cargo.toml`; ghi kích thước bộ cài trước khi thêm (4,19 MiB) để so ở T067
+- [X] T002 [P] Thêm `tauri-plugin-dialog = "2"` vào `launcher/src-tauri/Cargo.toml`, đăng ký plugin trong `launcher/src-tauri/src/main.rs`, thêm `dialog:allow-open` vào `launcher/src-tauri/capabilities/main.json.in`; kiểm `dragDropEnabled` của cửa sổ `main` trong `launcher/src-tauri/tauri.conf.json` không bị tắt
+- [X] T003 [P] Tạo khung `crates/polym-core/src/transfer/{mod.rs,names.rs,net.rs,server.rs,client.rs,store.rs,inbox.rs,worker.rs}` (module rỗng) và `pub mod transfer;` trong `crates/polym-core/src/lib.rs`
 
 ---
 
