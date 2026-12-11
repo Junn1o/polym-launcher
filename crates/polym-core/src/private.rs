@@ -8,6 +8,7 @@ use crate::error::LauncherError;
 use crate::onboard::{Idp, error_from};
 use crate::recovery::AccountInfo;
 use crate::secret::Secret;
+use crate::transfer::{Directory, PeerEntry, UserEntry};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 pub const RESET_TIMEOUT: Duration = Duration::from_secs(20);
@@ -37,6 +38,8 @@ pub struct PrivateClient {
 
 #[derive(Deserialize)]
 struct WireMe {
+    #[serde(default)]
+    user_id: String,
     email: String,
     #[serde(default)]
     name: String,
@@ -70,7 +73,7 @@ impl Private for PrivateClient {
     async fn me(&self) -> Result<AccountInfo, LauncherError> {
         let resp = self.send(self.http.get(format!("{}/me", self.base))).await?;
         let w: WireMe = resp.json().await.map_err(|_| LauncherError::ServerError)?;
-        Ok(AccountInfo::new(&w.email, &w.name, Idp::from_wire(&w.idp), &w.role))
+        Ok(AccountInfo::new(&w.email, &w.name, Idp::from_wire(&w.idp), &w.role).with_user_id(&w.user_id))
     }
 
     async fn enroll(&self, device_id: &str) -> Result<Secret, LauncherError> {
@@ -94,5 +97,23 @@ impl Private for PrivateClient {
     async fn smb_credential(&self) -> Result<SmbCredential, LauncherError> {
         let resp = self.send(self.http.get(format!("{}/smb-credential", self.base))).await?;
         resp.json().await.map_err(|_| LauncherError::ServerError)
+    }
+}
+
+#[async_trait]
+impl Directory for PrivateClient {
+    async fn peers(&self) -> Result<Vec<PeerEntry>, LauncherError> {
+        let resp = self.send(self.http.get(format!("{}/peers", self.base))).await?;
+        resp.json().await.map_err(|_| LauncherError::ServerError)
+    }
+
+    async fn users(&self) -> Result<Vec<UserEntry>, LauncherError> {
+        let resp = self.send(self.http.get(format!("{}/users", self.base))).await?;
+        resp.json().await.map_err(|_| LauncherError::ServerError)
+    }
+
+    async fn presence(&self, receiving: bool) -> Result<(), LauncherError> {
+        let req = self.http.post(format!("{}/presence", self.base)).json(&serde_json::json!({ "receiving": receiving }));
+        self.send(req).await.map(|_| ())
     }
 }

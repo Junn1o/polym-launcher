@@ -32,7 +32,7 @@ pub trait InboxFs: Send + Sync + 'static {                  // gọi trong spawn
 ## Hàm thuần (test-first)
 
 - `safe_name(&str) -> String` và `unique_path(dir, name, exists) -> PathBuf` (R6).
-- `in_range(ip, cidr)`, `range_from_status(&NetbirdStatus) -> Cidr` (R2).
+- `Cidr::parse`, `in_range(ip, cidr)`, `NETBIRD_RANGE` (R2).
 - `retry_delay(attempt) -> Duration`, `Progress::rate()/eta()` (R7, R13).
 - `History::push/prune` (500 mục, 90 ngày).
 

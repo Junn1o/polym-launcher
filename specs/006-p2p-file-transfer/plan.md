@@ -11,7 +11,7 @@ Sửa launcher, `polym-core` và gateway (một route mới). Không sửa serve
 - **Tường lửa**: không làm helper, không UAC. NetBird client tự tạo quy tắc `Netbird` cho IP NetBird (kiểm trên máy
   dev, `/netbird-docs`) (R1).
 - **Nhận**: `polym-core::transfer` chạy máy chủ HTTP/1.1 (`hyper`) trên `<IP NetBird>:47800` khi "Nhận file" bật và
-  đã kết nối. Kiểm IP nguồn theo dải của `netbird status`, tra người gửi qua `GET /peers` (R2, R3).
+  đã kết nối. Kiểm IP nguồn thuộc `100.64.0.0/10`, tra người gửi qua `GET /peers` (R2, R3).
   - Popup 60 s dùng cửa sổ chính, luôn nằm trên trong lúc chờ, kèm toast (R10).
   - Phần dở ở `<gốc>\.polym-incoming\`, băm khớp mới `rename` vào thư mục người gửi (R6).
 - **Gửi**: băm SHA-256 trước, `POST /v1/offer` long-poll, `PUT` từng file với `Content-Range`. Rớt mạng thì tự nối lại
@@ -122,7 +122,7 @@ crates/polym-core/
 │   └── transfer/              # mới
 │       ├── mod.rs             # TransfersView, trait ReceiveOs/Directory/InboxFs/Notify, TransferHandle
 │       ├── names.rs           # safe_name, unique_path
-│       ├── net.rs             # Cidr, in_range, range_from_status
+│       ├── net.rs             # Cidr, in_range, NETBIRD_RANGE
 │       ├── server.rs          # listener hyper, route /v1/*
 │       ├── client.rs          # offer, HEAD/PUT, thử lại
 │       ├── store.rs           # file trạng thái, dọn 24 giờ, history.json

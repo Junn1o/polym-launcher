@@ -22,8 +22,8 @@ Nguồn: `spec.md` (Clarifications 2026-12-11), `docs/design.md` 3.9, `/netbird-
 - **Decision**: `hyper` 1 (features `server`, `http1`) + `hyper-util` (`tokio`), trong `polym-core::transfer`.
   `tokio::net::TcpListener` bind `<IP NetBird>:47800`. Kiểm IP nguồn ngay sau `accept`, trước khi đọc HTTP: ngoài
   dải thì đóng socket.
-- **Dải**: lấy từ `netbird_ip` của `netbird status --json` (vd. `100.89.0.35/16` → `100.89.0.0/16`). Không đọc
-  được thì `100.64.0.0/10`.
+- **Dải**: `100.64.0.0/10` (dải CGNAT NetBird cấp IP). Không đọc prefix từ `netbird status`: `Snapshot` chỉ mang IP
+  không có prefix, và người gửi còn phải khớp một peer trong danh bạ (R3), nên dải hẹp hơn không thêm bảo vệ.
 - **Vòng đời**: listener chạy khi đồng thời (a) Windows, (b) cờ `send_file` bật, (c) "Nhận file" bật,
   (d) `Snapshot` là `Connected` và có IP NetBird. IP đổi thì bind lại. Điều kiện nào mất thì đóng listener; các
   lần truyền đang chạy vẫn chạy tiếp (edge case "tắt Nhận file khi đang nhận").
