@@ -423,8 +423,6 @@ async fn approve_from_menu_while_connected_keeps_the_connection() {
     assert_eq!(h.onboard.approve_calls.load(Ordering::SeqCst), 1);
 }
 
-// ---------- watching NetBird while connected ----------
-
 #[tokio::test(start_paused = true)]
 async fn disconnect_outside_the_launcher_leaves_connected() {
     let mut h = start(FakeCli::new("connected"), FakeOnboard::new());

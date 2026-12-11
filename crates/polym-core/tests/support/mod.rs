@@ -709,8 +709,6 @@ impl Harness {
     }
 }
 
-// --- tools (005) ---
-
 use polym_core::tools::{LaunchSpec, LogLine, Output, ProcessOs, Running, ToolCache, ToolFs};
 use std::sync::Condvar;
 

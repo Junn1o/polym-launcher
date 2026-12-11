@@ -155,7 +155,6 @@ pub trait ProcessOs: Send + Sync {
 pub trait Running: Send {
     // Lines of a piped run; None for a run whose output goes elsewhere.
     fn take_output(&mut self) -> Option<mpsc::UnboundedReceiver<LogLine>>;
-    // Blocks until the process exits.
     fn wait(&mut self) -> i32;
     fn stopper(&self) -> Box<dyn Fn() + Send + Sync>;
 }

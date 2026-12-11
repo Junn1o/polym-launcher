@@ -31,8 +31,6 @@ async fn settle(_h: &mut Harness) {
     idle(S).await;
 }
 
-// ---------- US2: enrolment ----------
-
 #[tokio::test(start_paused = true)]
 async fn connected_local_user_enrolls_once_and_stores_key() {
     let mut h = connected(FakePrivate::new(), FakeStore::new());
@@ -123,8 +121,6 @@ async fn reconnecting_while_enrolling_runs_one_task() {
     assert_eq!(h.private.enrolls(), 1);
     assert_eq!(h.store.emails(), ["an@cty.vn"]);
 }
-
-// ---------- US1: forgotten password, not connected ----------
 
 const NEW_PW: &str = "Moi-Mat-Khau 1";
 
@@ -305,8 +301,6 @@ async fn no_key_means_no_recovery_key() {
     assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
 }
 
-// ---------- US3: change while connected ----------
-
 async fn connected_with_account(private: Arc<FakePrivate>, store: Arc<FakeStore>) -> Harness {
     let mut h = connected(private, store);
     h.wait_for(S, |s| s.account.is_some()).await;
@@ -372,8 +366,6 @@ async fn other_online_errors_do_not_fall_back() {
     assert!(h.onboard.reset_calls.lock().unwrap().is_empty());
     assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 0);
 }
-
-// ---------- US4: accounts that cannot reset here ----------
 
 #[tokio::test(start_paused = true)]
 async fn offline_without_key_explains_why_from_last_account() {
