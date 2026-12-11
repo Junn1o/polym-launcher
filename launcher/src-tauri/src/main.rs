@@ -273,10 +273,30 @@ fn start_transfers(
     None
 }
 
+// While receiving, the tray icon carries a green dot and says so (spec FR-012).
 pub(crate) fn set_tray_receiving(app: &AppHandle, on: bool) {
-    if let Some(tray) = app.tray_by_id("main") {
-        let _ = tray.set_tooltip(Some(if on { "Polym — đang nhận file" } else { "Polym" }));
+    let Some(tray) = app.tray_by_id("main") else { return };
+    let _ = tray.set_tooltip(Some(if on { "Polym — đang nhận file" } else { "Polym" }));
+    if let Some(icon) = app.default_window_icon() {
+        let _ = tray.set_icon(Some(if on { with_dot(icon) } else { icon.clone().to_owned() }));
     }
+}
+
+fn with_dot(icon: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+    let (w, h) = (icon.width(), icon.height());
+    let mut rgba = icon.rgba().to_vec();
+    let r = (w.min(h) as f32 * 0.22).max(2.0);
+    let (cx, cy) = (w as f32 - r - 1.0, h as f32 - r - 1.0);
+    for y in 0..h {
+        for x in 0..w {
+            let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+            if dx * dx + dy * dy <= r * r {
+                let i = ((y * w + x) * 4) as usize;
+                rgba[i..i + 4].copy_from_slice(&[0x1f, 0x8a, 0x4c, 0xff]);
+            }
+        }
+    }
+    tauri::image::Image::new_owned(rgba, w, h)
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {

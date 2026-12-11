@@ -13,7 +13,7 @@
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { markSeen, runs } from "../lib/runs.svelte";
   import { transfers } from "../lib/transfers.svelte";
-  import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
+  import { ADMIN_TEXT, GOOGLE_TEXT, messageFor } from "../lib/messages";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
   import Runs from "./Runs.svelte";
@@ -52,6 +52,16 @@
   }
   const summary = $derived(driveSummary(drives));
   let background = $state(true);
+  let receiveError = $state("");
+
+  async function setReceive(on: boolean) {
+    receiveError = "";
+    try {
+      await ipc.receiveSet(on);
+    } catch (e) {
+      receiveError = messageFor(errorCode(e))?.text ?? "";
+    }
+  }
   let editing = $state(false);
 
   ipc.backgroundGet().then((v) => (background = v));
@@ -198,6 +208,20 @@
           <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
         </span>
       </label>
+      {#if canSend && transfers.view}
+        <label class="toggle">
+          <input
+            type="checkbox"
+            checked={transfers.view.receiving}
+            onchange={(e) => setReceive(e.currentTarget.checked)}
+          />
+          <span>
+            Nhận file
+            <small class="muted">Đồng nghiệp gửi file trực tiếp cho bạn</small>
+          </span>
+        </label>
+        {#if receiveError}<p class="receive-error" role="alert">{receiveError}</p>{/if}
+      {/if}
     {/if}
   </main>
 </div>
@@ -255,6 +279,9 @@
     border-radius: 12px;
     padding: 20px 24px;
     max-width: 520px;
+  }
+  .receive-error {
+    color: var(--err);
   }
   .inbox {
     display: flex;

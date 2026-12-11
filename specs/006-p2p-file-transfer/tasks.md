@@ -150,13 +150,13 @@ tên file, dải IP, resume, hộp thư, lịch sử và gateway `GET /users`. T
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T053 [P] [US4] Thêm vào `crates/polym-core/tests/transfer_worker.rs`: `TransfersView.invite` đúng khi `receive_files = false` và `receive_invite_dismissed = false`; đổi `receive_dir` → offer chấp nhận sau đó lưu vào `<thư mục mới>\<người gửi>\`, lần truyền đang chạy giữ `Transfer.root` cũ; tắt nhận khi đang nhận → lần truyền đang chạy vẫn xong, offer mới không tới được; `Notify::receiving` gọi khi đổi (data-model.md `receive_files`, `receive_dir`, `receive_invite_dismissed`, `Transfer.root`)
+- [X] T053 [P] [US4] Thêm vào `crates/polym-core/tests/transfer_worker.rs`: `TransfersView.invite` đúng khi `receive_files = false` và `receive_invite_dismissed = false`; đổi `receive_dir` → offer chấp nhận sau đó lưu vào `<thư mục mới>\<người gửi>\`, lần truyền đang chạy giữ `Transfer.root` cũ; tắt nhận khi đang nhận → lần truyền đang chạy vẫn xong, offer mới không tới được; `Notify::receiving` gọi khi đổi (data-model.md `receive_files`, `receive_dir`, `receive_invite_dismissed`, `Transfer.root`)
 
 ### Implementation
 
-- [ ] T054 [US4] Cài phần cài đặt nhận trong `crates/polym-core/src/transfer/worker.rs` cho T053 qua (đọc qua trait `ReceiveSettings` hiện thực bằng `Settings` của `launcher/src-tauri/src/settings.rs`)
-- [ ] T055 [US4] Lệnh `receive_dir_set`, `receive_invite_dismiss` trong `launcher/src-tauri/src/commands.rs`; `Notify::receiving` đổi tooltip khay thành "Polym — đang nhận file" và icon khay có chấm xanh trong `launcher/src-tauri/src/main.rs` (icon mới `launcher/src-tauri/icons/tray-receiving.png`)
-- [ ] T056 [US4] UI: thẻ mời bật (FR-012a) và dòng "Nhận file" + "Lưu vào: … Đổi…" (dialog chọn thư mục) ở đầu `launcher/src/screens/Transfer.svelte`; công tắc "Nhận file" dưới "Chạy nền khi đóng cửa sổ" trong `launcher/src/screens/Home.svelte`; câu `P2P_PORT_BUSY` trong `launcher/src/lib/messages.ts`
+- [X] T054 [US4] Cài phần cài đặt nhận trong `crates/polym-core/src/transfer/worker.rs` cho T053 qua (đọc qua trait `ReceiveSettings` hiện thực bằng `Settings` của `launcher/src-tauri/src/settings.rs`)
+- [X] T055 [US4] Lệnh `receive_dir_set`, `receive_invite_dismiss` trong `launcher/src-tauri/src/commands.rs`; `Notify::receiving` đổi tooltip khay thành "Polym — đang nhận file" và icon khay có chấm xanh trong `launcher/src-tauri/src/main.rs` (chấm xanh vẽ lên icon mặc định lúc chạy, không thêm file icon)
+- [X] T056 [US4] UI: thẻ mời bật (FR-012a) và dòng "Nhận file" + "Lưu vào: … Đổi…" (dialog chọn thư mục) ở đầu `launcher/src/screens/Transfer.svelte`; công tắc "Nhận file" dưới "Chạy nền khi đóng cửa sổ" trong `launcher/src/screens/Home.svelte`; câu `P2P_PORT_BUSY` trong `launcher/src/lib/messages.ts`
 
 **Checkpoint**: quickstart dòng 1, 11, 16 đạt.
 

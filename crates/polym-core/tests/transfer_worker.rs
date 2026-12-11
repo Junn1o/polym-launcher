@@ -222,3 +222,95 @@ async fn an_unreachable_send_can_go_to_the_mailbox_instead() {
     assert!(v.active.iter().all(|t| t.id != id), "thẻ gửi trực tiếp đã đóng");
     assert_eq!(polym_core::transfer::inbox::list(shared.path(), "u-pb").unwrap().len(), 1);
 }
+
+mod settings {
+    use std::time::Duration;
+
+    use polym_core::transfer::State;
+
+    use super::support::transfer::{NodeOpts, node, peer, until};
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn invite_shows_until_dismissed_or_switched_on() {
+        let mut n = node(NodeOpts { receive: false, ..Default::default() });
+        assert!(until(&mut n.view, "view", |v| v.supported).await.invite);
+        n.handle.dismiss_invite();
+        until(&mut n.view, "dismissed", |v| !v.invite).await;
+        assert!(n.settings.dismissed.load(std::sync::atomic::Ordering::SeqCst));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_new_folder_applies_to_new_transfers_only() {
+        let mut b = node(NodeOpts::default());
+        *b.directory.peers.lock().unwrap() = vec![peer("pa", "An", "127.0.0.1")];
+        until(&mut b.view, "receiving", |v| v.receiving).await;
+        let port = b.handle.local_addr().unwrap().port();
+        let mut cfg = super::support::transfer::test_config();
+        cfg.peer_port = port;
+        let mut a = node(NodeOpts { config: cfg, receive: false, ..Default::default() });
+        *a.directory.peers.lock().unwrap() = vec![peer("pb", "Bình", "127.0.0.1")];
+        let src = a.tmp.path().join("a.txt");
+        std::fs::write(&src, "a").unwrap();
+
+        let other = b.tmp.path().join("Nhan");
+        b.handle.set_receive_dir(Some(other.clone()));
+        let v = until(&mut b.view, "dir", |v| v.receive_dir == other).await;
+        assert_eq!(v.receive_dir, other);
+
+        let h = b.handle.clone();
+        let mut bv = b.view.clone();
+        tokio::spawn(async move {
+            let o = until(&mut bv, "offer", |v| !v.offers.is_empty()).await;
+            h.answer(o.offers[0].id, true);
+        });
+        let id = a.handle.send("pb", vec![src]).await.unwrap();
+        until(&mut a.view, "done", |v| v.active.iter().any(|t| t.id == id && t.state == State::Done)).await;
+        assert!(other.join("An").join("a.txt").exists());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn switching_off_mid_transfer_lets_it_finish() {
+        let mut b = node(NodeOpts::default());
+        *b.directory.peers.lock().unwrap() = vec![peer("pa", "An", "127.0.0.1")];
+        until(&mut b.view, "receiving", |v| v.receiving).await;
+        let base = format!("http://{}/v1", b.handle.local_addr().unwrap());
+        let h = b.handle.clone();
+        let mut bv = b.view.clone();
+        tokio::spawn(async move {
+            let o = until(&mut bv, "offer", |v| !v.offers.is_empty()).await;
+            h.answer(o.offers[0].id, true);
+        });
+        let data = vec![5u8; 512 * 1024];
+        let sha = super::support::transfer::sha256_hex(&data);
+        let r: serde_json::Value = reqwest::Client::new()
+            .post(format!("{base}/offer"))
+            .json(&serde_json::json!({"files":[{"name":"x.bin","size":data.len(),"sha256":sha}]}))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let id = r["transfer_id"].as_str().unwrap().to_string();
+
+        let (tx, rx) = tokio::sync::mpsc::channel::<Result<Vec<u8>, std::io::Error>>(4);
+        let mut rx = rx;
+        let body = reqwest::Body::wrap_stream(futures_util::stream::poll_fn(move |cx| rx.poll_recv(cx)));
+        let put = tokio::spawn(
+            reqwest::Client::new()
+                .put(format!("{base}/transfer/{id}/0"))
+                .header("content-range", format!("bytes 0-{}/{}", data.len() - 1, data.len()))
+                .header("content-length", data.len())
+                .body(body)
+                .send(),
+        );
+        tx.send(Ok(data[..1024].to_vec())).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        b.handle.set_receiving(false).await.unwrap();
+        assert!(b.handle.local_addr().is_none(), "không nhận lời mời mới");
+        tx.send(Ok(data[1024..].to_vec())).await.unwrap();
+        drop(tx);
+        assert_eq!(put.await.unwrap().unwrap().status(), 200, "lần đang nhận vẫn xong");
+        assert_eq!(b.notify.receiving.lock().unwrap().clone(), vec![true, false]);
+    }
+}
