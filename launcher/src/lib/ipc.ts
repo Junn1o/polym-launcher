@@ -37,7 +37,23 @@ export type ErrorCode =
   | "TOOL_RUNTIME_MISSING"
   | "TOOL_ENTRY_MISSING"
   | "TOOL_START_FAILED"
-  | "TOOL_FAILED";
+  | "TOOL_FAILED"
+  | "P2P_UNREACHABLE"
+  | "P2P_DECLINED"
+  | "P2P_TIMEOUT"
+  | "P2P_NOT_RECEIVING"
+  | "P2P_NO_SPACE"
+  | "P2P_HASH_MISMATCH"
+  | "P2P_INTERRUPTED"
+  | "P2P_FILE_CHANGED"
+  | "P2P_FILE_READ"
+  | "P2P_PORT_BUSY"
+  | "P2P_OLD_VERSION"
+  | "P2P_BUSY"
+  | "INBOX_NOT_READY"
+  | "INBOX_WRITE"
+  | "INBOX_HASH_MISMATCH"
+  | "FILE_GONE";
 
 export interface LauncherError {
   code: ErrorCode;
@@ -141,6 +157,101 @@ export type RunEvent =
   | { kind: "lines"; run_id: number; lines: LogLine[] }
   | { kind: "ended"; run: RunView };
 
+// specs/006-p2p-file-transfer/data-model.md
+export interface PeerEntry {
+  peer_id: string;
+  peer_name: string;
+  user_name: string;
+  email: string;
+  ip: string;
+  receiving: boolean;
+}
+
+export interface UserEntry {
+  user_id: string;
+  name: string;
+  email: string;
+}
+
+export interface DirectoryView {
+  peers: PeerEntry[];
+  others: UserEntry[];
+  share_ready: boolean;
+}
+
+export type TransferState =
+  | "Preparing"
+  | "WaitingAccept"
+  | "Sending"
+  | "Receiving"
+  | "Reconnecting"
+  | "Copying"
+  | "Done"
+  | "Declined"
+  | "TimedOut"
+  | "Cancelled"
+  | "Interrupted"
+  | "Failed";
+
+export type FileState = "Pending" | "Transferring" | "Done" | "Failed";
+
+export interface FileView {
+  name: string;
+  size: number;
+  done: number;
+  state: FileState;
+  error: LauncherError | null;
+  saved_as: string | null;
+}
+
+export interface TransferView {
+  id: string;
+  direction: "Send" | "Receive";
+  via: "Direct" | "Inbox";
+  user_name: string;
+  peer_name: string;
+  state: TransferState;
+  error: LauncherError | null;
+  files: FileView[];
+  total: number;
+  done: number;
+  rate: number;
+  eta: number | null;
+  folder: string | null;
+}
+
+export interface OfferView {
+  id: number;
+  user_name: string;
+  peer_name: string;
+  files: { name: string; size: number }[];
+  total: number;
+  remaining: number;
+  resume: boolean;
+  deadline: number;
+}
+
+export interface InboxView {
+  by_sender: { name: string; files: number; bytes: number; batches: string[] }[];
+  hidden: boolean;
+}
+
+// supported = false on Fedora: every send-file element is hidden.
+export interface TransfersView {
+  supported: boolean;
+  receiving: boolean;
+  receive_dir: string;
+  invite: boolean;
+  offers: OfferView[];
+  active: TransferView[];
+  inbox: InboxView;
+}
+
+export interface Picked {
+  files: { path: string; name: string; size: number }[];
+  folders: string[];
+}
+
 export interface Invite {
   email: string;
   name: string;
@@ -234,4 +345,22 @@ export const ipc = {
   runLog: (runId: number) => invoke<LogLine[]>("run_log", { runId }),
   runClose: (runId: number) => invoke<void>("run_close", { runId }),
   runSeen: (runId: number) => invoke<void>("run_seen", { runId }),
+  onTransfers: (cb: (v: TransfersView) => void): Promise<UnlistenFn> =>
+    listen<TransfersView>("transfers-changed", (e) => cb(e.payload)),
+  transfersGet: () => invoke<TransfersView>("transfers_get"),
+  receiveSet: (on: boolean) => invoke<void>("receive_set", { on }),
+  receiveDirSet: (path: string | null) => invoke<void>("receive_dir_set", { path }),
+  receiveInviteDismiss: () => invoke<void>("receive_invite_dismiss"),
+  transferDirectory: () => invoke<DirectoryView>("transfer_directory"),
+  transferSend: (peerId: string, paths: string[]) => invoke<string>("transfer_send", { peerId, paths }),
+  transferResume: (transferId: string) => invoke<void>("transfer_resume", { transferId }),
+  transferRetryFile: (transferId: string, index: number) =>
+    invoke<string>("transfer_retry_file", { transferId, index }),
+  transferCancel: (transferId: string) => invoke<void>("transfer_cancel", { transferId }),
+  transferDismiss: (transferId: string) => invoke<void>("transfer_dismiss", { transferId }),
+  offerAnswer: (offerId: number, accept: boolean) => invoke<void>("offer_answer", { offerId, accept }),
+  pathsInspect: (paths: string[]) => invoke<Picked>("paths_inspect", { paths }),
+  filesPick: () => invoke<Picked>("files_pick"),
+  folderPick: () => invoke<string | null>("folder_pick"),
+  revealPath: (path: string) => invoke<void>("reveal_path", { path }),
 };

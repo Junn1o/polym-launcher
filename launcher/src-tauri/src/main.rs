@@ -132,6 +132,9 @@ fn main() {
             commands::transfer_dismiss,
             commands::offer_answer,
             commands::paths_inspect,
+            commands::files_pick,
+            commands::folder_pick,
+            commands::reveal_path,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")

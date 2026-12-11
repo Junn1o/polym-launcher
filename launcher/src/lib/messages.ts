@@ -127,15 +127,62 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
     retry: "Chạy lại",
   },
   TOOL_FAILED: { text: "{T} gặp lỗi.", primary: "retry", retry: "Chạy lại" },
+  // specs/006-p2p-file-transfer/contracts/ui-screens.md "Câu thông báo"; {N} is the other person, {F} a file name.
+  P2P_UNREACHABLE: {
+    text: "Không gửi trực tiếp được cho {N}. Bạn có thể gửi vào hộp thư.",
+    primary: "retry",
+    retry: "Gửi lại",
+  },
+  P2P_NOT_RECEIVING: {
+    text: "Không gửi trực tiếp được cho {N}. Bạn có thể gửi vào hộp thư.",
+    primary: "retry",
+    retry: "Gửi lại",
+  },
+  P2P_DECLINED: { text: "{N} đã từ chối", primary: "retry", retry: "Gửi lại" },
+  P2P_TIMEOUT: { text: "{N} không phản hồi", primary: "retry", retry: "Gửi lại" },
+  P2P_NO_SPACE: { text: "Máy của {N} không đủ chỗ trống", primary: "retry", retry: "Gửi lại" },
+  P2P_HASH_MISMATCH: { text: "File {F} bị lỗi khi truyền", primary: "retry", retry: "Gửi lại file này" },
+  P2P_INTERRUPTED: { text: "Gửi bị gián đoạn", primary: "retry", retry: "Gửi tiếp" },
+  P2P_FILE_CHANGED: { text: "File {F} bị thay đổi trong lúc gửi", primary: "retry", retry: "Gửi lại file này" },
+  P2P_FILE_READ: {
+    text: "Không đọc được file {F}. File có thể đang mở trong chương trình khác.",
+    primary: "retry",
+    retry: "Gửi lại file này",
+  },
+  P2P_PORT_BUSY: {
+    text: "Không bật được Nhận file vì một chương trình khác đang dùng cổng nhận.",
+    primary: "copy",
+    retry: "Thử lại",
+  },
+  P2P_OLD_VERSION: { text: "Máy của {N} cần cập nhật Polym", primary: "copy", retry: "Gửi lại" },
+  P2P_BUSY: {
+    text: "Máy của {N} đang có nhiều lời mời gửi. Thử lại sau ít phút.",
+    primary: "retry",
+    retry: "Gửi lại",
+  },
+  INBOX_NOT_READY: { text: "Ổ chung chưa sẵn sàng", primary: "retry", retry: "Thử lại" },
+  INBOX_WRITE: { text: "Không chép được vào hộp thư. Ổ chung có thể đã đầy.", primary: "retry", retry: "Thử lại" },
+  INBOX_HASH_MISMATCH: {
+    text: "File {F} trong hộp thư bị lỗi; file vẫn được giữ lại",
+    primary: "retry",
+    retry: "Lưu lại",
+  },
+  FILE_GONE: { text: "File không còn ở vị trí cũ", primary: "retry", retry: "Thử lại" },
 };
 
 export const NOT_PENDING_TEXT = "Tài khoản này đã được duyệt";
 
-export function messageFor(code: ErrorCode, letter?: string, tool?: string): ErrorMessage | null {
+export function messageFor(
+  code: ErrorCode,
+  letter?: string,
+  tool?: string,
+  who?: { name?: string; file?: string },
+): ErrorMessage | null {
   if (code === "APPROVE_NOT_PENDING" || code === "BUSY") return null;
   const m = ERRORS[code];
   let text = m.text;
   if (letter) text = text.replaceAll("{L}", letter);
   if (tool) text = text.replaceAll("{T}", tool);
-  return { ...m, text };
+  text = text.replaceAll("{N}", who?.name || "người nhận").replaceAll("{F}", who?.file || "");
+  return { ...m, text: text.replace(/\s+/g, " ") };
 }

@@ -2,6 +2,7 @@
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
+  import Send from "@lucide/svelte/icons/send";
   import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import UserRound from "@lucide/svelte/icons/user-round";
   import Wrench from "@lucide/svelte/icons/wrench";
@@ -11,18 +12,22 @@
   import { driveSummary } from "../lib/drives";
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { markSeen, runs } from "../lib/runs.svelte";
+  import { transfers } from "../lib/transfers.svelte";
   import { ADMIN_TEXT, GOOGLE_TEXT } from "../lib/messages";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
   import Runs from "./Runs.svelte";
   import Tools from "./Tools.svelte";
+  import Transfer from "./Transfer.svelte";
 
   let {
     snapshot,
     drives,
     tools,
   }: { snapshot: Snapshot; drives: DrivesSnapshot | null; tools: ToolsView | null } = $props();
-  let page = $state<"home" | "tools" | "runs" | "approve" | "drives" | "account">("home");
+  let page = $state<"home" | "tools" | "runs" | "transfer" | "approve" | "drives" | "account">("home");
+  // Hidden on Fedora (supported = false) and when launcher.toml turns send_file off.
+  const canSend = $derived(!!transfers.view?.supported && (tools?.features.send_file ?? true));
   let selectedRun = $state<number | null>(null);
   const hasTabs = $derived(runs.list.some((r) => r.console));
   // Failures of hidden tools wait here until the user dismisses them, even across window reopenings.
@@ -56,6 +61,7 @@
     if (!drives && page === "drives") page = "home";
     if (!tools?.supported && page === "tools") page = "home";
     if (!hasTabs && page === "runs") page = "home";
+    if (!canSend && page === "transfer") page = "home";
   });
 </script>
 
@@ -72,6 +78,11 @@
     {#if tools?.supported && hasTabs}
       <button class:active={page === "runs"} onclick={() => (page = "runs")}>
         <SquareTerminal size={18} /> Đang chạy
+      </button>
+    {/if}
+    {#if canSend}
+      <button class:active={page === "transfer"} onclick={() => (page = "transfer")}>
+        <Send size={18} /> Gửi file
       </button>
     {/if}
     {#if snapshot.approve_menu}
@@ -108,6 +119,8 @@
       <Tools {tools} onstarted={started} />
     {:else if page === "runs"}
       <Runs bind:selected={selectedRun} />
+    {:else if page === "transfer" && transfers.view}
+      <Transfer view={transfers.view} />
     {:else if page === "approve"}
       <Pending origin="menu" />
     {:else if page === "drives" && drives}

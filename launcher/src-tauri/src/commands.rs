@@ -373,23 +373,63 @@ pub struct Picked {
     folders: Vec<String>,
 }
 
-// Splits dropped or chosen paths into files to send and folders to refuse (spec FR-020).
+fn inspect(paths: Vec<PathBuf>) -> Picked {
+    let mut out = Picked { files: Vec::new(), folders: Vec::new() };
+    for p in paths {
+        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        match std::fs::metadata(&p) {
+            Ok(m) if m.is_dir() => out.folders.push(name),
+            Ok(m) => out.files.push(PickedFile { path: p, name, size: m.len() }),
+            Err(_) => {}
+        }
+    }
+    out
+}
+
+// Splits dropped paths into files to send and folders to refuse (spec FR-020).
 #[tauri::command]
 pub async fn paths_inspect(paths: Vec<PathBuf>) -> Picked {
+    tauri::async_runtime::spawn_blocking(move || inspect(paths))
+        .await
+        .unwrap_or(Picked { files: Vec::new(), folders: Vec::new() })
+}
+
+#[tauri::command]
+pub async fn files_pick(app: AppHandle) -> Picked {
+    use tauri_plugin_dialog::DialogExt;
     tauri::async_runtime::spawn_blocking(move || {
-        let mut out = Picked { files: Vec::new(), folders: Vec::new() };
-        for p in paths {
-            let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            match std::fs::metadata(&p) {
-                Ok(m) if m.is_dir() => out.folders.push(name),
-                Ok(m) => out.files.push(PickedFile { path: p, name, size: m.len() }),
-                Err(_) => {}
-            }
-        }
-        out
+        let picked = app.dialog().file().set_title("Chọn file để gửi").blocking_pick_files().unwrap_or_default();
+        inspect(picked.into_iter().filter_map(|f| f.into_path().ok()).collect())
     })
     .await
     .unwrap_or(Picked { files: Vec::new(), folders: Vec::new() })
+}
+
+#[tauri::command]
+pub async fn folder_pick(app: AppHandle) -> Option<PathBuf> {
+    use tauri_plugin_dialog::DialogExt;
+    tauri::async_runtime::spawn_blocking(move || {
+        app.dialog().file().set_title("Chọn thư mục lưu file nhận").blocking_pick_folder()?.into_path().ok()
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+// Opens a folder, or shows a file selected in its folder; gone means FILE_GONE (spec US5 #2).
+#[tauri::command]
+pub fn reveal_path(app: AppHandle, path: PathBuf) -> Result<(), LauncherError> {
+    let res = if path.is_dir() {
+        app.opener().open_path(path.to_string_lossy(), None::<&str>)
+    } else if path.is_file() {
+        app.opener().reveal_item_in_dir(&path)
+    } else {
+        return Err(LauncherError::FileGone);
+    };
+    res.map_err(|e| {
+        tracing::warn!(error = %e, "không mở được thư mục");
+        LauncherError::FileGone
+    })
 }
 
 #[tauri::command]

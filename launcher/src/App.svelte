@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import OfferDialog from "./components/OfferDialog.svelte";
   import StatusBar from "./components/StatusBar.svelte";
   import { driveSummary } from "./lib/drives";
   import { watchRuns } from "./lib/runs.svelte";
+  import { transfers, watchTransfers } from "./lib/transfers.svelte";
   import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "./lib/ipc";
   import Blocked from "./screens/Blocked.svelte";
   import Checking from "./screens/Checking.svelte";
@@ -30,12 +32,14 @@
     const unlistenDrives = ipc.onDrives((d) => (drives = d));
     const unlistenTools = ipc.onTools((t) => (tools = t));
     const unlistenRuns = watchRuns();
-    Promise.all([unlisten, unlistenDrives, unlistenTools, unlistenRuns]).then(() => ipc.appReady());
+    const unlistenTransfers = watchTransfers();
+    Promise.all([unlisten, unlistenDrives, unlistenTools, unlistenRuns, unlistenTransfers]).then(() => ipc.appReady());
     return () => {
       unlisten.then((f) => f());
       unlistenDrives.then((f) => f());
       unlistenTools.then((f) => f());
       unlistenRuns.then((f) => f());
+      unlistenTransfers.then((f) => f());
     };
   });
 </script>
@@ -75,4 +79,7 @@
   {/if}
 {:else}
   <Checking />
+{/if}
+{#if transfers.view}
+  <OfferDialog offers={transfers.view.offers} />
 {/if}

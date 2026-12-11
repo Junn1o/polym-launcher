@@ -11,7 +11,6 @@
       "allow": [{ "url": "https://{{POLYM_DOMAIN}}/*" }]
     },
     "clipboard-manager:allow-write-text",
-    "notification:default",
-    "dialog:allow-open"
+    "notification:default"
   ]
 }
