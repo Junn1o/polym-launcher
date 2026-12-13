@@ -11,7 +11,11 @@ const USAGE: &str = "release_manifest --version <v> --min <v> --notes <file> --e
                      [--rpm-name <file>] [--base http://100.89.253.110:7000/release] [--out <file>]";
 
 fn file_name(p: &str) -> Result<String, String> {
-    Path::new(p).file_name().and_then(|n| n.to_str()).map(str::to_string).ok_or(format!("không có tên file: {p}"))
+    Path::new(p)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .map(str::to_string)
+        .ok_or(format!("không có tên file: {p}"))
 }
 
 fn run() -> Result<String, String> {
@@ -21,8 +25,10 @@ fn run() -> Result<String, String> {
     }
     let opts: HashMap<&str, &str> = args.chunks(2).map(|p| (p[0].as_str(), p[1].as_str())).collect();
     let get = |k: &str| opts.get(k).copied().ok_or(format!("thiếu {k}\n{USAGE}"));
-    let base = opts.get("--base").copied().unwrap_or("http://100.89.253.110:7000/release").trim_end_matches('/');
-    let notes = std::fs::read_to_string(get("--notes")?).map_err(|e| format!("không đọc được ghi chú: {e}"))?;
+    let base =
+        opts.get("--base").copied().unwrap_or("http://100.89.253.110:7000/release").trim_end_matches('/');
+    let notes =
+        std::fs::read_to_string(get("--notes")?).map_err(|e| format!("không đọc được ghi chú: {e}"))?;
     let exe = get("--exe")?;
     let bytes = std::fs::read(exe).map_err(|e| format!("không đọc được bộ cài: {e}"))?;
     let sig = std::fs::read_to_string(get("--sig")?).map_err(|e| format!("không đọc được chữ ký: {e}"))?;
@@ -31,7 +37,8 @@ fn run() -> Result<String, String> {
     let url = |name: &str| Url::parse(&format!("{base}/{name}")).map_err(|e| format!("URL sai: {e}"));
     let windows = Some((url(&file_name(exe)?)?, sig));
     let fedora = opts.get("--rpm-name").map(|n| url(n)).transpose()?;
-    let json = build(get("--version")?, get("--min")?, notes.trim(), windows, fedora).map_err(|e| e.to_string())?;
+    let json =
+        build(get("--version")?, get("--min")?, notes.trim(), windows, fedora).map_err(|e| e.to_string())?;
     parse(json.as_bytes()).map_err(|e| e.to_string())?;
     Ok(json)
 }
