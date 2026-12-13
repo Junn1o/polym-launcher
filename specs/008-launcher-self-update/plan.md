@@ -70,7 +70,7 @@ Kiểm tra chỉ 1 request nhỏ mỗi 6 giờ.
 | IV. Danh tính = NetBird | Gateway xác định người gọi theo IP như mọi route private | PASS |
 | V. Chỉ qua VPN | Manifest và gói chỉ qua gateway private trên `wt0`; không mở cổng mới | PASS |
 | VI. Nguồn tin cậy | Chữ ký Tauri updater kiểm hai lần (core sau khi tải, plugin trước khi cài); sai thì xoá và từ chối | PASS |
-| VII. Tra `/netbird-docs` | Không gọi NetBird. Chưa xác minh (có fallback): plugin bỏ qua trường `fedora` (R2), plugin truyền `/R` (R7), biến `$UpdateMode` trong hook (R7) | PASS |
+| VII. Tra `/netbird-docs` | Không gọi NetBird. Trường `fedora`, cờ `/UPDATE` + khởi động lại và `$UpdateMode` đã xác minh trong mã nguồn plugin/template (R2, R7); E2E kiểm hành vi thật | PASS |
 | VIII. Người không rành | Một nút chính mỗi màn ("Cập nhật ngay" / "Cập nhật"); 5 câu lỗi tiếng Việt, "Thử lại", "Copy thông tin gửi admin" | PASS |
 | IX. Windows trước | Đủ trên Windows; Fedora chỉ thông báo có chủ đích (Clarifications Q3); `Installer`/`UpdateOs` là trait trong core | PASS |
 | X. Test-first | Manifest, quyết định, chữ ký, tải tiếp test trước | PASS |

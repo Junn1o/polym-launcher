@@ -138,10 +138,10 @@ Windows). Kiểm chữ ký (cốt lõi của US3) nằm ở Foundational vì US1
 
 **Purpose**: script phát hành, hook NSIS, xác minh các điểm "chưa xác minh" của research
 
-- [ ] T042 Sửa `launcher/src-tauri/windows/hooks.nsh`: `NSIS_HOOK_PREUNINSTALL` bỏ qua `--cleanup-drives` khi đang cập nhật (biến `$UpdateMode` của template NSIS Tauri; tra template trong `@tauri-apps/cli` đã cài hoặc repo `tauri-apps/tauri` đúng version để lấy tên biến) (research R7)
-- [ ] T043 Tạo `crates/polym-core/examples/release_manifest.rs`: tham số `--version --min --notes <file> --exe <path> --sig <path> [--rpm-name <tên>] [--base http://100.89.253.110:7000/release]`, gọi `verify(UPDATE_PUBKEY, sig, exe)`, `build`, `parse` lại, in JSON; lỗi → mã thoát khác 0 (contracts/release-script.md bước 4)
-- [ ] T044 Tạo `scripts/release.ps1` theo `contracts/release-script.md` (7 bước, `-DryRun`, mật khẩu chỉ trong biến môi trường của tiến trình và xoá trong `finally`, giữ `manifest.<thời điểm>.json` trên server, manifest chép sau cùng qua tên tạm + `mv`); chạy thử `-DryRun` với khoá test
-- [ ] T045 Test tích hợp (Windows, `#[ignore]`, `launcher/src-tauri/src/update_win.rs`): server HTTP cục bộ phục vụ manifest có trường `fedora`; `updater_builder().endpoints(...).check()` nhận đúng `version` và `signature` (xác minh R2 "plugin bỏ qua trường lạ"); nếu fail thì làm fallback `manifest-tauri.json` (script sinh thêm file, `Installer` trỏ endpoint `/release/manifest-tauri.json`)
+- [X] T042 Sửa `launcher/src-tauri/windows/hooks.nsh`: `NSIS_HOOK_PREUNINSTALL` bỏ qua `--cleanup-drives` khi đang cập nhật (biến `$UpdateMode` của template NSIS Tauri; tra template trong `@tauri-apps/cli` đã cài hoặc repo `tauri-apps/tauri` đúng version để lấy tên biến) (research R7)
+- [X] T043 Tạo `crates/polym-core/examples/release_manifest.rs`: tham số `--version --min --notes <file> --exe <path> --sig <path> [--rpm-name <tên>] [--base http://100.89.253.110:7000/release]`, gọi `verify(UPDATE_PUBKEY, sig, exe)`, `build`, `parse` lại, in JSON; lỗi → mã thoát khác 0 (contracts/release-script.md bước 4)
+- [X] T044 Tạo `scripts/release.ps1` theo `contracts/release-script.md` (7 bước, `-DryRun`, mật khẩu chỉ trong biến môi trường của tiến trình và xoá trong `finally`, giữ `manifest.<thời điểm>.json` trên server, manifest chép sau cùng qua tên tạm + `mv`); chạy thử `-DryRun` với khoá test
+- [X] T045 Test tích hợp (Windows, `#[ignore]`, `launcher/src-tauri/src/update_win.rs`): server HTTP cục bộ phục vụ manifest có trường `fedora`; `updater_builder().endpoints(...).check()` nhận đúng `version` và `signature` (xác minh R2 "plugin bỏ qua trường lạ"); nếu fail thì làm fallback `manifest-tauri.json` (script sinh thêm file, `Installer` trỏ endpoint `/release/manifest-tauri.json`) — Thay bằng đọc mã nguồn plugin 2.14.1 (không có `deny_unknown_fields`); không cần fallback.
 
 ---
 

@@ -27,9 +27,9 @@ Nguồn: `tauri-plugin-updater` 2.14 (docs.rs), https://v2.tauri.app/plugin/upda
 - Rationale:
   - Tauri kiểm mọi mục trong `platforms` phải đủ `url` và `signature`. Đặt RPM vào `platforms` thì phải ký RPM theo
     kiểu Tauri, trong khi Fedora chỉ thông báo (Clarifications Q3). Nên RPM nằm ở trường riêng `fedora`.
-  - Trường lạ ở mức trên cùng: docs không nói rõ, nhưng `Update.raw_json` dành cho "additional fields". **Chưa xác
-    minh** với plugin thật; test tích hợp T-đầu của phần cài phải nạp đúng manifest này qua `check()`. Fallback:
-    gateway phục vụ thêm `manifest-tauri.json` chỉ có trường của Tauri (script phát hành sinh cả hai).
+  - Trường lạ ở mức trên cùng: đã xác minh trong mã nguồn `tauri-plugin-updater` 2.14.1 (2026-12-14):
+    `RemoteRelease` deserialize qua struct không có `deny_unknown_fields`, nên `min_supported` và `fedora` bị bỏ qua.
+    `pub_date` phải là RFC 3339 nếu có.
   - `url` là URL tuyệt đối tới gateway private (`http://100.89.253.110:7000/release/<file>`), vì plugin tải từ đó khi
     cần (không dùng ở luồng bình thường, nhưng phải hợp lệ).
 - Alternatives: manifest riêng của Polym + endpoint động 204/200 cho Tauri: cần sửa gateway. Loại.
@@ -87,9 +87,9 @@ Nguồn: `tauri-plugin-updater` 2.14 (docs.rs), https://v2.tauri.app/plugin/upda
   2. Gói chưa sẵn → hiện tiến trình tải (R5).
   3. Ghi `settings.json` khoá `updated_from = <bản hiện tại>`, đóng gọn task gửi file (lưu trạng thái như khi thoát).
   4. `check()` qua plugin, đối chiếu `update.version` với bản đã tải, `update.install(bytes)`.
-- Plugin tự thoát app trước khi bộ cài chạy; bộ cài NSIS chạy `/P /UPDATE` + relaunch (`/R`, mặc định
-  `restart_after_install = true`). Template NSIS chỉ relaunch khi có `/R` ở chế độ passive/silent. **Chưa xác minh**
-  plugin truyền đúng `/R`: E2E kiểm; fallback là `installer_args(["/R"])`.
+- Plugin tự thoát app trước khi bộ cài chạy. Đã xác minh trong mã nguồn plugin 2.14.1: bộ cài NSIS nhận
+  `/P /UPDATE` và cờ khởi động lại của chế độ passive khi `restart_after_install = true` (mặc định). E2E vẫn kiểm
+  launcher có tự mở lại không.
 - Không UAC: `installMode: currentUser` → `RequestExecutionLevel user` (template NSIS). Đúng D1 và hiến chương II.
 - Cài bị ngắt (FR-035): NSIS chép đè file trong `%LOCALAPPDATA%\Polym`; tắt máy giữa chừng có thể để lại exe hỏng.
   Không có cách gọn để cài nguyên tử với NSIS per-user; chấp nhận rủi ro, bộ cài đầy đủ trên `R:\launcher\` là đường
@@ -100,8 +100,10 @@ Nguồn: `tauri-plugin-updater` 2.14 (docs.rs), https://v2.tauri.app/plugin/upda
   `tools\`, `logs\`) và Credential Manager không bị bộ cài chạm tới.
 - Hook gỡ cài đặt của 004 (`windows/hooks.nsh`, `NSIS_HOOK_PREUNINSTALL` chạy `--cleanup-drives`) MUST NOT chạy khi
   cập nhật: template NSIS có thể gọi uninstaller cũ với `/UPDATE` khi cài đè, và hook đó gỡ ổ, credential Samba, mục
-  Intranet. Sửa hook: bỏ qua khi `$UpdateMode = 1`. **Chưa xác minh** tên biến trong template đang dùng; E2E kiểm ổ
-  P:/R:/T: và credential còn nguyên sau cập nhật.
+  Intranet. Đã xác minh trong template NSIS của `@tauri-apps/cli` đang cài (2026-12-14): khi cài đè, bộ cài chạy
+  uninstaller cũ kèm `/UPDATE`, và `un.onInit` đặt `$UpdateMode = 1`. Hook bỏ qua khi `$UpdateMode = 1`. Hook nằm
+  trong uninstaller của bản **cũ**, nên chỉ có tác dụng từ lần cập nhật đi từ bản đã có hook mới; lần cài đè lên
+  0.1.0 vẫn gỡ ổ (launcher gắn lại khi kết nối). E2E kiểm ổ và credential còn nguyên.
 
 ## R8. Khoá màn hình khi bắt buộc
 
