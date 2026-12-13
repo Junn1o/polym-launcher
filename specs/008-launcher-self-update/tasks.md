@@ -28,9 +28,9 @@ Windows). Kiểm chữ ký (cốt lõi của US3) nằm ở Foundational vì US1
 
 **Purpose**: dependency, khung module, khoá
 
-- [ ] T001 Thêm `semver = "1"` và `minisign-verify = "0.2"` vào `crates/polym-core/Cargo.toml`; thêm `tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }` dưới `[target.'cfg(windows)'.dependencies]` trong `launcher/src-tauri/Cargo.toml` (R1, R13); `cargo tree -p polym-launcher -i zip` không còn `zip`
-- [ ] T002 [P] Tạo khung `crates/polym-core/src/update/{mod.rs,manifest.rs,verify.rs,download.rs,worker.rs}` và `pub mod update;` trong `crates/polym-core/src/lib.rs`
-- [ ] T003 [P] Sinh cặp khoá **chỉ cho test** bằng `npm --prefix launcher run tauri signer generate -- -w <scratchpad>\test.key` (không mật khẩu), ký một file mẫu 1 KiB bằng `tauri signer sign`; commit `crates/polym-core/tests/fixtures/update/{test.pub,sample.bin,sample.bin.sig}` và ghi trong `README` của thư mục rằng khoá riêng test đã huỷ (R6)
+- [X] T001 Thêm `semver = "1"` và `minisign-verify = "0.2"` vào `crates/polym-core/Cargo.toml`; thêm `tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }` dưới `[target.'cfg(windows)'.dependencies]` trong `launcher/src-tauri/Cargo.toml` (R1, R13); `cargo tree -p polym-launcher -i zip` không còn `zip`
+- [X] T002 [P] Tạo khung `crates/polym-core/src/update/{mod.rs,manifest.rs,verify.rs,download.rs,worker.rs}` và `pub mod update;` trong `crates/polym-core/src/lib.rs`
+- [X] T003 [P] Sinh cặp khoá **chỉ cho test** bằng `npm --prefix launcher run tauri signer generate -- -w <scratchpad>\test.key` (không mật khẩu), ký một file mẫu 1 KiB bằng `tauri signer sign`; commit `crates/polym-core/tests/fixtures/update/{test.pub,sample.bin,sample.bin.sig}` và ghi trong `README` của thư mục rằng khoá riêng test đã huỷ (R6)
 - [X] T004 Nhờ người dùng sinh khoá thật có mật khẩu (`-w $HOME\.polym\updater.key`) và gửi khoá công khai; đặt vào `plugins.updater.pubkey` trong `launcher/src-tauri/tauri.conf.json` cùng `endpoints: ["http://100.89.253.110:7000/release"]`, `windows.installMode: "passive"`; giữ `bundle.createUpdaterArtifacts` không bật (R11).
 
 ---
@@ -41,15 +41,15 @@ Windows). Kiểm chữ ký (cốt lõi của US3) nằm ở Foundational vì US1
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T005 [P] Viết `crates/polym-core/tests/update_manifest.rs` theo mục Test của `contracts/update-manifest.md`: parse manifest ví dụ, thiếu trường bắt buộc, semver sai, tiền tố `v`, `signature` rỗng, `url` không tuyệt đối, tên file chứa `..`, trường lạ bỏ qua, `build` rồi `parse` cho lại cùng giá trị (data-model.md `Manifest.version`, `Manifest.min_supported`, `Manifest.notes`, `Manifest.platforms["windows-x86_64"]`, `Manifest.fedora`)
-- [ ] T006 [P] Viết `crates/polym-core/tests/update_decide.rs` theo bảng ca `decide` trong `contracts/update-core.md` (9 dòng), gồm `Target::Windows` và `Target::Fedora` (data-model.md `Decision`)
-- [ ] T007 [P] Viết `crates/polym-core/tests/update_verify.rs` theo bảng ca `verify` trong `contracts/update-core.md` với fixture T003; thêm test đọc `launcher/src-tauri/tauri.conf.json` và so `plugins.updater.pubkey` với `UPDATE_PUBKEY`
+- [X] T005 [P] Viết `crates/polym-core/tests/update_manifest.rs` theo mục Test của `contracts/update-manifest.md`: parse manifest ví dụ, thiếu trường bắt buộc, semver sai, tiền tố `v`, `signature` rỗng, `url` không tuyệt đối, tên file chứa `..`, trường lạ bỏ qua, `build` rồi `parse` cho lại cùng giá trị (data-model.md `Manifest.version`, `Manifest.min_supported`, `Manifest.notes`, `Manifest.platforms["windows-x86_64"]`, `Manifest.fedora`)
+- [X] T006 [P] Viết `crates/polym-core/tests/update_decide.rs` theo bảng ca `decide` trong `contracts/update-core.md` (9 dòng), gồm `Target::Windows` và `Target::Fedora` (data-model.md `Decision`)
+- [X] T007 [P] Viết `crates/polym-core/tests/update_verify.rs` theo bảng ca `verify` trong `contracts/update-core.md` với fixture T003; thêm test đọc `launcher/src-tauri/tauri.conf.json` và so `plugins.updater.pubkey` với `UPDATE_PUBKEY`
 
 ### Implementation
 
-- [ ] T008 Cài `Manifest`, `ManifestError`, `parse`, `build` trong `crates/polym-core/src/update/manifest.rs` (data-model.md `Manifest.*`; kiểm tên file bằng quy tắc của `valid_file_name` trong `gateway/src/private/release.rs`, chép logic sang core, không thêm phụ thuộc vào gateway) cho T005 xanh
-- [ ] T009 Cài `Target`, `Decision`, `decide` trong `crates/polym-core/src/update/manifest.rs` theo research R3 (log cảnh báo khi `min_supported > version` và khi `current < min_supported` nhưng `version <= current`) cho T006 xanh
-- [ ] T010 Cài `verify` và `UPDATE_PUBKEY` trong `crates/polym-core/src/update/verify.rs` bằng `minisign-verify` (base64 → văn bản minisign → `PublicKey::decode`/`Signature::decode`), không panic với đầu vào hỏng, cho T007 xanh
+- [X] T008 Cài `Manifest`, `ManifestError`, `parse`, `build` trong `crates/polym-core/src/update/manifest.rs` (data-model.md `Manifest.*`; kiểm tên file bằng quy tắc của `valid_file_name` trong `gateway/src/private/release.rs`, chép logic sang core, không thêm phụ thuộc vào gateway) cho T005 xanh
+- [X] T009 Cài `Target`, `Decision`, `decide` trong `crates/polym-core/src/update/manifest.rs` theo research R3 (log cảnh báo khi `min_supported > version` và khi `current < min_supported` nhưng `version <= current`) cho T006 xanh
+- [X] T010 Cài `verify` và `UPDATE_PUBKEY` trong `crates/polym-core/src/update/verify.rs` bằng `minisign-verify` (base64 → văn bản minisign → `PublicKey::decode`/`Signature::decode`), không panic với đầu vào hỏng, cho T007 xanh
 - [ ] T011 [P] Thêm 5 mã `UPDATE_DOWNLOAD` (retryable), `UPDATE_DISK_FULL { needed }`, `UPDATE_SIGNATURE`, `UPDATE_INSTALL`, `UPDATE_REQUIRED` vào `crates/polym-core/src/error.rs` (cập nhật `ALL`), câu tiếng Việt theo bảng "Mã lỗi mới" ở data-model.md; cập nhật `launcher/src/lib/messages.ts` và kiểu ở `launcher/src/lib/ipc.ts`
 - [ ] T012 Định nghĩa trong `crates/polym-core/src/update/mod.rs`: `UpdateView` (data-model.md `UpdateView.current`, `.phase`, `.available`, `.progress`, `.error`, `.fedora_url`, `.just_updated`, `.checked_at`), trait `UpdateSource`, `UpdateOs`, `Installer`, `UpdateConfig`, `UpdateDeps` theo `contracts/update-core.md`
 - [ ] T013 Cài `UpdateSource` cho `PrivateClient` trong `crates/polym-core/src/private.rs`: `GET /release`, `HEAD` lấy `Content-Length`, `GET` với `Range: bytes=<from>-` phân biệt 206 / 200 / 416, timeout 30 s cho manifest, lỗi qua `without_url()`; test wiremock trong `crates/polym-core/tests/private_release.rs`
