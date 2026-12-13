@@ -12,3 +12,4 @@ pub mod secret;
 pub mod site;
 pub mod tools;
 pub mod transfer;
+pub mod update;
