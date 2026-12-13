@@ -32,6 +32,10 @@ pub fn transfer_line(sending: bool, peer: &str, files: usize, bytes: u64, code: 
     format!("{what}: {peer} — {files} file, {bytes} byte — Mã lỗi: {}", code.unwrap_or("không có"))
 }
 
+pub fn update_line(current: &str, target: Option<&str>, code: Option<&str>) -> String {
+    format!("Cập nhật: {current} → {} — Mã: {}", target.unwrap_or("không rõ"), code.unwrap_or("không có"))
+}
+
 pub fn config_line(lines: &[usize]) -> String {
     let lines: Vec<String> = lines.iter().map(ToString::to_string).collect();
     format!("Cấu hình công cụ: lỗi dòng {}", lines.join(", "))

@@ -313,7 +313,11 @@ mod tests {
         assert_eq!(Settings::load(path.clone()).take_updated_from("0.2.1"), None);
 
         again.set_updated_from("0.2.1").unwrap();
-        assert_eq!(Settings::load(path.clone()).take_updated_from("0.2.1"), None, "install did not change the version");
+        assert_eq!(
+            Settings::load(path.clone()).take_updated_from("0.2.1"),
+            None,
+            "install did not change the version"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

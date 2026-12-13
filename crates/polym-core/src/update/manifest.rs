@@ -90,7 +90,8 @@ fn windows_package(platforms: &Map<String, Value>) -> Result<Option<Package>, Ma
     let Some(entry) = platforms.get(WINDOWS_KEY) else { return Ok(None) };
     let bad = ManifestError::Field("platforms");
     let url = entry.get("url").and_then(Value::as_str).ok_or(bad.clone())?;
-    let signature = entry.get("signature").and_then(Value::as_str).filter(|s| !s.trim().is_empty()).ok_or(bad.clone())?;
+    let signature =
+        entry.get("signature").and_then(Value::as_str).filter(|s| !s.trim().is_empty()).ok_or(bad.clone())?;
     let (url, file_name) = package_url(url).ok_or(bad)?;
     Ok(Some(Package { url, signature: signature.to_string(), file_name }))
 }
@@ -129,7 +130,8 @@ pub fn build(
     if let Some((url, signature)) = windows {
         platforms.insert(WINDOWS_KEY.into(), json!({ "url": url.as_str(), "signature": signature }));
     }
-    let pub_date = OffsetDateTime::now_utc().format(&Rfc3339).map_err(|_| ManifestError::Field("pub_date"))?;
+    let pub_date =
+        OffsetDateTime::now_utc().format(&Rfc3339).map_err(|_| ManifestError::Field("pub_date"))?;
     let mut m = json!({
         "version": version,
         "min_supported": min_supported,

@@ -10,6 +10,7 @@ mod settings;
 mod tools_win;
 #[cfg(windows)]
 mod transfer_win;
+mod update_app;
 
 use std::sync::Arc;
 
@@ -44,7 +45,11 @@ fn main() {
         std::process::exit(0);
     }
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // research R10: only Windows installs updates from the launcher.
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -56,6 +61,7 @@ fn main() {
             let settings =
                 Arc::new(Settings::load(log_dir.with_file_name("settings.json")).with_downloads(downloads));
             let private = Arc::new(PrivateClient::new(&site.private_base));
+            let private_base = site.private_base.clone();
             let features = Arc::new(SharedFeatures::default());
             let deps = Deps {
                 cli: Arc::new(ProcessNetbirdCli::new(&site.domain)),
@@ -80,8 +86,19 @@ fn main() {
                 commands::forward_tools(app.handle().clone(), t.subscribe());
                 commands::forward_runs(app.handle().clone(), t.events());
             }
+            let update =
+                update_app::start(app.handle(), &log_dir, &settings, private.clone(), &private_base, &handle);
+            commands::forward_update(app.handle().clone(), update.view());
             let transfers = drives.as_ref().and_then(|d| {
-                start_transfers(app.handle(), &log_dir, &settings, private, &handle, d, features)
+                start_transfers(
+                    app.handle(),
+                    &log_dir,
+                    update.gate(settings.clone()),
+                    private,
+                    &handle,
+                    d,
+                    features,
+                )
             });
             if let Some(t) = &transfers {
                 commands::forward_transfers(app.handle().clone(), t.subscribe());
@@ -91,6 +108,7 @@ fn main() {
                 drives,
                 tools,
                 transfers,
+                update,
                 log_dir: log_dir.clone(),
                 settings,
             });
@@ -150,6 +168,12 @@ fn main() {
             commands::files_pick,
             commands::folder_pick,
             commands::reveal_path,
+            commands::update_get,
+            commands::update_check,
+            commands::update_install,
+            commands::update_seen,
+            commands::update_blockers,
+            commands::update_open_download,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")
@@ -248,7 +272,7 @@ fn start_tools(
 fn start_transfers(
     app: &AppHandle,
     log_dir: &std::path::Path,
-    settings: &Arc<Settings>,
+    settings: Arc<dyn polym_core::transfer::ReceiveSettings>,
     private: Arc<PrivateClient>,
     handle: &Handle,
     drives: &DrivesHandle,
@@ -259,7 +283,7 @@ fn start_transfers(
     let deps = TransferDeps {
         os: Arc::new(transfer_win::WinReceiveOs),
         directory: private,
-        settings: settings.clone(),
+        settings,
         notify: Arc::new(transfer_win::TauriNotify { app: app.clone() }),
         features,
         state_dir: log_dir.with_file_name("transfers"),
@@ -273,7 +297,7 @@ fn start_transfers(
 fn start_transfers(
     _: &AppHandle,
     _: &std::path::Path,
-    _: &Arc<Settings>,
+    _: Arc<dyn polym_core::transfer::ReceiveSettings>,
     _: Arc<PrivateClient>,
     _: &Handle,
     _: &DrivesHandle,

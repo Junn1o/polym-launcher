@@ -23,6 +23,8 @@ fn decode_text(b64: &str) -> Option<String> {
 
 pub fn verify(pubkey_b64: &str, signature_b64: &str, bytes: &[u8]) -> Result<(), SignatureError> {
     let key = decode_text(pubkey_b64).and_then(|t| PublicKey::decode(&t).ok()).ok_or(SignatureError::Key)?;
-    let sig = decode_text(signature_b64).and_then(|t| Signature::decode(&t).ok()).ok_or(SignatureError::Malformed)?;
+    let sig = decode_text(signature_b64)
+        .and_then(|t| Signature::decode(&t).ok())
+        .ok_or(SignatureError::Malformed)?;
     key.verify(bytes, &sig, false).map_err(|_| SignatureError::Mismatch)
 }

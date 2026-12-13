@@ -9,13 +9,16 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use semver::Version;
 use serde::Serialize;
 use url::Url;
 
 use crate::error::LauncherError;
 
-pub use manifest::{Available, Decision, Manifest, ManifestError, Offer, Package, Target, build, decide, parse};
+pub use semver::Version;
+
+pub use manifest::{
+    Available, Decision, Manifest, ManifestError, Offer, Package, Target, build, decide, parse,
+};
 pub use verify::{SignatureError, UPDATE_PUBKEY, verify};
 pub use worker::UpdateHandle;
 

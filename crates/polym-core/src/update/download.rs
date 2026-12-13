@@ -70,7 +70,10 @@ pub struct Job<'a> {
 }
 
 // research R5: resumes a `.part` file with Range, verifies the signature as soon as every byte is there.
-pub async fn run(job: Job<'_>, progress: &(dyn Fn(u64, u64) + Send + Sync)) -> Result<PathBuf, DownloadError> {
+pub async fn run(
+    job: Job<'_>,
+    progress: &(dyn Fn(u64, u64) + Send + Sync),
+) -> Result<PathBuf, DownloadError> {
     prune(job.dir, Some(job.version));
     let target = package_path(job.dir, job.version, job.package);
     let vdir = target.parent().expect("version folder").to_path_buf();

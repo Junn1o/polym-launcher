@@ -12,6 +12,7 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+async-trait = "0.1"
 keyring = "4.2"
 keyring-core = "1"
 polym-core = { path = "../../crates/polym-core" }

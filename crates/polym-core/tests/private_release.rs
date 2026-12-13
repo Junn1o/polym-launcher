@@ -34,10 +34,9 @@ async fn missing_manifest_is_an_error() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/release"))
-        .respond_with(
-            ResponseTemplate::new(404)
-                .set_body_json(serde_json::json!({"error":{"code":"NOT_FOUND","message":"Chưa có bản phát hành"}})),
-        )
+        .respond_with(ResponseTemplate::new(404).set_body_json(
+            serde_json::json!({"error":{"code":"NOT_FOUND","message":"Chưa có bản phát hành"}}),
+        ))
         .mount(&server)
         .await;
     assert!(PrivateClient::new(&server.uri()).manifest().await.is_err());

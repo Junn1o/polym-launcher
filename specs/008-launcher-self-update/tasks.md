@@ -76,16 +76,16 @@ Windows). Kiểm chữ ký (cốt lõi của US3) nằm ở Foundational vì US1
 
 - [X] T019 [US1] Cài tải tiếp trong `crates/polym-core/src/update/download.rs`: `updates\<version>\<file_name>.part`, `rename` khi đủ byte, `verify` ngay sau khi đủ, dọn thư mục phiên bản khác lúc khởi động và khi bắt đầu tải bản mới (data-model.md "Gói đã tải"; research R5)
 - [X] T020 [US1] Cài task trong `crates/polym-core/src/update/worker.rs`: theo dõi `watch::Receiver<Snapshot>`, lịch R4, gọi `decide`, tải nền khi `Optional`/`Required` trên `Target::Windows`, cập nhật `UpdateView` (tối đa 4 lần/giây khi tải), `UpdateHandle::{view, check_now, install, required}`; log mỗi lần kiểm/tải/kiểm chữ ký/cài (FR-041) cho T016, T017 xanh
-- [ ] T021 [US1] Cài `Installer` trong `launcher/src-tauri/src/update_win.rs` mới: `app.updater_builder().endpoints([<private_base>/release]).timeout(30 s).build()?.check()`, đối chiếu `update.version` với bản đã tải, đọc bytes gói, `update.install(bytes)`; lỗi trước khi thoát → `UPDATE_INSTALL` (research R1, R7)
-- [ ] T022 [US1] Cài `UpdateOs` trong `launcher/src-tauri/src/update_win.rs` bằng `GetDiskFreeSpaceExW` (dùng lại hàm của `transfer_win.rs` nếu có, không chép)
-- [ ] T023 [US1] Trong `launcher/src-tauri/src/main.rs`: đăng ký `tauri_plugin_updater::Builder::new().build()` chỉ trên Windows; spawn task update với `current = app.package_info().version`, `dir = %LOCALAPPDATA%\Polym\updates`; lúc khởi động so `updated_from` với bản đang chạy để đặt `just_updated` rồi xoá khoá (research R7)
-- [ ] T024 [US1] Thêm lệnh `update_get`, `update_check`, `update_install`, `update_seen` và forward sự kiện `update-changed` trong `launcher/src-tauri/src/commands.rs` theo `contracts/tauri-ipc.md`; `update_install` ghi `updated_from` và đóng gọn task gửi file trước khi gọi `UpdateHandle::install`
+- [X] T021 [US1] Cài `Installer` trong `launcher/src-tauri/src/update_win.rs` mới: `app.updater_builder().endpoints([<private_base>/release]).timeout(30 s).build()?.check()`, đối chiếu `update.version` với bản đã tải, đọc bytes gói, `update.install(bytes)`; lỗi trước khi thoát → `UPDATE_INSTALL` (research R1, R7)
+- [X] T022 [US1] Cài `UpdateOs` trong `launcher/src-tauri/src/update_win.rs` bằng `GetDiskFreeSpaceExW` (dùng lại hàm của `transfer_win.rs` nếu có, không chép)
+- [X] T023 [US1] Trong `launcher/src-tauri/src/main.rs`: đăng ký `tauri_plugin_updater::Builder::new().build()` chỉ trên Windows; spawn task update với `current = app.package_info().version`, `dir = %LOCALAPPDATA%\Polym\updates`; lúc khởi động so `updated_from` với bản đang chạy để đặt `just_updated` rồi xoá khoá (research R7)
+- [X] T024 [US1] Thêm lệnh `update_get`, `update_check`, `update_install`, `update_seen` và forward sự kiện `update-changed` trong `launcher/src-tauri/src/commands.rs` theo `contracts/tauri-ipc.md`; `update_install` ghi `updated_from` và đóng gọn task gửi file trước khi gọi `UpdateHandle::install`
 - [ ] T025 [P] [US1] Tạo `launcher/src/lib/update.svelte.ts` (store `UpdateView`, nghe `update-changed`) và thêm kiểu/lệnh vào `launcher/src/lib/ipc.ts`
 - [ ] T026 [P] [US1] Tạo `launcher/src/components/UpdateDialog.svelte` theo `contracts/ui-screens.md` mục "Hộp thoại Có bản mới": ghi chú cuộn được, "Cập nhật ngay" / "Để sau", thanh tiến trình khi đang tải, lỗi qua `ErrorPanel`
 - [ ] T027 [US1] Trong `launcher/src/App.svelte`: hiện `UpdateDialog` khi lần kiểm lúc mở hoặc nút kiểm thấy `available.required = false`; "Để sau" ẩn tới lần mở sau; toast trong app "Đã cập nhật lên <x>" một lần rồi `update_seen` (FR-010, FR-011, FR-034)
 - [ ] T028 [P] [US1] Sửa `launcher/src/components/StatusBar.svelte`: số phiên bản nhỏ `v<x>` luôn hiện; nút "Có bản mới" mở hộp thoại khi có bản tuỳ chọn (FR-011, FR-042)
 - [ ] T029 [US1] Thêm khối "Phiên bản <x>" + nút "Kiểm tra cập nhật" vào màn Tài khoản trong `launcher/src/screens/Home.svelte` theo `contracts/ui-screens.md` mục "Màn Tài khoản" (US1 #6)
-- [ ] T030 [US1] Kiểm tra định kỳ thấy bản tuỳ chọn: toast hệ thống "Có bản mới <x>" một lần cho mỗi phiên bản, không popup (FR-012), trong `launcher/src-tauri/src/main.rs` theo dõi `UpdateView` như toast tool ẩn của 005
+- [X] T030 [US1] Kiểm tra định kỳ thấy bản tuỳ chọn: toast hệ thống "Có bản mới <x>" một lần cho mỗi phiên bản, không popup (FR-012), trong `launcher/src-tauri/src/main.rs` theo dõi `UpdateView` như toast tool ẩn của 005
 
 **Checkpoint**: US1 chạy được với manifest và gói đặt tay; chưa khoá, chưa có script phát hành.
 
@@ -99,17 +99,17 @@ Windows). Kiểm chữ ký (cốt lõi của US3) nằm ở Foundational vì US1
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T031 [P] [US2] Thêm vào `crates/polym-core/tests/update_worker.rs`: `Required` đặt `required() = true` và `available.required = true`; khởi động lại khi chưa `Connected` thì `required() = false` (research R8)
-- [ ] T032 [P] [US2] Thêm test chặn lệnh: khi `required()` thì `ReceiveSettings` của task gửi file trả tắt (listener dừng) trong `crates/polym-core/tests/transfer_settings.rs` hoặc test tương đương hiện có của 006
+- [X] T031 [P] [US2] Thêm vào `crates/polym-core/tests/update_worker.rs`: `Required` đặt `required() = true` và `available.required = true`; khởi động lại khi chưa `Connected` thì `required() = false` (research R8)
+- [X] T032 [P] [US2] Thêm test chặn lệnh: khi `required()` thì `ReceiveSettings` của task gửi file trả tắt (listener dừng) trong `crates/polym-core/tests/transfer_settings.rs` hoặc test tương đương hiện có của 006
 
 ### Implementation
 
-- [ ] T033 [US2] Chặn `tool_run`, `transfer_send`, `transfer_send_inbox`, `transfer_resume`, `inbox_save` bằng `UPDATE_REQUIRED` khi `UpdateHandle::required()` trong `launcher/src-tauri/src/commands.rs`; "Nhận file" coi như tắt qua `ReceiveSettings` (không đổi `settings.json`) cho T032 xanh
-- [ ] T034 [US2] Thêm lệnh `update_blockers` trong `launcher/src-tauri/src/commands.rs`: lần gửi/nhận đang chạy từ `TransferHandle`, công cụ console đang chạy từ `RunRegistry` (research R9)
+- [X] T033 [US2] Chặn `tool_run`, `transfer_send`, `transfer_send_inbox`, `transfer_resume`, `inbox_save` bằng `UPDATE_REQUIRED` khi `UpdateHandle::required()` trong `launcher/src-tauri/src/commands.rs`; "Nhận file" coi như tắt qua `ReceiveSettings` (không đổi `settings.json`) cho T032 xanh
+- [X] T034 [US2] Thêm lệnh `update_blockers` trong `launcher/src-tauri/src/commands.rs`: lần gửi/nhận đang chạy từ `TransferHandle`, công cụ console đang chạy từ `RunRegistry` (research R9)
 - [ ] T035 [P] [US2] Tạo `launcher/src/screens/UpdateRequired.svelte` theo `contracts/ui-screens.md` mục "Màn Cần cập nhật": phiên bản hiện tại → mới, ghi chú, một nút "Cập nhật", lỗi qua `ErrorPanel` với "Thử lại" và "Copy thông tin gửi admin", màn vẫn khoá (FR-020, FR-021)
 - [ ] T036 [US2] Trong `launcher/src/App.svelte`: `available.required` thì chỉ vẽ `UpdateRequired` (ẩn điều hướng, mọi trạng thái kết nối), StatusBar vàng "Cần cập nhật" (US2 #2)
 - [ ] T037 [US2] Trước khi gọi `update_install` (cả hộp thoại và màn khoá): gọi `update_blockers`, không rỗng thì `ConfirmDialog` liệt kê, "Vẫn cập nhật" / "Huỷ" (FR-033), trong `launcher/src/lib/update.svelte.ts` dùng chung
-- [ ] T038 [US2] `diagnostics_copy` nhận ngữ cảnh `update`: dòng `Cập nhật: <bản hiện tại> → <bản đích> — Mã: <mã>` trong `crates/polym-core/src/diag.rs` (`update_line`) và `launcher/src-tauri/src/commands.rs`; test trong `crates/polym-core/tests/redaction.rs` (FR-040)
+- [X] T038 [US2] `diagnostics_copy` nhận ngữ cảnh `update`: dòng `Cập nhật: <bản hiện tại> → <bản đích> — Mã: <mã>` trong `crates/polym-core/src/diag.rs` (`update_line`) và `launcher/src-tauri/src/commands.rs`; test trong `crates/polym-core/tests/redaction.rs` (FR-040)
 
 **Checkpoint**: màn khoá và chặn lệnh kiểm được bằng test; E2E kịch bản 6–7.
 

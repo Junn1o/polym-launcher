@@ -26,7 +26,11 @@ async fn waits_for_the_network_then_checks_once() {
 async fn checks_again_after_the_period_and_retries_errors_sooner() {
     let source = FakeSource::new(good_manifest("1.2.0", "1.0.0"));
     source.set_manifest(Err(LauncherError::NoNetwork));
-    let opts = RigOpts { period: Duration::from_millis(600), retry: Duration::from_millis(150), ..Default::default() };
+    let opts = RigOpts {
+        period: Duration::from_millis(600),
+        retry: Duration::from_millis(150),
+        ..Default::default()
+    };
     let mut r = rig(source.clone(), opts);
     tokio::time::sleep(Duration::from_millis(400)).await;
     let failed = source.calls();
@@ -98,7 +102,9 @@ async fn install_waits_for_the_download() {
     wait(&mut r.view, "downloading", |v| v.phase == Phase::Downloading).await;
     r.handle.install().await.unwrap();
     assert_eq!(r.installer.calls.lock().unwrap().len(), 1);
-    assert!(r.view.borrow().progress.is_some_and(|p| p.total == SAMPLE_LEN) || r.view.borrow().progress.is_none());
+    assert!(
+        r.view.borrow().progress.is_some_and(|p| p.total == SAMPLE_LEN) || r.view.borrow().progress.is_none()
+    );
 }
 
 #[tokio::test]
@@ -197,9 +203,7 @@ async fn refuses_to_fill_the_disk() {
 
 #[tokio::test]
 async fn no_package_for_this_machine_never_locks() {
-    let source = FakeSource::new(
-        br#"{"version":"1.3.0","min_supported":"1.1.0","platforms":{}}"#.to_vec(),
-    );
+    let source = FakeSource::new(br#"{"version":"1.3.0","min_supported":"1.1.0","platforms":{}}"#.to_vec());
     let mut r = rig(source, RigOpts { current: "1.0.0", ..Default::default() });
     let v = wait(&mut r.view, "checked", |v| v.phase == Phase::UpToDate).await;
     assert!(v.available.is_none());
@@ -224,4 +228,29 @@ async fn seen_clears_the_just_updated_note() {
     r.handle.seen();
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert!(r.view.borrow().just_updated.is_none());
+}
+
+#[tokio::test]
+async fn a_required_update_turns_receiving_off_without_saving_it() {
+    use polym_core::transfer::ReceiveSettings;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::{Arc, Mutex};
+    use support::transfer::MemSettings;
+
+    let inner = Arc::new(MemSettings {
+        receive: AtomicBool::new(true),
+        root: Mutex::new("C:\\Nhan".into()),
+        custom: Mutex::new(None),
+        dismissed: AtomicBool::new(false),
+    });
+    let source = FakeSource::new(good_manifest("1.2.0", "1.0.0"));
+    let mut r = rig(source.clone(), RigOpts { current: "1.0.0", connected: false, ..Default::default() });
+    let gated = r.handle.gate(inner.clone());
+    assert!(gated.receive_files(), "not locked before any check");
+    source.set_manifest(Ok(good_manifest("1.3.0", "1.1.0")));
+    r.net.send(support::transfer::connected("100.89.0.2")).unwrap();
+    wait(&mut r.view, "required", |v| v.available.as_ref().is_some_and(|a| a.required)).await;
+    assert!(!gated.receive_files());
+    gated.set_receive_files(gated.receive_files() || inner.receive.load(Ordering::SeqCst));
+    assert!(inner.receive.load(Ordering::SeqCst), "the saved switch keeps its value");
 }

@@ -8,8 +8,8 @@ use bytes::Bytes;
 use polym_core::error::LauncherError;
 use polym_core::flow::state::Snapshot;
 use polym_core::update::{
-    Body, FetchStart, Installer, Target, UpdateConfig, UpdateDeps, UpdateHandle, UpdateOs, UpdateSource, UpdateView,
-    build,
+    Body, FetchStart, Installer, Target, UpdateConfig, UpdateDeps, UpdateHandle, UpdateOs, UpdateSource,
+    UpdateView, build,
 };
 use semver::Version;
 use tokio::sync::watch;
@@ -191,14 +191,19 @@ pub fn rig_in(source: Arc<FakeSource>, opts: RigOpts, tmp: tempfile::TempDir, di
     cfg.period = opts.period;
     cfg.retry = opts.retry;
     let deps = UpdateDeps { source: source.clone(), os: os.clone(), installer: installer.clone() };
-    let snap = if opts.connected { super::transfer::connected("100.89.0.2") } else { super::transfer::offline() };
+    let snap =
+        if opts.connected { super::transfer::connected("100.89.0.2") } else { super::transfer::offline() };
     let (net, rx) = watch::channel(snap);
     let handle = UpdateHandle::spawn(cfg, deps, rx);
     let view = handle.view();
     Rig { handle, view, net, source, os, installer, dir, _tmp: tmp }
 }
 
-pub async fn wait(view: &mut watch::Receiver<UpdateView>, what: &str, f: impl Fn(&UpdateView) -> bool) -> UpdateView {
+pub async fn wait(
+    view: &mut watch::Receiver<UpdateView>,
+    what: &str,
+    f: impl Fn(&UpdateView) -> bool,
+) -> UpdateView {
     let r = tokio::time::timeout(Duration::from_secs(10), async {
         loop {
             {

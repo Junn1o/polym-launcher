@@ -12,8 +12,8 @@ use tokio::time::Instant;
 use super::download::{self, DownloadError, Job};
 use super::manifest::parse_version;
 use super::{
-    Available, AvailableView, Decision, Offer, Phase, Progress, Target, UpdateConfig, UpdateDeps, UpdateView, decide,
-    parse,
+    Available, AvailableView, Decision, Offer, Phase, Progress, Target, UpdateConfig, UpdateDeps, UpdateView,
+    decide, parse,
 };
 use crate::error::LauncherError;
 use crate::flow::state::Snapshot;
@@ -361,5 +361,43 @@ impl Worker {
             return;
         }
         let _ = reply.send(Ok(()));
+    }
+}
+
+// research R8: while a required update is pending, receiving is off without touching the saved switch.
+pub struct GatedReceive {
+    inner: Arc<dyn crate::transfer::ReceiveSettings>,
+    required: Arc<AtomicBool>,
+}
+
+impl UpdateHandle {
+    pub fn gate(&self, inner: Arc<dyn crate::transfer::ReceiveSettings>) -> Arc<GatedReceive> {
+        Arc::new(GatedReceive { inner, required: self.required.clone() })
+    }
+}
+
+impl crate::transfer::ReceiveSettings for GatedReceive {
+    fn receive_files(&self) -> bool {
+        self.inner.receive_files() && !self.required.load(Ordering::Relaxed)
+    }
+
+    fn set_receive_files(&self, on: bool) {
+        self.inner.set_receive_files(on);
+    }
+
+    fn receive_root(&self) -> PathBuf {
+        self.inner.receive_root()
+    }
+
+    fn set_receive_dir(&self, dir: Option<PathBuf>) {
+        self.inner.set_receive_dir(dir);
+    }
+
+    fn invite_dismissed(&self) -> bool {
+        self.inner.invite_dismissed()
+    }
+
+    fn dismiss_invite(&self) {
+        self.inner.dismiss_invite();
     }
 }

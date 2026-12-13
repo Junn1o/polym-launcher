@@ -36,7 +36,9 @@ fn parses_the_example() {
 
 #[test]
 fn rejects_missing_required_fields() {
-    for (key, field) in [("version", "version"), ("min_supported", "min_supported"), ("platforms", "platforms")] {
+    for (key, field) in
+        [("version", "version"), ("min_supported", "min_supported"), ("platforms", "platforms")]
+    {
         let bytes = with(|v| {
             v.as_object_mut().unwrap().remove(key);
         });
@@ -94,7 +96,8 @@ fn rejects_bad_packages() {
 fn ignores_unknown_fields_and_platforms() {
     let bytes = with(|v| {
         v["extra"] = "x".into();
-        v["platforms"]["darwin-aarch64"] = serde_json::json!({ "url": "http://h/a.tar.gz", "signature": "s" });
+        v["platforms"]["darwin-aarch64"] =
+            serde_json::json!({ "url": "http://h/a.tar.gz", "signature": "s" });
     });
     assert!(parse(&bytes).is_ok());
 }
@@ -103,7 +106,9 @@ fn ignores_unknown_fields_and_platforms() {
 fn build_round_trips() {
     let exe = Url::parse("http://100.89.253.110:7000/release/Polym_0.3.0_x64-setup.exe").unwrap();
     let rpm = Url::parse("http://100.89.253.110:7000/release/Polym-0.3.0-1.x86_64.rpm").unwrap();
-    let json = build("0.3.0", "0.2.0", "Ghi chú\ndòng 2", Some((exe.clone(), "c2ln".into())), Some(rpm.clone())).unwrap();
+    let json =
+        build("0.3.0", "0.2.0", "Ghi chú\ndòng 2", Some((exe.clone(), "c2ln".into())), Some(rpm.clone()))
+            .unwrap();
     let m = parse(json.as_bytes()).unwrap();
     assert_eq!(m.version.to_string(), "0.3.0");
     assert_eq!(m.min_supported.to_string(), "0.2.0");
@@ -118,5 +123,8 @@ fn build_round_trips() {
 fn build_rejects_what_parse_rejects() {
     assert_eq!(build("x", "0.2.0", "", None, None), Err(ManifestError::Field("version")));
     let bad = Url::parse("http://h/release/a..b.exe").unwrap();
-    assert_eq!(build("0.3.0", "0.2.0", "", Some((bad, "s".into())), None), Err(ManifestError::Field("platforms")));
+    assert_eq!(
+        build("0.3.0", "0.2.0", "", Some((bad, "s".into())), None),
+        Err(ManifestError::Field("platforms"))
+    );
 }
