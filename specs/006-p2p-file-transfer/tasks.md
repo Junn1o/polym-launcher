@@ -136,7 +136,7 @@ tên file, dải IP, resume, hộp thư, lịch sử và gateway `GET /users`. T
 - [X] T050 [US3] Thêm `Notify::inbox` (toast "Bạn có N file") vào `launcher/src-tauri/src/transfer_win.rs`; lệnh `transfer_send_inbox`, `inbox_save`, `inbox_skip` vào `launcher/src-tauri/src/commands.rs`
 - [X] T051 [US3] UI: nhóm "Người dùng khác" trong `launcher/src/components/PeerList.svelte`; nút "Gửi vào hộp thư" kèm lời nhắc 30 ngày, nút mờ khi ổ chung chưa sẵn sàng, và gợi ý "Gửi vào hộp thư" sau `P2P_UNREACHABLE`/`P2P_NOT_RECEIVING` trong `launcher/src/screens/Transfer.svelte`; thẻ "Bạn có N file từ …" với "Lưu về máy"/"Bỏ qua" trong `launcher/src/screens/Home.svelte`; câu `INBOX_*` trong `launcher/src/lib/messages.ts`
 
-- [ ] T052 [US3] Cập nhật gateway trên server thật trước E2E hộp thư: build `polym-gateway` bản release, ghi vào `docs/spikes.md` lệnh backup binary cũ và lệnh rollback, rồi nhờ người dùng chạy chép binary và `sudo systemctl restart polym-gateway` (sudo bị chế độ auto chặn); kiểm `GET /users` qua VPN trả danh sách đúng contracts/gateway-users.md
+- [X] T052 [US3] Cập nhật gateway trên server thật trước E2E hộp thư: build `polym-gateway` bản release, ghi vào `docs/spikes.md` lệnh backup binary cũ và lệnh rollback, rồi nhờ người dùng chạy chép binary và `sudo systemctl restart polym-gateway` (sudo bị chế độ auto chặn); kiểm `GET /users` qua VPN trả danh sách đúng contracts/gateway-users.md
 
 **Checkpoint**: quickstart dòng 12–13 đạt.
 

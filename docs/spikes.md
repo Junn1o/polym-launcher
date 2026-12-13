@@ -376,6 +376,11 @@ sudo install -m 0755 -o root -g root ~/polym-backup/gateway-20261213/polym-* /us
 Kiểm sau deploy (qua VPN): `GET /users` trả danh sách theo `specs/006-p2p-file-transfer/contracts/gateway-users.md`,
 `GET /peers` có `user_id`.
 
+Kết quả 2026-12-13: chạy xong, backup `/var/backups/polym/20261213-230027`, binary cũ còn ở
+`~/polym-backup/gateway-20261213/`. Qua VPN: `GET /users` 200, 18 user, sắp theo tên chữ thường, không có người gọi;
+`GET /peers` 3 máy, đều có `user_id`. Repo trên server chuyển từ `fix/samba-bind-all` (còn commit `e7249bc` chưa
+push, nội dung đã có ở `master`) sang `006-p2p-file-transfer`.
+
 ## Việc còn mở
 
 | Việc | Làm ở feature |
