@@ -13,6 +13,8 @@
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { markSeen, runs } from "../lib/runs.svelte";
   import { transfers } from "../lib/transfers.svelte";
+  import { UPDATE_TEXT } from "../lib/update";
+  import { openDialog, update } from "../lib/update.svelte";
   import { ADMIN_TEXT, GOOGLE_TEXT, messageFor } from "../lib/messages";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
@@ -69,6 +71,23 @@
     }
   }
   let editing = $state(false);
+  let checking = $state(false);
+  let checkNote = $state("");
+
+  // US1 #6: a new version opens the dialog (or the lock screen); otherwise say we are current.
+  async function checkUpdate() {
+    checking = true;
+    checkNote = "";
+    try {
+      const v = await ipc.updateCheck();
+      if (v.available && !v.available.required) openDialog();
+      else if (!v.available) checkNote = UPDATE_TEXT.latest(v.current);
+    } catch {
+      checkNote = UPDATE_TEXT.checkFailed;
+    } finally {
+      checking = false;
+    }
+  }
 
   ipc.backgroundGet().then((v) => (background = v));
 
@@ -169,6 +188,13 @@
             </div>
           {/if}
         {/if}
+        <div class="version-block">
+          <p>Phiên bản <strong>{update.view?.current ?? ""}</strong></p>
+          <button disabled={checking} onclick={checkUpdate}>
+            {checking ? "Đang kiểm tra…" : "Kiểm tra cập nhật"}
+          </button>
+          {#if checkNote}<p class="muted">{checkNote}</p>{/if}
+        </div>
       </section>
     {:else if snapshot.connected}
       {#if tools?.supported && tools.ui.announcement}
@@ -335,5 +361,10 @@
   .toggle small {
     display: block;
     font-size: 14px;
+  }
+  .version-block {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
   }
 </style>

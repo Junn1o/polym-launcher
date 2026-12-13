@@ -1,10 +1,14 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import ConfirmDialog from "./components/ConfirmDialog.svelte";
   import OfferDialog from "./components/OfferDialog.svelte";
   import StatusBar from "./components/StatusBar.svelte";
+  import UpdateDialog from "./components/UpdateDialog.svelte";
   import { driveSummary } from "./lib/drives";
   import { watchRuns } from "./lib/runs.svelte";
   import { transfers, watchTransfers } from "./lib/transfers.svelte";
+  import { UPDATE_TEXT } from "./lib/update";
+  import { cancelInstall, confirmInstall, openDialog, update, watchUpdate } from "./lib/update.svelte";
   import { ipc, type DrivesSnapshot, type Snapshot, type ToolsView } from "./lib/ipc";
   import Blocked from "./screens/Blocked.svelte";
   import Checking from "./screens/Checking.svelte";
@@ -16,6 +20,7 @@
   import Pending from "./screens/Pending.svelte";
   import Register from "./screens/Register.svelte";
   import ResetPassword from "./screens/ResetPassword.svelte";
+  import UpdateRequired from "./screens/UpdateRequired.svelte";
   import Welcome from "./screens/Welcome.svelte";
 
   let snapshot = $state<Snapshot | null>(null);
@@ -27,29 +32,48 @@
     if (tools) document.documentElement.style.setProperty("--accent", tools.ui.accent);
   });
 
+  const required = $derived(!!update.view?.available?.required);
+  const optional = $derived(!!update.view?.available && !required);
+
+  // The in-app note after an update shows once (FR-034).
+  $effect(() => {
+    if (!update.view?.just_updated) return;
+    const t = setTimeout(() => ipc.updateSeen(), 8000);
+    return () => clearTimeout(t);
+  });
+
   onMount(() => {
     const unlisten = ipc.onState((s) => (snapshot = s));
     const unlistenDrives = ipc.onDrives((d) => (drives = d));
     const unlistenTools = ipc.onTools((t) => (tools = t));
     const unlistenRuns = watchRuns();
     const unlistenTransfers = watchTransfers();
-    Promise.all([unlisten, unlistenDrives, unlistenTools, unlistenRuns, unlistenTransfers]).then(() => ipc.appReady());
+    const unlistenUpdate = watchUpdate();
+    Promise.all([unlisten, unlistenDrives, unlistenTools, unlistenRuns, unlistenTransfers, unlistenUpdate]).then(() =>
+      ipc.appReady(),
+    );
     return () => {
       unlisten.then((f) => f());
       unlistenDrives.then((f) => f());
       unlistenTools.then((f) => f());
       unlistenRuns.then((f) => f());
       unlistenTransfers.then((f) => f());
+      unlistenUpdate.then((f) => f());
     };
   });
 </script>
 
-{#if snapshot}
+{#if required}
+  <StatusBar tone="warning" text={UPDATE_TEXT.required} title={tools?.ui.title} version={update.view?.current} onfix={() => {}} />
+  <UpdateRequired />
+{:else if snapshot}
   <StatusBar
     tone={snapshot.status_bar.tone}
     text={snapshot.status_bar.text}
     drives={snapshot.state === "Connected" ? driveSummary(drives) : null}
     title={tools?.ui.title}
+    version={update.view?.current}
+    onupdate={optional ? openDialog : null}
     onfix={() => ipc.retry()}
   />
   {#if snapshot.state === "Starting"}
@@ -80,6 +104,34 @@
 {:else}
   <Checking />
 {/if}
-{#if transfers.view}
+{#if transfers.view && !required}
   <OfferDialog offers={transfers.view.offers} />
 {/if}
+{#if optional && update.dialog}
+  <UpdateDialog />
+{/if}
+{#if update.confirm}
+  <ConfirmDialog
+    text={UPDATE_TEXT.interrupt}
+    items={update.confirm}
+    confirmLabel="Vẫn cập nhật"
+    busy={update.busy}
+    onconfirm={confirmInstall}
+    oncancel={cancelInstall}
+  />
+{/if}
+{#if update.view?.just_updated}
+  <div class="updated" role="status">{UPDATE_TEXT.updated(update.view.just_updated)}</div>
+{/if}
+
+<style>
+  .updated {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    background: var(--ok-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+</style>

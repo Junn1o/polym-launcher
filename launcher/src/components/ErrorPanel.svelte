@@ -12,6 +12,7 @@
     drive,
     tool,
     extra,
+    update = false,
   }: {
     code: ErrorCode;
     onretry: () => void;
@@ -21,6 +22,7 @@
     drive?: DriveKind;
     tool?: ToolRef;
     extra?: { label: string; onclick: () => void };
+    update?: boolean;
   } = $props();
 
   let copied = $state(false);
@@ -28,7 +30,7 @@
 
   async function copy() {
     try {
-      await ipc.diagnosticsCopy(code, drive ?? null, tool ?? null);
+      await ipc.diagnosticsCopy(code, drive ?? null, tool ?? null, false, null, update);
       copied = true;
     } catch {
       copied = false;
