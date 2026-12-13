@@ -347,6 +347,35 @@ Kiểm thêm 2026-12-11 (bản cài có b8b0365), đều đạt:
 - Dừng `child` qua nút "Dừng" tắt cả `ping` chạy bằng `start /b`.
 - "Thoát" ở khay khi `app.exe` (tool ẩn) đang chạy: launcher thoát hẳn, `app.exe` vẫn chạy.
 
+## Deploy gateway của 006 (T052)
+
+006 chỉ đổi binary `polym-gateway`/`polym-admin` (`GET /users`, `user_id` trong `/peers`); `server/` giống `master`.
+Binary lấy từ artifact `polym-gateway-linux-x86_64` của workflow `gateway` trên nhánh `006-p2p-file-transfer`
+(build trong `rust:1-bookworm`, khớp glibc Debian 12).
+
+Người dùng chạy trên server:
+
+```sh
+cd /disk/polym-launcher && git fetch && git checkout 006-p2p-file-transfer && git pull --ff-only
+RUN=$(gh run list -w gateway -b 006-p2p-file-transfer -s success -L 1 --json databaseId -q '.[0].databaseId')
+rm -rf /tmp/gw-006 && gh run download "$RUN" -n polym-gateway-linux-x86_64 -D /tmp/gw-006 && chmod 755 /tmp/gw-006/*
+mkdir -p ~/polym-backup/gateway-20261213 && cp -a /usr/local/bin/polym-gateway /usr/local/bin/polym-admin ~/polym-backup/gateway-20261213/
+sudo ./server/install.sh --dry-run --bin-dir /tmp/gw-006
+sudo ./server/install.sh --bin-dir /tmp/gw-006
+```
+
+`install.sh` tự backup file nó thay vào `/var/backups/polym/<thời điểm>/` và in dòng `Rollback: sudo … --rollback …`
+ở cuối. Rollback:
+
+```sh
+sudo ./server/install.sh --rollback /var/backups/polym/<thời điểm>
+# hoặc chép tay bản backup ở trên:
+sudo install -m 0755 -o root -g root ~/polym-backup/gateway-20261213/polym-* /usr/local/bin/ && sudo systemctl restart polym-gateway
+```
+
+Kiểm sau deploy (qua VPN): `GET /users` trả danh sách theo `specs/006-p2p-file-transfer/contracts/gateway-users.md`,
+`GET /peers` có `user_id`.
+
 ## Việc còn mở
 
 | Việc | Làm ở feature |
