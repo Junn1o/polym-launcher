@@ -40,8 +40,10 @@ base64 không rỗng. Sai bất kỳ trường bắt buộc nào → `ManifestEr
 | `current` | string | bản đang chạy |
 | `phase` | `idle` \| `checking` \| `up_to_date` \| `available` \| `downloading` \| `ready` \| `installing` \| `error` | |
 | `available` | `{ version, notes, required: bool }` \| null | còn giữ khi đang tải/lỗi |
+| `prompt` | bool | true khi bản mới được thấy lúc mở hoặc khi bấm kiểm; false khi chỉ lần kiểm định kỳ thấy (toast, không hộp thoại) |
 | `progress` | `{ received, total }` \| null | khi `downloading` |
 | `error` | `LauncherError` \| null | khi `error` |
+| `disk_needed` | số byte \| null | khi `UPDATE_DISK_FULL`: kích thước gói + 50 MiB |
 | `fedora_url` | string \| null | chỉ Fedora |
 | `just_updated` | string \| null | "Đã cập nhật lên X", một lần |
 | `checked_at` | RFC 3339 \| null | lần kiểm thành công gần nhất |
@@ -74,9 +76,9 @@ chỉ được coi là `ready` sau khi `verify` đạt trong phiên hiện tại
 | Mã | Câu cho người dùng | Hiện khi |
 |---|---|---|
 | `UPDATE_DOWNLOAD` | Không tải được bản cập nhật. Kiểm tra kết nối rồi thử lại. | người dùng đang chờ hoặc bắt buộc |
-| `UPDATE_DISK_FULL` | Không đủ chỗ trống để tải bản cập nhật (cần {n}). | |
+| `UPDATE_DISK_FULL` | Không đủ chỗ trống để tải bản cập nhật (cần {n}). | `{n}` lấy từ `UpdateView.disk_needed` (mã lỗi không mang dữ liệu) |
 | `UPDATE_SIGNATURE` | Gói cập nhật không hợp lệ. Hãy báo admin. | |
 | `UPDATE_INSTALL` | Không cài được bản cập nhật. | |
 | `UPDATE_REQUIRED` | Cần cập nhật để tiếp tục sử dụng. | lệnh bị chặn khi khoá |
 
-`UPDATE_DOWNLOAD` có `retryable = true`. Lỗi manifest và `NoPackage` chỉ ghi log, không có mã cho UI.
+Lỗi manifest và `NoPackage` chỉ ghi log, không có mã cho UI.

@@ -147,7 +147,7 @@ Windows). Kiểm chữ ký (cốt lõi của US3) nằm ở Foundational vì US1
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T046 [P] Cập nhật `docs/design.md` mục 3.11 (manifest thật, tải nền 6 giờ, Fedora chỉ thông báo, script phát hành) và mục bảng màn (bỏ màn Cài đặt, "Kiểm tra cập nhật" ở Tài khoản)
+- [X] T046 [P] Cập nhật `docs/design.md` mục 3.11 (manifest thật, tải nền 6 giờ, Fedora chỉ thông báo, script phát hành) và mục bảng màn (bỏ màn Cài đặt, "Kiểm tra cập nhật" ở Tài khoản)
 - [ ] T047 Kiểm cục bộ: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (chạy nền, log ra scratchpad), `npm --prefix launcher run check`, `npm --prefix launcher test`; đảm bảo `UPDATE_PUBKEY` là khoá thật (T004)
 - [ ] T048 E2E theo `specs/008-launcher-self-update/quickstart.md` mục 2–4 (12 kịch bản): xác minh relaunch sau cài (`/R`, research R7; fallback `installer_args(["/R"])`), ổ và credential còn sau cập nhật (hook T042), không UAC, thời gian < 2 phút; đo bộ cài và RAM
 - [ ] T049 Ghi kết quả vào `docs/spikes.md` mục "E2E của 008", cập nhật `docs/handoff.md`, đánh dấu task; hỏi người dùng trước khi mở PR `008-launcher-self-update` → `master`
