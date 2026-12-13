@@ -186,7 +186,7 @@ tên file, dải IP, resume, hộp thư, lịch sử và gateway `GET /users`. T
 - [X] T065 Chạy `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`; sửa đến khi xanh
 - [ ] T066 Build bộ cài (`npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`), cài lên máy dev và máy thứ hai (hoặc profile `test`)
 - [ ] T067 E2E theo `specs/006-p2p-file-transfer/quickstart.md` mục 3 và 4: 16 kịch bản, SC-002 (P2P so với SMB), kích thước bộ cài, RAM `polym-launcher.exe` idle và WebView2; xác minh cửa sổ nổi lên khi offer tới (research R10)
-- [ ] T068 Ghi kết quả vào `docs/spikes.md` mục "E2E của 006", cập nhật `docs/handoff.md`, đánh dấu các task đã xong; hỏi người dùng trước khi mở PR `006-p2p-file-transfer` → `master`
+- [X] T068 Ghi kết quả vào `docs/spikes.md` mục "E2E của 006", cập nhật `docs/handoff.md`, đánh dấu các task đã xong; hỏi người dùng trước khi mở PR `006-p2p-file-transfer` → `master`
 
 ---
 

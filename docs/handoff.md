@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-11 (006 đã implement T001–T065, còn server, bộ cài, E2E)
+# Bàn giao phiên làm việc — 2026-12-13 (006 đã deploy gateway, E2E một máy; còn E2E hai máy)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -15,9 +15,9 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - PR #8 (`fix-welcome-poll-and-remap`, 2 lỗi ngoài 005) đã merge vào `master` (`5cc61fe`).
 
 Việc tiếp theo, theo thứ tự (chi tiết ở mục 4c):
-1. Nhánh `006-p2p-file-transfer` (từ `master` `5cc61fe`), commit cuối `49dc530`, **chưa push**. T001–T065 xong trừ
-   T052. Còn: T052 cập nhật gateway trên server, T066 build bộ cài, T067 E2E, T068 ghi kết quả rồi hỏi trước khi
-   mở PR `006-p2p-file-transfer` → `master`.
+1. Nhánh `006-p2p-file-transfer` (từ `master` `5cc61fe`) đã push, CI xanh. Gateway của 006 đã chạy trên server.
+   E2E một máy xong (`docs/spikes.md` "E2E của 006"). Còn: kịch bản 2–11, 15, 16 và SC-002 cần máy Windows thứ
+   hai (người dùng chưa có); hỏi người dùng trước khi mở PR `006-p2p-file-transfer` → `master`.
 2. Việc còn mở của 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007, 008 mới có `spec.md`.
 - Comment nhắc lại code đã dọn (`649d42a`, theo skill `no-comment`); các comment còn lại đã đọc và giữ.
 - Máy dev: launcher đã thoát; `app.exe` (tool ẩn của E2E) có thể còn chạy. `launcher.toml` server vẫn bản E2E.
@@ -139,7 +139,11 @@ Code:
 - Test: `crates/polym-core/tests/transfer_*.rs`, `private_directory.rs`, `support/transfer.rs` (`node()`, fake),
   ca mới trong `redaction.rs`, `gateway/tests/contract_private.rs`, `launcher/tests/transfers.test.ts`.
 
-Việc còn lại:
+Việc còn lại (cập nhật 2026-12-13): T052 xong, T068 xong. T066 thiếu cài máy thứ hai; T067 thiếu kịch bản 2–11,
+15, 16, SC-002 (cần máy B; kịch bản 7 người dùng cho phép Claude chạy `netbird down`/`up`). Repo trên server giờ ở
+nhánh `006-p2p-file-transfer`. Máy dev: profile `test` là tài khoản Google, `test1` là user local `test1` (không có
+profile cho user `test`). Phần dưới là ghi chú gốc.
+
 1. **T052 — gateway trên server** (cần cho hộp thư và `user_id`). Push nhánh trước. Cách deploy của 001–005 chưa ghi
    ở đây: xem lại `server/lib/gateway.sh` (`install.sh --bin-dir <thư mục có polym-gateway, polym-admin>` chép vào
    `/usr/local/bin`). Trước khi người dùng chạy (sudo bị chế độ auto chặn): ghi vào `docs/spikes.md` lệnh backup

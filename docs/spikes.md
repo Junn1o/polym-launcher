@@ -381,6 +381,32 @@ Kết quả 2026-12-13: chạy xong, backup `/var/backups/polym/20261213-230027`
 `GET /peers` 3 máy, đều có `user_id`. Repo trên server chuyển từ `fix/samba-bind-all` (còn commit `e7249bc` chưa
 push, nội dung đã có ở `master`) sang `006-p2p-file-transfer`.
 
+## E2E của 006-p2p-file-transfer (2026-12-13, một máy)
+
+Chỉ có máy dev (không có máy B), client NetBird 0.85.1 (tự cập nhật trong lúc chạy), server 0.85.0, gateway của
+006. Bản release `cfdbfa0` cài bằng bộ cài NSIS. UI lái qua CDP; lệnh gửi gọi thẳng `transfer_send_inbox` vì hộp
+chọn file là hộp thoại Windows. Profile `test` là tài khoản Google, profile `test1` là user local `test1`.
+
+| # | Kết quả |
+|---|---|
+| 1 | Đạt: thẻ mời bật hiện; bấm "Bật" → listener `100.89.0.35:47800` trong ~2 s, không chạy elevated. Quy tắc `Netbird`: In, LocalIP `100.89.0.35/32`, Domain/Private/Public, Allow. Chưa nhìn: có UAC không, tooltip khay |
+| 2–10 | Chưa kiểm (cần máy B) |
+| 11 | Một nửa: tắt "Nhận file" → cổng đóng, `Test-NetConnection` `False`. Gợi ý hộp thư bên gửi cần máy B |
+| 12 | Đạt: `default` gửi 2 file (3 MB + `ghi chú.txt`) cho `test1` → `P:\_inbox\<user_id test1>\20261213T160936Z-…\` có 2 file + `polym-meta.json`, mtime hôm nay, sha256 khớp |
+| 13 | Đạt: mở launcher dưới `test1` → "Bạn có 2 file từ Junnio" sau ~1,4 s; "Lưu về máy" → `Downloads\Polym\Junnio\`, sha256 khớp, batch trên server bị xoá. Toast chưa nhìn |
+| 14 | Đạt: 3 mục ("Nhận từ Junnio" Hoàn tất, 2 lần "Qua hộp thư"). "Mở thư mục" chưa bấm |
+| 15, 16 | Chưa kiểm (kéo-thả và nhận P2P cần người/máy B) |
+
+Đo:
+- Bộ cài NSIS 5,23 MiB (trước 006: 4,19 MiB; ngưỡng 15 MB). Tăng 1,04 MiB, quá mức ước tính +0,3–0,6 MiB.
+- RAM idle 2 phút ở Trang chủ, "Nhận file" bật: `polym-launcher.exe` 11,0 MB private (cổng 80 MB); cả WebView2
+  227,8 MB (004: ~174 MB).
+- SC-002 (P2P so với SMB): chưa đo, cần máy B.
+
+Ghi chú:
+- Danh sách người nhận có user tên `PAT` (không phải service user theo NetBird nên không bị lọc).
+- Batch gửi nhầm cho user `test` (không có profile) đã xoá tay trên server.
+
 ## Việc còn mở
 
 | Việc | Làm ở feature |
