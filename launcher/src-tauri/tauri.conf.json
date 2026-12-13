@@ -39,5 +39,12 @@
     "linux": {
       "rpm": { "depends": ["webkit2gtk4.1", "libayatana-appindicator-gtk3"] }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk3NEZDNjM2ODFDNTI1NkYKUldSdkpjV0JOc1pQbDF4TFgrQTlSeCtxZ3cwMW9pTU5JQmM2S09NOWt1TEhEY2xrRTcyMzlhaHAK",
+      "endpoints": ["http://100.89.253.110:7000/release"],
+      "windows": { "installMode": "passive" }
+    }
   }
 }

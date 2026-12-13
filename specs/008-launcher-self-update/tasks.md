@@ -31,7 +31,7 @@ Windows). Kiểm chữ ký (cốt lõi của US3) nằm ở Foundational vì US1
 - [ ] T001 Thêm `semver = "1"` và `minisign-verify = "0.2"` vào `crates/polym-core/Cargo.toml`; thêm `tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }` dưới `[target.'cfg(windows)'.dependencies]` trong `launcher/src-tauri/Cargo.toml` (R1, R13); `cargo tree -p polym-launcher -i zip` không còn `zip`
 - [ ] T002 [P] Tạo khung `crates/polym-core/src/update/{mod.rs,manifest.rs,verify.rs,download.rs,worker.rs}` và `pub mod update;` trong `crates/polym-core/src/lib.rs`
 - [ ] T003 [P] Sinh cặp khoá **chỉ cho test** bằng `npm --prefix launcher run tauri signer generate -- -w <scratchpad>\test.key` (không mật khẩu), ký một file mẫu 1 KiB bằng `tauri signer sign`; commit `crates/polym-core/tests/fixtures/update/{test.pub,sample.bin,sample.bin.sig}` và ghi trong `README` của thư mục rằng khoá riêng test đã huỷ (R6)
-- [ ] T004 Nhờ người dùng sinh khoá thật có mật khẩu (`-w $HOME\.polym\updater.key`) và gửi khoá công khai; đặt vào `plugins.updater.pubkey` trong `launcher/src-tauri/tauri.conf.json` cùng `endpoints: ["http://100.89.253.110:7000/release"]`, `windows.installMode: "passive"`; giữ `bundle.createUpdaterArtifacts` không bật (R11). Khi chưa có khoá thật: dùng khoá test của T003 và ghi nhớ thay trước T047
+- [X] T004 Nhờ người dùng sinh khoá thật có mật khẩu (`-w $HOME\.polym\updater.key`) và gửi khoá công khai; đặt vào `plugins.updater.pubkey` trong `launcher/src-tauri/tauri.conf.json` cùng `endpoints: ["http://100.89.253.110:7000/release"]`, `windows.installMode: "passive"`; giữ `bundle.createUpdaterArtifacts` không bật (R11).
 
 ---
 
