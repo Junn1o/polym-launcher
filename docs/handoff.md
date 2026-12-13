@@ -1,36 +1,98 @@
-# Bàn giao phiên làm việc — 2026-12-13 (006 đã deploy gateway, E2E một máy; còn E2E hai máy)
+# Bàn giao phiên làm việc — 2026-12-14 (008 đã code xong, đang E2E; vừa tìm và sửa lỗi panic lúc khởi động)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- 001–004 đã merge vào `master` (`946f00f`, PR #6).
-- 005 đã merge vào `master` (`dc38988`, PR #7). `master` không bật branch protection.
-  `.specify/feature.json` (bị gitignore) trỏ `specs/006-p2p-file-transfer`.
-- 005 `tasks.md`: T001–T052 xong. Kết quả E2E ở `docs/spikes.md` mục "E2E của 005" và S5 "Kết quả bước 5".
-- E2E tìm và sửa 3 lỗi: icon Lucide alias (`7dd9855`), CSP thiếu `blob:` cho icon ảnh (`bf7ee04`), log tool console
-  chạy lâu không cập nhật (`b8b0365`). Bản đang cài trên máy dev có `b8b0365`.
-- `launcher.toml` trên server vẫn là bản E2E (21 tool, mục 4); trả về bản gọn nếu cần.
-
-- PR #8 (`fix-welcome-poll-and-remap`, 2 lỗi ngoài 005) đã merge vào `master` (`5cc61fe`).
-
-Việc tiếp theo, theo thứ tự (chi tiết ở mục 4c):
-1. Nhánh `006-p2p-file-transfer` (từ `master` `5cc61fe`) đã push, CI xanh. Gateway của 006 đã chạy trên server.
-   E2E một máy xong (`docs/spikes.md` "E2E của 006"). Còn: kịch bản 2–11, 15, 16 và SC-002 cần máy Windows thứ
-   hai (người dùng chưa có); hỏi người dùng trước khi mở PR `006-p2p-file-transfer` → `master`.
-2. Việc còn mở của 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007, 008 mới có `spec.md`.
-- Comment nhắc lại code đã dọn (`649d42a`, theo skill `no-comment`); các comment còn lại đã đọc và giữ.
-- Máy dev: launcher đã thoát; `app.exe` (tool ẩn của E2E) có thể còn chạy. `launcher.toml` server vẫn bản E2E.
-- Kiểm tra cục bộ đều xanh trên `49dc530`: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
-  `cargo test --workspace` (51 suite), `npm --prefix launcher run check`, `npm --prefix launcher test`.
-- Thư mục build đã chuyển khỏi ổ `E:` (từng đầy, link lỗi `os error 112`) sang
-  `G:\DATA\Project\ProjectCache\polym-launcher\target`, đặt bằng `.cargo/config.toml` (`build.target-dir`) chỉ có
-  trên máy dev, bỏ qua qua `.git/info/exclude`. Bộ cài: `<target>\release-launcher\bundle\nsis\`. Clone mới cần tạo lại
-  file đó.
-- Server NetBird 0.85.0. 005 không đổi gì phía server; 006 đổi binary gateway (chưa deploy). `launcher.toml` mẫu ở
-  `docs/design.md` 5.2.
+- 001–006 đã merge vào `master` (006: PR #9, `83d6984`). `master` không bật branch protection.
+- Nhánh hiện tại `008-launcher-self-update` (từ `master` `83d6984`), đã push tới `46b25d3`; các commit sau chưa
+  push. `.specify/feature.json` (bị gitignore) trỏ `specs/008-launcher-self-update`.
+- 008: T001–T047 xong, còn T048 (E2E) và T049 (ghi kết quả, hỏi trước khi mở PR). Chi tiết ở mục 4d.
+- **Đang dở (2026-12-14 ~01:10):** build bộ cài 0.2.2 chạy nền (log
+  `C:\Users\nphan\AppData\Local\Temp\claude\s\596356791946\scratchpad\build022.log`). Bước kế tiếp ở mục 4d.
+- **Máy dev đang cài launcher 0.2.0 bị hỏng** (panic lúc khởi động, mục 4d). Cài 0.2.2 để có launcher chạy được.
+- **Server:** `/disk/polym/release/launcher/` đang có manifest 0.2.1 và `Polym_0.2.1_x64-setup.exe`, đều từ bản hỏng.
+  Chưa máy nào tải. Lần phát hành 0.2.3 thay manifest; file exe 0.2.1 nên xoá (hỏi người dùng).
+- Repo trên server (`/disk/polym-launcher`) đang ở nhánh `006-p2p-file-transfer` (chuyển từ `fix/samba-bind-all`,
+  nhánh đó còn commit `e7249bc` chưa push, nội dung đã có ở `master`).
+- 006: E2E một máy (`docs/spikes.md` "E2E của 006"); kịch bản P2P hai máy để kiểm khi chạy production (người dùng
+  chọn). Gateway của 006 đã deploy (backup `/var/backups/polym/20261213-230027`).
+- Việc còn mở khác: 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật); 007 mới có `spec.md`.
+- Thư mục build ở `G:\DATA\Project\ProjectCache\polym-launcher\target` (`.cargo/config.toml` chỉ có trên máy dev, bỏ
+  qua qua `.git/info/exclude`). Bộ cài: `<target>\release-launcher\bundle\nsis\`.
+- Server NetBird 0.85.0; client máy dev tự lên 0.85.1. `launcher.toml` server vẫn bản E2E của 005 (21 tool).
 - `gh` chỉ có trên server. Mở PR qua
-  `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước).
+  `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước). `gh` trên
+  server bản cũ: `gh run list` không có `-s`, lọc bằng `--json conclusion -q`.
+- Thư mục `.claude/skills/no-comment/` chưa track (của người dùng, đừng commit).
+
+## 4d. 008-launcher-self-update: đã làm và việc còn lại
+
+Tài liệu: `specs/008-launcher-self-update/` (spec có Clarifications 4 câu, plan, research R1–R13, data-model,
+contracts/ 5 file, quickstart 12 kịch bản, tasks 49 task). `docs/design.md` 3.11 đã sửa theo 008.
+
+Quyết định (clarify):
+- "Kiểm tra cập nhật" và số phiên bản ở màn Tài khoản (không có màn Cài đặt); StatusBar hiện `v<x>`.
+- Kiểm khi kết nối lần đầu, mỗi 6 giờ, khi bấm nút; thấy bản mới thì tải nền và kiểm chữ ký ngay. Bản tuỳ chọn tìm
+  thấy định kỳ: toast một lần, không popup.
+- Fedora chỉ thông báo, nút "Tải bản mới" mở RPM trên gateway bằng trình duyệt.
+- Ký trên máy dev: khoá `%USERPROFILE%\.polym\updater.key` (có mật khẩu, người dùng giữ; key id `974FC63681C5256F`).
+  Không bao giờ đọc file khoá riêng. Khoá công khai ở `tauri.conf.json` và `UPDATE_PUBKEY` (test giữ khớp).
+
+Code:
+- `crates/polym-core/src/update/`: `manifest.rs` (parse/build/decide), `verify.rs` (minisign qua base64),
+  `download.rs` (tải tiếp `.part` bằng Range, kiểm chữ ký, dọn bản cũ), `worker.rs` (actor: lịch, tải nền, install,
+  `required()`, `gate()` tắt nhận file khi bắt buộc). `private.rs`: `UpdateSource` cho `PrivateClient` (client tải
+  riêng, không timeout tổng, `read_timeout` 30 s). 5 mã `UPDATE_*`. `diag::update_line`.
+- `launcher/src-tauri/src/update_app.rs`: `AppInstaller` (plugin: `check()` rồi `install(bytes)`), `AppOs`.
+  `commands.rs`: 6 lệnh `update_*`, chặn `tool_run`/`transfer_send*`/`transfer_resume`/`inbox_save` bằng
+  `UPDATE_REQUIRED`, `forward_update` (toast, áp lại công tắc nhận file). `settings.rs`: `updated_from`.
+  `windows/hooks.nsh`: bỏ `--cleanup-drives` khi `$UpdateMode = 1`.
+- UI: `components/UpdateDialog.svelte`, `screens/UpdateRequired.svelte`, `lib/update.ts`, `lib/update.svelte.ts`,
+  StatusBar (`v<x>`, "Có bản mới"), khối phiên bản ở Tài khoản (`Home.svelte`), `ConfirmDialog` có `items`.
+- `scripts/release.ps1` (UTF-8 có BOM, PowerShell 5.1) + `crates/polym-core/examples/release_manifest.rs`.
+- Test: `crates/polym-core/tests/update_{manifest,decide,verify,worker}.rs`, `private_release.rs`,
+  `support/update.rs`, fixture `tests/fixtures/update/` (khoá test, khoá riêng đã huỷ), `launcher/tests/update.test.ts`.
+- Kiểm cục bộ xanh trên `46b25d3` (fmt, clippy, 56 suite Rust, svelte-check, 28 test UI). Chưa xem CI của lần push đó
+  (cần job Fedora: code `#[cfg(not(windows))]` chưa từng biên dịch).
+
+Đã xác minh từ mã nguồn (plugin 2.14.1, template NSIS trong `@tauri-apps/cli`): plugin bỏ qua trường lạ
+(`fedora`, `min_supported`); bộ cài nhận `/P /UPDATE /R`; khi cài đè, bộ cài chạy uninstaller cũ với `/UPDATE` nên
+hook 004 sẽ gỡ ổ nếu không chặn. Hook nằm trong uninstaller bản **cũ**: lần cài đè lên bản chưa có hook mới vẫn gỡ ổ.
+
+Lỗi tìm ở E2E (2026-12-14): **0.2.0 và 0.2.1 panic lúc khởi động** —
+`PluginInitialization("updater", "... endpoint must use a secure protocol like https")`. Sửa `a492205`: bật
+`plugins.updater.dangerousInsecureTransportProtocol` (gateway http trong VPN, gói luôn kiểm chữ ký); test
+`update_verify.rs` giữ cờ đi cùng endpoint http. Bài học: sau khi đổi cấu hình plugin, **mở thử bản build** trước khi
+nhờ người dùng phát hành (test không bắt được lỗi khởi tạo plugin). Bắt panic của bản release:
+`Start-Process <exe> -RedirectStandardError <file>`.
+
+Version: workspace đang `0.2.2` (`883e2a8`). Đổi version thì chạy `cargo update -q --workspace` để `Cargo.lock`
+khớp, rồi commit cả hai (script phát hành từ chối cây git chưa sạch, bỏ qua file chưa track).
+
+Việc còn lại, theo thứ tự:
+1. Build 0.2.2 xong → `Stop-Process -Name polym-launcher` (nếu còn), cài `Polym_0.2.2_x64-setup.exe /S`, **mở thử và
+   xác nhận không panic** (log `khởi động launcher version="0.2.2"` rồi trạng thái Connected).
+2. Nâng `0.2.3` (+ `cargo update --workspace`), commit, push nhánh.
+3. Người dùng chạy (hỏi mật khẩu khoá):
+   `powershell -NoProfile -ExecutionPolicy Bypass -File E:\Project\Project\polym-launcher\scripts\release.ps1
+   -Version 0.2.3 -MinSupported 0.2.2 -NotesFile <file>` (thêm `-DryRun` để thử). File ghi chú mẫu:
+   `C:\Users\nphan\AppData\Local\Temp\claude\s\596356791946\scratchpad\notes-0.2.1.txt` (sửa số phiên bản).
+   Hỏi người dùng có xoá `Polym_0.2.1_x64-setup.exe` trên server không.
+4. T048 E2E theo `quickstart.md` (12 kịch bản): mở 0.2.2 với CDP (mục 6), xem hộp thoại, "Cập nhật ngay", không UAC,
+   tự mở lại ở 0.2.3, ổ P:/R:/T: + credential còn (lần này đi từ 0.2.2 đã có hook mới). Kịch bản 6 (bắt buộc): phát
+   hành thêm bản với `MinSupported` cao hơn bản đang cài. Kịch bản 9 cần `netbird down` (người dùng đã cho phép ở
+   006; hỏi lại nếu bị chặn).
+5. T049: ghi `docs/spikes.md` mục "E2E của 008" (kể cả lỗi panic ở trên, bộ cài 0.2.0 5,38 MiB), cập nhật file này,
+   hỏi người dùng trước khi mở PR `008-launcher-self-update` → `master`.
+
+Ghi chú khác:
+- File trên thư mục release của server có quyền `rw-rw-rw-` (ACL mặc định `other::rwx` của thư mục). Gói giả bị chữ
+  ký chặn, nhưng manifest sửa được (đổi `min_supported` để khoá máy). Nên siết ACL qua `server/install.sh` (việc
+  riêng, hỏi người dùng).
+- `tauri.conf.json` không bật `createUpdaterArtifacts`; script bật bằng `--config <file JSON>` (PowerShell 5.1 làm
+  hỏng chuỗi JSON truyền thẳng cho exe).
+- Bản 0.1.0 đang cài ở các máy khác không có updater: bản đầu tiên có 008 phải cài tay.
 
 ## 2. Quy tắc bắt buộc (từ người dùng)
 
