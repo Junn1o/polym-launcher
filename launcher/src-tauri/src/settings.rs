@@ -17,6 +17,7 @@ struct Stored {
     receive_files: bool,
     receive_dir: Option<PathBuf>,
     receive_invite_dismissed: bool,
+    updated_from: Option<String>,
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -36,6 +37,7 @@ impl Default for Stored {
             receive_files: false,
             receive_dir: None,
             receive_invite_dismissed: false,
+            updated_from: None,
         }
     }
 }
@@ -94,6 +96,25 @@ impl Settings {
 
     pub fn set_last_account(&self, account: &AccountInfo) -> std::io::Result<()> {
         self.update(|s| s.last_account = Some(account.clone()))
+    }
+
+    // Written right before the installer runs (specs/008 research R7).
+    pub fn set_updated_from(&self, version: &str) -> std::io::Result<()> {
+        self.update(|s| s.updated_from = Some(version.to_string()))
+    }
+
+    // At start: the new version when the last install moved us forward, once; the key is always cleared.
+    pub fn take_updated_from(&self, current: &str) -> Option<String> {
+        let from = self.stored.lock().unwrap().updated_from.clone()?;
+        if let Err(e) = self.update(|s| s.updated_from = None) {
+            tracing::warn!(error = %e, "không xoá được dấu cập nhật");
+        }
+        if from == current {
+            tracing::warn!(version = current, "lần cài bản cập nhật trước không đổi phiên bản");
+            return None;
+        }
+        tracing::info!(from = %from, to = current, "đã cập nhật launcher");
+        Some(current.to_string())
     }
 }
 
@@ -199,7 +220,8 @@ mod tests {
                 "receive_dir",
                 "receive_files",
                 "receive_invite_dismissed",
-                "run_in_background"
+                "run_in_background",
+                "updated_from"
             ]
         );
         assert!(!raw.to_string().contains("key"), "{raw}");
@@ -272,6 +294,26 @@ mod tests {
 
         again.set_receive_dir(None);
         assert_eq!(again.receive_root(), downloads.join("Polym"));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn updated_from_shows_once() {
+        let dir = std::env::temp_dir().join(format!("polym-settings-update-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let s = Settings::load(path.clone());
+        assert_eq!(s.take_updated_from("0.2.0"), None);
+        s.set_updated_from("0.2.0").unwrap();
+        let again = Settings::load(path.clone());
+        assert_eq!(again.take_updated_from("0.2.1"), Some("0.2.1".into()));
+        assert_eq!(Settings::load(path.clone()).take_updated_from("0.2.1"), None);
+
+        again.set_updated_from("0.2.1").unwrap();
+        assert_eq!(Settings::load(path.clone()).take_updated_from("0.2.1"), None, "install did not change the version");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

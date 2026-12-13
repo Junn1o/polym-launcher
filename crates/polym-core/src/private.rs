@@ -9,9 +9,12 @@ use crate::onboard::{Idp, error_from};
 use crate::recovery::AccountInfo;
 use crate::secret::Secret;
 use crate::transfer::{Directory, PeerEntry, UserEntry};
+use crate::update::{Body, FetchStart, UpdateSource};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 pub const RESET_TIMEOUT: Duration = Duration::from_secs(20);
+// Downloads have no overall deadline; a stalled body fails after READ_TIMEOUT.
+const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 // The gateway reachable only inside the VPN; it knows the caller from the peer IP.
 #[async_trait]
@@ -33,6 +36,7 @@ pub struct SmbCredential {
 
 pub struct PrivateClient {
     http: reqwest::Client,
+    download: reqwest::Client,
     base: String,
 }
 
@@ -55,7 +59,12 @@ struct WireEnroll {
 impl PrivateClient {
     pub fn new(base: &str) -> Self {
         let http = reqwest::Client::builder().timeout(TIMEOUT).build().expect("reqwest client");
-        Self { http, base: base.trim_end_matches('/').to_string() }
+        let download = reqwest::Client::builder()
+            .connect_timeout(TIMEOUT)
+            .read_timeout(READ_TIMEOUT)
+            .build()
+            .expect("reqwest client");
+        Self { http, download, base: base.trim_end_matches('/').to_string() }
     }
 
     async fn send(&self, req: reqwest::RequestBuilder) -> Result<reqwest::Response, LauncherError> {
@@ -118,5 +127,51 @@ impl Directory for PrivateClient {
             .post(format!("{}/presence", self.base))
             .json(&serde_json::json!({ "receiving": receiving }));
         self.send(req).await.map(|_| ())
+    }
+}
+
+#[async_trait]
+impl Body for reqwest::Response {
+    async fn chunk(&mut self) -> Result<Option<bytes::Bytes>, LauncherError> {
+        reqwest::Response::chunk(self).await.map_err(|e| {
+            let err = LauncherError::from_reqwest(&e);
+            tracing::warn!(error = %e.without_url(), "tải gói cập nhật bị ngắt");
+            err
+        })
+    }
+}
+
+// specs/008-launcher-self-update research R5: the gateway serves /release/{file} with Range support.
+#[async_trait]
+impl UpdateSource for PrivateClient {
+    async fn manifest(&self) -> Result<Vec<u8>, LauncherError> {
+        let resp = self.send(self.http.get(format!("{}/release", self.base))).await?;
+        let bytes = resp.bytes().await.map_err(|e| LauncherError::from_reqwest(&e.without_url()))?;
+        Ok(bytes.to_vec())
+    }
+
+    async fn size(&self, url: &url::Url) -> Result<u64, LauncherError> {
+        let resp = self.send(self.http.head(url.clone())).await?;
+        resp.headers()
+            .get(reqwest::header::CONTENT_LENGTH)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse().ok())
+            .ok_or(LauncherError::ServerError)
+    }
+
+    async fn fetch(&self, url: &url::Url, from: u64) -> Result<(FetchStart, Box<dyn Body>), LauncherError> {
+        let req = self.download.get(url.clone()).header(reqwest::header::RANGE, format!("bytes={from}-"));
+        let resp = req.send().await.map_err(|e| {
+            let err = LauncherError::from_reqwest(&e);
+            tracing::warn!(error = %e.without_url(), "không tải được gói cập nhật");
+            err
+        })?;
+        let start = match resp.status().as_u16() {
+            206 => FetchStart::Partial,
+            416 => FetchStart::Complete,
+            s if (200..300).contains(&s) => FetchStart::Full,
+            _ => return Err(error_from(resp).await),
+        };
+        Ok((start, Box::new(resp)))
     }
 }
