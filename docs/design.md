@@ -166,7 +166,7 @@ START
 
 ### 3.3 Cài NetBird (Windows)
 - Lấy release mới nhất từ `https://api.github.com/repos/netbirdio/netbird/releases/latest`, chọn asset `netbird_installer_<VER>_windows_<amd64|arm64>.msi`, verify checksum.
-- Gọi `polym-helper.exe install-netbird --msi <path>`: chạy `msiexec /i … /quiet /norestart`, đợi service chạy, rồi tạo firewall rule P2P (xem 3.9).
+- Gọi `polym-helper.exe install-netbird --msi <path>`: chạy `msiexec /i … /quiet /norestart`, đợi service chạy. Không cần rule P2P riêng: NetBird client tự tạo rule `Netbird` cho IP NetBird (xem 3.9).
 - Có tuỳ chọn cấu hình để ghi `HKLM\Software\Policies\NetBird` → `ManagementURL` nhằm khoá server (mặc định: bật).
 - **Không dùng setup key** cho máy user, để peer luôn gắn với user.
 
@@ -246,7 +246,7 @@ START
   - sửa `[global]` thành `map to guest = never` và thêm `wide links = no` (hiện là `Bad User` và `Yes`);
   - đảm bảo client VPN tới được smbd. Với `bind interfaces only = yes`, smbd chỉ listen `127.0.0.1:445` kể cả khi `wt0` đã có IP. Cách xử lý: `bind interfaces only = no`, nftables chặn 139/445 ngoài `wt0`/`lo` (bước firewall chạy trước Samba), drop-in `After=netbird.service`, kiểm tra sau cài bằng `ss -ltn | grep ':445'`;
   - không đụng share `[polym]` cũ.
-- `share/`: cron xoá file cũ hơn N ngày (mặc định 7). Có cấu trúc `share/_inbox/<user-slug>/` dùng cho fallback P2P.
+- `share/`: cron xoá file cũ hơn N ngày (mặc định 7). Có cấu trúc `share/_inbox/<user_id>/` dùng cho fallback P2P.
 - NetBird ACL: group user → peer `polym-server` cho TCP 445 và 7000. Nếu policy mặc định "All" vẫn bật thì không cần thêm.
 
 ### 3.8 Chạy tool trực tiếp từ ổ mạng (D11)
@@ -264,14 +264,14 @@ START
 - Fedora: feature 005 ẩn bảng công cụ ("Công cụ chưa hỗ trợ trên Fedora"). Dự kiến sau này: hỗ trợ `kind = "exe"` khi có `entry_linux`, và Python khi có `runtime_linux` hoặc python3 của hệ thống. Bỏ qua `bat`.
 
 ### 3.9 Gửi file P2P
-- **Danh bạ**: private `GET /peers` trả về các peer online: tên hiển thị, user, IP NetBird, launcher có đang bật nhận file không (heartbeat 30 giây qua `POST /presence`).
-- **Receiver**: khi launcher mở và "Nhận file" đang bật, nó listen `TCP 47800` **chỉ trên IP NetBird**. Firewall rule do helper tạo lúc cài: inbound TCP 47800, remote address là dải NetBird (đọc từ `netbird status`, mặc định `100.64.0.0/10`), mọi profile.
+- **Danh bạ**: private `GET /peers` trả về các peer online: tên hiển thị, `user_id`, user, IP NetBird, launcher có đang bật nhận file không (heartbeat 30 giây qua `POST /presence`). `GET /users` trả mọi user đã duyệt, không bị khoá (cho hộp thư).
+- **Receiver**: khi launcher mở và "Nhận file" đang bật (mặc định tắt), nó listen `TCP 47800` **chỉ trên IP NetBird**. Không tạo firewall rule: NetBird client tự thêm rule `Netbird` cho phép inbound tới IP NetBird, mọi profile (kiểm trên client 0.85). Launcher đóng ngay kết nối có IP nguồn ngoài `100.64.0.0/10`.
 - **Giao thức HTTP/1.1**:
-  1. `POST /offer {sender_name, sender_email, files:[{name,size,sha256}]}` → receiver hiện popup *Chấp nhận / Từ chối* (60 giây) → trả `{transfer_id}` hoặc 403.
-  2. `PUT /upload/{transfer_id}/{index}` gửi stream, header `Content-Range` để resume. `HEAD` để lấy số byte đã nhận.
-  3. Receiver verify sha256, lưu vào `Downloads\Polym\<sender>\`, rồi thông báo.
+  1. `POST /v1/offer {files:[{name,size,sha256}], resume_of?}` → receiver tra người gửi theo IP nguồn qua `/peers`, hiện popup *Chấp nhận / Từ chối* (60 giây) → trả `{transfer_id, received}` hoặc 403.
+  2. `PUT /v1/transfer/{transfer_id}/{index}` gửi stream, header `Content-Range` để resume. `HEAD` để lấy số byte đã nhận. `DELETE /v1/transfer/{id}` để huỷ.
+  3. Receiver verify sha256, lưu vào `Downloads\Polym\<sender>\`, rồi thông báo. Chi tiết: `specs/006-p2p-file-transfer/contracts/p2p-protocol.md`.
 - Receiver từ chối mọi IP nguồn không thuộc dải NetBird. Tên file được chuẩn hoá (chống path traversal).
-- **Fallback offline**: copy vào `P:\_inbox\<recipient-slug>\` kèm file `.meta.json`. Launcher của người nhận quét inbox lúc mở và báo "Bạn có N file".
+- **Fallback offline**: copy vào `P:\_inbox\<user_id NetBird>\<batch>\` kèm `polym-meta.json` (ghi sau cùng). Launcher của người nhận quét inbox khi ổ share sẵn sàng và mỗi 5 phút, báo "Bạn có N file". Cron xoá file `_inbox` sau 30 ngày.
 - UI: chọn người nhận (danh bạ) → kéo-thả file → thanh tiến trình. Có lịch sử gửi và nhận.
 
 ### 3.10 Đổi tên (D12)

@@ -33,6 +33,7 @@ async fn me_parses_account() {
     assert_eq!(me.idp, Idp::Local);
     assert_eq!(me.role, "user");
     assert!(me.can_reset);
+    assert_eq!(me.user_id, "u1");
 }
 
 #[tokio::test]

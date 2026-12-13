@@ -22,6 +22,7 @@ pub fn routes() -> Router<AppState> {
         .route("/password/reset", post(password::reset))
         .route("/peers", get(peers::list))
         .route("/presence", post(peers::presence))
+        .route("/users", get(peers::users))
         .route("/peer-name", put(peer_name::rename))
         .route("/release", get(release::manifest))
         .route("/release/{file}", get(release::file))

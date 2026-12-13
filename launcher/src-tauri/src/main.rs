@@ -8,6 +8,8 @@ mod logging;
 mod settings;
 #[cfg(windows)]
 mod tools_win;
+#[cfg(windows)]
+mod transfer_win;
 
 use std::sync::Arc;
 
@@ -22,6 +24,7 @@ use polym_core::onboard::OnboardClient;
 use polym_core::private::PrivateClient;
 use polym_core::site::Site;
 use polym_core::tools::worker::ToolsHandle;
+use polym_core::transfer::worker::TransferHandle;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindowBuilder};
@@ -46,9 +49,12 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let site = Site::default();
-            let settings = Arc::new(Settings::load(log_dir.with_file_name("settings.json")));
+            let downloads = app.path().download_dir().unwrap_or_default();
+            let settings =
+                Arc::new(Settings::load(log_dir.with_file_name("settings.json")).with_downloads(downloads));
             let private = Arc::new(PrivateClient::new(&site.private_base));
             let features = Arc::new(SharedFeatures::default());
             let deps = Deps {
@@ -65,16 +71,29 @@ fn main() {
                 Handle::start(deps)
             };
             commands::forward_snapshots(app.handle().clone(), handle.subscribe());
-            let drives = start_drives(&settings, private, &handle);
+            let drives = start_drives(&settings, private.clone(), &handle);
             if let Some(d) = &drives {
                 commands::forward_drives(app.handle().clone(), d.subscribe());
             }
-            let tools = drives.as_ref().and_then(|d| start_tools(&log_dir, d, &handle, features));
+            let tools = drives.as_ref().and_then(|d| start_tools(&log_dir, d, &handle, features.clone()));
             if let Some(t) = &tools {
                 commands::forward_tools(app.handle().clone(), t.subscribe());
                 commands::forward_runs(app.handle().clone(), t.events());
             }
-            app.manage(commands::Ctx { handle, drives, tools, log_dir: log_dir.clone(), settings });
+            let transfers = drives.as_ref().and_then(|d| {
+                start_transfers(app.handle(), &log_dir, &settings, private, &handle, d, features)
+            });
+            if let Some(t) = &transfers {
+                commands::forward_transfers(app.handle().clone(), t.subscribe());
+            }
+            app.manage(commands::Ctx {
+                handle,
+                drives,
+                tools,
+                transfers,
+                log_dir: log_dir.clone(),
+                settings,
+            });
             build_tray(app.handle())?;
             Ok(())
         })
@@ -111,6 +130,26 @@ fn main() {
             commands::run_log,
             commands::run_close,
             commands::run_seen,
+            commands::transfers_get,
+            commands::receive_set,
+            commands::receive_dir_set,
+            commands::receive_invite_dismiss,
+            commands::transfer_directory,
+            commands::transfer_send,
+            commands::transfer_send_inbox,
+            commands::inbox_save,
+            commands::transfer_to_inbox,
+            commands::inbox_skip,
+            commands::transfer_resume,
+            commands::transfer_retry_file,
+            commands::transfer_cancel,
+            commands::transfer_dismiss,
+            commands::offer_answer,
+            commands::transfer_history,
+            commands::paths_inspect,
+            commands::files_pick,
+            commands::folder_pick,
+            commands::reveal_path,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")
@@ -204,6 +243,71 @@ fn start_tools(
     None
 }
 
+// Sending files needs the receiver rules and the share drive of Windows (spec Clarify Q2: hidden on Fedora).
+#[cfg(windows)]
+fn start_transfers(
+    app: &AppHandle,
+    log_dir: &std::path::Path,
+    settings: &Arc<Settings>,
+    private: Arc<PrivateClient>,
+    handle: &Handle,
+    drives: &DrivesHandle,
+    features: Arc<SharedFeatures>,
+) -> Option<TransferHandle> {
+    use polym_core::transfer::worker::{TransferConfig, TransferDeps};
+
+    let deps = TransferDeps {
+        os: Arc::new(transfer_win::WinReceiveOs),
+        directory: private,
+        settings: settings.clone(),
+        notify: Arc::new(transfer_win::TauriNotify { app: app.clone() }),
+        features,
+        state_dir: log_dir.with_file_name("transfers"),
+        config: TransferConfig::default(),
+    };
+    let _rt = tauri::async_runtime::handle().inner().enter();
+    Some(TransferHandle::spawn(deps, handle.subscribe(), drives.subscribe()))
+}
+
+#[cfg(not(windows))]
+fn start_transfers(
+    _: &AppHandle,
+    _: &std::path::Path,
+    _: &Arc<Settings>,
+    _: Arc<PrivateClient>,
+    _: &Handle,
+    _: &DrivesHandle,
+    _: Arc<SharedFeatures>,
+) -> Option<TransferHandle> {
+    None
+}
+
+// While receiving, the tray icon carries a green dot and says so (spec FR-012).
+pub(crate) fn set_tray_receiving(app: &AppHandle, on: bool) {
+    let Some(tray) = app.tray_by_id("main") else { return };
+    let _ = tray.set_tooltip(Some(if on { "Polym — đang nhận file" } else { "Polym" }));
+    if let Some(icon) = app.default_window_icon() {
+        let _ = tray.set_icon(Some(if on { with_dot(icon) } else { icon.clone().to_owned() }));
+    }
+}
+
+fn with_dot(icon: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+    let (w, h) = (icon.width(), icon.height());
+    let mut rgba = icon.rgba().to_vec();
+    let r = (w.min(h) as f32 * 0.22).max(2.0);
+    let (cx, cy) = (w as f32 - r - 1.0, h as f32 - r - 1.0);
+    for y in 0..h {
+        for x in 0..w {
+            let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+            if dx * dx + dy * dy <= r * r {
+                let i = ((y * w + x) * 4) as usize;
+                rgba[i..i + 4].copy_from_slice(&[0x1f, 0x8a, 0x4c, 0xff]);
+            }
+        }
+    }
+    tauri::image::Image::new_owned(rgba, w, h)
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Mở Polym", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
@@ -233,7 +337,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn show_main(app: &AppHandle) {
+pub(crate) fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();

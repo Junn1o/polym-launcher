@@ -12,6 +12,9 @@ const ALL: ErrorCode[] = [
   "SMB_UNREACHABLE", "SMB_AUTH", "DRIVE_LETTER_TAKEN", "SMB_CONFLICT", "DRIVE_IN_USE", "SMB_DENIED",
   "SMB_SECURITY", "SMB_OTHER", "DRIVE_ELEVATED",
   "TOOL_DRIVE_NOT_READY", "TOOL_RUNTIME_MISSING", "TOOL_ENTRY_MISSING", "TOOL_START_FAILED", "TOOL_FAILED",
+  "P2P_UNREACHABLE", "P2P_DECLINED", "P2P_TIMEOUT", "P2P_NOT_RECEIVING", "P2P_NO_SPACE", "P2P_HASH_MISMATCH",
+  "P2P_INTERRUPTED", "P2P_FILE_CHANGED", "P2P_FILE_READ", "P2P_PORT_BUSY", "P2P_OLD_VERSION", "P2P_BUSY",
+  "INBOX_NOT_READY", "INBOX_WRITE", "INBOX_HASH_MISMATCH", "FILE_GONE",
 ];
 
 describe("messages", () => {
@@ -84,5 +87,26 @@ describe("messages", () => {
     expect(ERRORS.TOOL_RUNTIME_MISSING.text).toBe("Thiếu môi trường chạy cho công cụ này. Hãy báo admin.");
     expect(ERRORS.TOOL_ENTRY_MISSING.text).toBe("Không tìm thấy file của công cụ. Hãy báo admin.");
     expect(messageFor("TOOL_FAILED", undefined, "Resize ảnh")!.text).toBe("Resize ảnh gặp lỗi.");
+  });
+
+  // specs/006-p2p-file-transfer/contracts/ui-screens.md
+  it("uses the exact send-file sentences", () => {
+    const n = { name: "Bình" };
+    expect(messageFor("P2P_DECLINED", undefined, undefined, n)!.text).toBe("Bình đã từ chối");
+    expect(messageFor("P2P_TIMEOUT", undefined, undefined, n)!.text).toBe("Bình không phản hồi");
+    expect(messageFor("P2P_NO_SPACE", undefined, undefined, n)!.text).toBe("Máy của Bình không đủ chỗ trống");
+    expect(messageFor("P2P_UNREACHABLE", undefined, undefined, n)!.text).toBe(
+      "Không gửi trực tiếp được cho Bình. Bạn có thể gửi vào hộp thư.",
+    );
+    expect(messageFor("P2P_HASH_MISMATCH", undefined, undefined, { file: "a.xlsx" })!.text).toBe(
+      "File a.xlsx bị lỗi khi truyền",
+    );
+    expect(messageFor("P2P_OLD_VERSION", undefined, undefined, n)!.text).toBe("Máy của Bình cần cập nhật Polym");
+    expect(ERRORS.P2P_INTERRUPTED.retry).toBe("Gửi tiếp");
+    expect(messageFor("P2P_DECLINED")!.text).toBe("người nhận đã từ chối");
+    for (const code of ALL) {
+      const m = messageFor(code, "T", "x", { name: "A", file: "f" });
+      if (m) expect(m.text, code).not.toMatch(/\{[A-Z]\}/);
+    }
   });
 });

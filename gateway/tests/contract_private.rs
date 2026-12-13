@@ -209,7 +209,7 @@ async fn peers_lists_online_user_peers_except_the_caller() {
     let bob = list.as_array().unwrap().iter().find(|p| p["peer_id"] == "p-bob").unwrap();
     assert_eq!(
         bob,
-        &json!({ "peer_id": "p-bob", "peer_name": "May-Bob", "user_name": "Bob", "email": "bob@gmail.test",
+        &json!({ "peer_id": "p-bob", "peer_name": "May-Bob", "user_id": "u-bob", "user_name": "Bob", "email": "bob@gmail.test",
                  "ip": "100.89.0.3", "receiving": false })
     );
 }
@@ -293,4 +293,23 @@ async fn peer_name_upstream_failure_is_503() {
     let r = call(&env.private(), ALICE, put_name("may-moi")).await;
     assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(r.code(), "UPSTREAM_UNAVAILABLE");
+}
+
+// specs/006-p2p-file-transfer/contracts/gateway-users.md
+#[tokio::test]
+async fn users_lists_approved_people_for_the_mailbox() {
+    let env = TestEnv::new().await;
+    let r = call(&env.private(), ALICE, support::get("/users")).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(
+        r.json(),
+        json!([
+            { "user_id": "u-admin", "name": "Admin", "email": "admin@example.test" },
+            { "user_id": "u-bob", "name": "Bob", "email": "bob@gmail.test" },
+            { "user_id": "u-erin", "name": "Erin", "email": "erin@example.test" },
+            { "user_id": "u-owner", "name": "Owner", "email": "owner@example.test" },
+        ])
+    );
+    let r = call(&env.private(), STRANGER, support::get("/users")).await;
+    assert_eq!((r.status, r.code()), (StatusCode::FORBIDDEN, "UNKNOWN_PEER".to_string()));
 }

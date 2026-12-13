@@ -4,6 +4,7 @@ use std::sync::Mutex;
 
 use polym_core::drives::{DriveConfig, DriveKind, Letters};
 use polym_core::recovery::{AccountInfo, is_valid_device_id, new_device_id};
+use polym_core::transfer::ReceiveSettings;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -13,6 +14,9 @@ struct Stored {
     device_id: String,
     last_account: Option<AccountInfo>,
     drives: StoredDrives,
+    receive_files: bool,
+    receive_dir: Option<PathBuf>,
+    receive_invite_dismissed: bool,
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -29,6 +33,9 @@ impl Default for Stored {
             device_id: String::new(),
             last_account: None,
             drives: StoredDrives::default(),
+            receive_files: false,
+            receive_dir: None,
+            receive_invite_dismissed: false,
         }
     }
 }
@@ -38,6 +45,7 @@ impl Default for Stored {
 pub struct Settings {
     path: PathBuf,
     stored: Mutex<Stored>,
+    downloads: PathBuf,
 }
 
 impl Settings {
@@ -53,7 +61,13 @@ impl Settings {
                 tracing::warn!(error = %e, "không ghi được mã máy");
             }
         }
-        Self { path, stored: Mutex::new(stored) }
+        Self { path, stored: Mutex::new(stored), downloads: PathBuf::new() }
+    }
+
+    // The user's Downloads folder, under which received files go unless another folder was chosen.
+    pub fn with_downloads(mut self, dir: PathBuf) -> Self {
+        self.downloads = dir;
+        self
     }
 
     fn update(&self, f: impl FnOnce(&mut Stored)) -> std::io::Result<()> {
@@ -108,6 +122,38 @@ impl DriveConfig for Settings {
     }
 }
 
+impl ReceiveSettings for Settings {
+    fn receive_files(&self) -> bool {
+        self.stored.lock().unwrap().receive_files
+    }
+
+    fn set_receive_files(&self, on: bool) {
+        if let Err(e) = self.update(|s| s.receive_files = on) {
+            tracing::warn!(error = %e, "không ghi được cài đặt nhận file");
+        }
+    }
+
+    fn receive_root(&self) -> PathBuf {
+        self.stored.lock().unwrap().receive_dir.clone().unwrap_or_else(|| self.downloads.join("Polym"))
+    }
+
+    fn set_receive_dir(&self, dir: Option<PathBuf>) {
+        if let Err(e) = self.update(|s| s.receive_dir = dir) {
+            tracing::warn!(error = %e, "không ghi được thư mục nhận file");
+        }
+    }
+
+    fn invite_dismissed(&self) -> bool {
+        self.stored.lock().unwrap().receive_invite_dismissed
+    }
+
+    fn dismiss_invite(&self) {
+        if let Err(e) = self.update(|s| s.receive_invite_dismissed = true) {
+            tracing::warn!(error = %e, "không ghi được cài đặt nhận file");
+        }
+    }
+}
+
 fn write(path: &Path, stored: &Stored) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
@@ -144,7 +190,18 @@ mod tests {
         let raw: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let mut fields: Vec<_> = raw.as_object().unwrap().keys().cloned().collect();
         fields.sort();
-        assert_eq!(fields, ["device_id", "drives", "last_account", "run_in_background"]);
+        assert_eq!(
+            fields,
+            [
+                "device_id",
+                "drives",
+                "last_account",
+                "receive_dir",
+                "receive_files",
+                "receive_invite_dismissed",
+                "run_in_background"
+            ]
+        );
         assert!(!raw.to_string().contains("key"), "{raw}");
 
         std::fs::write(&path, "not json").unwrap();
@@ -187,6 +244,34 @@ mod tests {
 
         std::fs::write(&path, r#"{"drives":{"letters":{"share":"a","release":"R","tool":"T"}}}"#).unwrap();
         assert_eq!(Settings::load(path.clone()).letters(), Letters::default());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn receive_settings_default_off_and_round_trip() {
+        let dir = std::env::temp_dir().join(format!("polym-settings-receive-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, r#"{"run_in_background":true}"#).unwrap();
+
+        let downloads = PathBuf::from(r"C:\Users\an\Downloads");
+        let old = Settings::load(path.clone()).with_downloads(downloads.clone());
+        assert!(!old.receive_files(), "nhận file mặc định tắt");
+        assert!(!old.invite_dismissed());
+        assert_eq!(old.receive_root(), downloads.join("Polym"));
+
+        old.set_receive_files(true);
+        old.set_receive_dir(Some(PathBuf::from(r"D:\Nhan")));
+        old.dismiss_invite();
+        let again = Settings::load(path.clone()).with_downloads(downloads.clone());
+        assert!(again.receive_files());
+        assert!(again.invite_dismissed());
+        assert_eq!(again.receive_root(), PathBuf::from(r"D:\Nhan"));
+
+        again.set_receive_dir(None);
+        assert_eq!(again.receive_root(), downloads.join("Polym"));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

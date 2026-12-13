@@ -112,12 +112,27 @@ pub struct AccountInfo {
     pub idp: Idp,
     pub role: String,
     pub can_reset: bool,
+    // NetBird user id; names the user's mailbox folder. Empty in settings saved before 006.
+    #[serde(default)]
+    pub user_id: String,
 }
 
 impl AccountInfo {
     pub fn new(email: &str, name: &str, idp: Idp, role: &str) -> Self {
         let can_reset = idp == Idp::Local && !is_admin_role(role);
-        Self { email: email.into(), name: name.into(), idp, role: role.into(), can_reset }
+        Self {
+            email: email.into(),
+            name: name.into(),
+            idp,
+            role: role.into(),
+            can_reset,
+            user_id: String::new(),
+        }
+    }
+
+    pub fn with_user_id(mut self, id: &str) -> Self {
+        self.user_id = id.into();
+        self
     }
 
     pub fn is_admin(&self) -> bool {

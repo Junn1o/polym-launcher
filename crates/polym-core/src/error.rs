@@ -74,13 +74,45 @@ pub enum LauncherError {
     ToolStartFailed,
     #[error("TOOL_FAILED")]
     ToolFailed,
+    #[error("P2P_UNREACHABLE")]
+    P2pUnreachable,
+    #[error("P2P_DECLINED")]
+    P2pDeclined,
+    #[error("P2P_TIMEOUT")]
+    P2pTimeout,
+    #[error("P2P_NOT_RECEIVING")]
+    P2pNotReceiving,
+    #[error("P2P_NO_SPACE")]
+    P2pNoSpace,
+    #[error("P2P_HASH_MISMATCH")]
+    P2pHashMismatch,
+    #[error("P2P_INTERRUPTED")]
+    P2pInterrupted,
+    #[error("P2P_FILE_CHANGED")]
+    P2pFileChanged,
+    #[error("P2P_FILE_READ")]
+    P2pFileRead,
+    #[error("P2P_PORT_BUSY")]
+    P2pPortBusy,
+    #[error("P2P_OLD_VERSION")]
+    P2pOldVersion,
+    #[error("P2P_BUSY")]
+    P2pBusy,
+    #[error("INBOX_NOT_READY")]
+    InboxNotReady,
+    #[error("INBOX_WRITE")]
+    InboxWrite,
+    #[error("INBOX_HASH_MISMATCH")]
+    InboxHashMismatch,
+    #[error("FILE_GONE")]
+    FileGone,
     // Internal only: the private gateway did not recognise this peer, so the caller falls back to the key path.
     #[error("UNKNOWN_PEER")]
     UnknownPeer,
 }
 
 impl LauncherError {
-    pub const ALL: [LauncherError; 36] = [
+    pub const ALL: [LauncherError; 52] = [
         Self::NotInvite,
         Self::InviteExpired,
         Self::InviteInvalid,
@@ -117,6 +149,22 @@ impl LauncherError {
         Self::ToolEntryMissing,
         Self::ToolStartFailed,
         Self::ToolFailed,
+        Self::P2pUnreachable,
+        Self::P2pDeclined,
+        Self::P2pTimeout,
+        Self::P2pNotReceiving,
+        Self::P2pNoSpace,
+        Self::P2pHashMismatch,
+        Self::P2pInterrupted,
+        Self::P2pFileChanged,
+        Self::P2pFileRead,
+        Self::P2pPortBusy,
+        Self::P2pOldVersion,
+        Self::P2pBusy,
+        Self::InboxNotReady,
+        Self::InboxWrite,
+        Self::InboxHashMismatch,
+        Self::FileGone,
     ];
 
     pub fn code(&self) -> &'static str {
@@ -157,6 +205,22 @@ impl LauncherError {
             Self::ToolEntryMissing => "TOOL_ENTRY_MISSING",
             Self::ToolStartFailed => "TOOL_START_FAILED",
             Self::ToolFailed => "TOOL_FAILED",
+            Self::P2pUnreachable => "P2P_UNREACHABLE",
+            Self::P2pDeclined => "P2P_DECLINED",
+            Self::P2pTimeout => "P2P_TIMEOUT",
+            Self::P2pNotReceiving => "P2P_NOT_RECEIVING",
+            Self::P2pNoSpace => "P2P_NO_SPACE",
+            Self::P2pHashMismatch => "P2P_HASH_MISMATCH",
+            Self::P2pInterrupted => "P2P_INTERRUPTED",
+            Self::P2pFileChanged => "P2P_FILE_CHANGED",
+            Self::P2pFileRead => "P2P_FILE_READ",
+            Self::P2pPortBusy => "P2P_PORT_BUSY",
+            Self::P2pOldVersion => "P2P_OLD_VERSION",
+            Self::P2pBusy => "P2P_BUSY",
+            Self::InboxNotReady => "INBOX_NOT_READY",
+            Self::InboxWrite => "INBOX_WRITE",
+            Self::InboxHashMismatch => "INBOX_HASH_MISMATCH",
+            Self::FileGone => "FILE_GONE",
             Self::UnknownPeer => "UNKNOWN_PEER",
         }
     }
@@ -175,6 +239,21 @@ impl Serialize for LauncherError {
     }
 }
 
+// Read back from the transfer state files, which store the code the UI saw.
+impl<'de> serde::Deserialize<'de> for LauncherError {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        struct Wire {
+            code: String,
+        }
+        let w = Wire::deserialize(d)?;
+        Self::ALL
+            .into_iter()
+            .find(|e| e.code() == w.code)
+            .ok_or_else(|| serde::de::Error::custom(format!("unknown error code {}", w.code)))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -183,7 +262,9 @@ mod tests {
     fn codes_match_display_and_serialize() {
         for e in LauncherError::ALL {
             assert_eq!(e.to_string(), e.code());
-            assert_eq!(serde_json::to_string(&e).unwrap(), format!("{{\"code\":\"{}\"}}", e.code()));
+            let json = serde_json::to_string(&e).unwrap();
+            assert_eq!(json, format!("{{\"code\":\"{}\"}}", e.code()));
+            assert_eq!(serde_json::from_str::<LauncherError>(&json).unwrap(), e);
         }
     }
 }

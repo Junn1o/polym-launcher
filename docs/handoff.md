@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-11 (005 đã merge, đang sửa 2 lỗi ngoài 005)
+# Bàn giao phiên làm việc — 2026-12-13 (006 đã deploy gateway, E2E một máy; còn E2E hai máy)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -6,28 +6,29 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 - 001–004 đã merge vào `master` (`946f00f`, PR #6).
 - 005 đã merge vào `master` (`dc38988`, PR #7). `master` không bật branch protection.
-  `.specify/feature.json` trỏ `specs/005-tool-panel-runner`.
-- `tasks.md`: T001–T052 xong. Kết quả E2E ở `docs/spikes.md` mục "E2E của 005" và S5 "Kết quả bước 5".
+  `.specify/feature.json` (bị gitignore) trỏ `specs/006-p2p-file-transfer`.
+- 005 `tasks.md`: T001–T052 xong. Kết quả E2E ở `docs/spikes.md` mục "E2E của 005" và S5 "Kết quả bước 5".
 - E2E tìm và sửa 3 lỗi: icon Lucide alias (`7dd9855`), CSP thiếu `blob:` cho icon ảnh (`bf7ee04`), log tool console
   chạy lâu không cập nhật (`b8b0365`). Bản đang cài trên máy dev có `b8b0365`.
 - `launcher.toml` trên server vẫn là bản E2E (21 tool, mục 4); trả về bản gọn nếu cần.
 
-Việc tiếp theo, theo thứ tự:
-1. Nhánh `fix-welcome-poll-and-remap` (từ `master` sau PR #7), chưa push: sửa 2 lỗi ngoài 005, test xanh
-   (`cargo test -p polym-core`, clippy). Chi tiết ở `docs/spikes.md` mục "E2E của 005", "Phát hiện khác".
-   Bộ cài đã build và cài (bản có 2 bản sửa). Welcome: đạt trên máy thật. `DRIVE_IN_USE`: không tái hiện được
-   (xem `docs/spikes.md`), chỉ có test. Còn: hỏi trước khi push và mở PR.
-2. Sau đó hỏi người dùng chọn: feature 006 `p2p-file-transfer` (mới có `spec.md`, bước kế `/speckit-clarify`; 007,
-   008 cùng trạng thái) hay việc còn mở của 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật).
+- PR #8 (`fix-welcome-poll-and-remap`, 2 lỗi ngoài 005) đã merge vào `master` (`5cc61fe`).
+
+Việc tiếp theo, theo thứ tự (chi tiết ở mục 4c):
+1. Nhánh `006-p2p-file-transfer` (từ `master` `5cc61fe`) đã push, CI xanh. Gateway của 006 đã chạy trên server.
+   E2E một máy xong (`docs/spikes.md` "E2E của 006"). Còn: kịch bản 2–11, 15, 16 và SC-002 cần máy Windows thứ
+   hai (người dùng chưa có); hỏi người dùng trước khi mở PR `006-p2p-file-transfer` → `master`.
+2. Việc còn mở của 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007, 008 mới có `spec.md`.
 - Comment nhắc lại code đã dọn (`649d42a`, theo skill `no-comment`); các comment còn lại đã đọc và giữ.
 - Máy dev: launcher đã thoát; `app.exe` (tool ẩn của E2E) có thể còn chạy. `launcher.toml` server vẫn bản E2E.
-- Kiểm tra cục bộ đều xanh: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
-  `cargo test --workspace`, `npm --prefix launcher run check`, `npm --prefix launcher test`.
+- Kiểm tra cục bộ đều xanh trên `49dc530`: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
+  `cargo test --workspace` (51 suite), `npm --prefix launcher run check`, `npm --prefix launcher test`.
 - Thư mục build đã chuyển khỏi ổ `E:` (từng đầy, link lỗi `os error 112`) sang
   `G:\DATA\Project\ProjectCache\polym-launcher\target`, đặt bằng `.cargo/config.toml` (`build.target-dir`) chỉ có
   trên máy dev, bỏ qua qua `.git/info/exclude`. Bộ cài: `<target>\release-launcher\bundle\nsis\`. Clone mới cần tạo lại
   file đó.
-- Server NetBird 0.85.0. 005 không đổi gì phía server; `launcher.toml` mẫu ở `docs/design.md` 5.2.
+- Server NetBird 0.85.0. 005 không đổi gì phía server; 006 đổi binary gateway (chưa deploy). `launcher.toml` mẫu ở
+  `docs/design.md` 5.2.
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước).
 
@@ -104,6 +105,64 @@ Trạng thái ổ tool trên server (`/disk/polym/tool/`, dựng cho E2E):
 Đã xác minh ở E2E: bấm toast không mở cửa sổ (R9), lỗi chưa xem hiện khi mở lại. Chưa xác minh: pipe của tool
 console gãy khi launcher thoát hẳn (comment `shortcut:` trong `tools_win.rs`).
 - `diagnostics_copy` cho lỗi cấu hình dùng mã `TOOL_CONFIG` (chỉ là chuỗi trong bản copy, không có trong `ALL`).
+
+## 4c. 006-p2p-file-transfer: đã làm và việc còn lại
+
+Tài liệu: `specs/006-p2p-file-transfer/` (spec có mục Clarifications, plan, research R1–R16, data-model, contracts/,
+quickstart, tasks). `docs/design.md` 3.3, 3.9 đã sửa theo 006.
+
+Quyết định (clarify + plan):
+- Không làm `polym-helper`, không UAC: NetBird client tự tạo quy tắc tường lửa `Netbird` (inbound, LocalIP = IP
+  NetBird, mọi profile). Đã kiểm trên máy dev (client 0.85) và `/netbird-docs`. Người dùng chọn bỏ helper.
+- Fedora ẩn cả mục "Gửi file". "Nhận file" mặc định tắt, mục "Gửi file" có thẻ mời bật. Không có màn Cài đặt:
+  công tắc và thư mục nhận ở đầu mục "Gửi file", thêm công tắc ở Trang chủ.
+- Hộp thư theo người dùng: `P:\_inbox\<user_id NetBird>\<batch>\` + `polym-meta.json` (ghi sau cùng). Chép bằng luồng
+  để mtime là ngày gửi (cron 001 xoá `_inbox` theo mtime, mặc định 30 ngày; spec cũ ghi 7 đã sửa).
+- Trạng thái lần truyền lưu ở `%LOCALAPPDATA%\Polym\transfers\<id>.json` (cả hai bên), "Gửi tiếp" trong 24 giờ kể cả
+  sau khi launcher thoát. Lịch sử ở `transfers\history.json` (500 mục / 90 ngày).
+- Khác plan: dải IP cố định `100.64.0.0/10` (Snapshot không có prefix); `GET /peers` thêm `user_id`; hộp thoại chọn
+  file/thư mục gọi từ Rust (`files_pick`, `folder_pick`), không thêm gói npm, không cần capability dialog.
+
+Code:
+- `crates/polym-core/src/transfer/`: `mod.rs` (kiểu, trait `Directory`/`ReceiveOs`/`ReceiveSettings`/`Notify`),
+  `names.rs` (`safe_name`, `unique_path`), `net.rs` (`Cidr`), `server.rs` (hyper, `/v1/offer`, `HEAD/PUT/DELETE
+  /v1/transfer/...`), `client.rs` (băm, offer, PUT, thử lại 2/4/8/16/30 s trong 5 phút), `store.rs` (file trạng thái,
+  `History`), `inbox.rs` (hộp thư), `worker.rs` (`Shared`, `TransferHandle`, vòng đời listener, presence 30 s, quét
+  hộp thư khi ổ share Connected và mỗi 5 phút).
+- `error.rs` thêm 16 mã `P2P_*`, `INBOX_*`, `FILE_GONE`; `LauncherError` giờ Deserialize được. `AccountInfo.user_id`.
+  `diag::transfer_line`.
+- Gateway: `GET /users`, `/peers` thêm `user_id` (`gateway/src/private/peers.rs`).
+- Tauri: `transfer_win.rs` (`WinReceiveOs`, `TauriNotify`), `settings.rs` 3 khoá `receive_*`, `commands.rs` ~20 lệnh,
+  `main.rs` (`start_transfers`, chấm xanh trên icon khay khi nhận).
+- UI: `screens/Transfer.svelte`, `components/PeerList.svelte`, `TransferCard.svelte`, `OfferDialog.svelte` (ở
+  `App.svelte`), `lib/transfers.ts`, `lib/transfers.svelte.ts`; Trang chủ có thẻ hộp thư, công tắc, chấm đỏ.
+- Test: `crates/polym-core/tests/transfer_*.rs`, `private_directory.rs`, `support/transfer.rs` (`node()`, fake),
+  ca mới trong `redaction.rs`, `gateway/tests/contract_private.rs`, `launcher/tests/transfers.test.ts`.
+
+Việc còn lại (cập nhật 2026-12-13): T052 xong, T068 xong. T066 thiếu cài máy thứ hai; T067 thiếu kịch bản 2–11,
+15, 16, SC-002 (cần máy B; kịch bản 7 người dùng cho phép Claude chạy `netbird down`/`up`). Repo trên server giờ ở
+nhánh `006-p2p-file-transfer`. Máy dev: profile `test` là tài khoản Google, `test1` là user local `test1` (không có
+profile cho user `test`). Phần dưới là ghi chú gốc.
+
+1. **T052 — gateway trên server** (cần cho hộp thư và `user_id`). Push nhánh trước. Cách deploy của 001–005 chưa ghi
+   ở đây: xem lại `server/lib/gateway.sh` (`install.sh --bin-dir <thư mục có polym-gateway, polym-admin>` chép vào
+   `/usr/local/bin`). Trước khi người dùng chạy (sudo bị chế độ auto chặn): ghi vào `docs/spikes.md` lệnh backup
+   binary cũ và lệnh rollback. Sau đó kiểm `GET /users` qua VPN.
+2. **T066 — bộ cài**: `npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`, so
+   kích thước với 4,19 MiB.
+3. **T067 — E2E** theo `specs/006-p2p-file-transfer/quickstart.md` mục 3 (16 kịch bản) và 4 (SC-002 tốc độ P2P so
+   với SMB, RAM). Cần hai máy Windows; thiếu máy thì dùng profile NetBird `test`. Chưa xác minh: cửa sổ có nổi lên khi
+   offer tới lúc người nhận đang dùng app khác (R10, fallback là toast); popup offer, toast cần người dùng nhìn/bấm.
+4. **T068** — ghi `docs/spikes.md` mục "E2E của 006", đánh dấu task, hỏi người dùng trước khi mở PR.
+
+Bẫy gặp khi viết test 006:
+- Giả lập launcher thoát: chạy node trên runtime riêng tạo trong `std::thread`, rồi `rt.shutdown_background()`.
+  Dữ liệu còn đệm trong proxy test vẫn tới bên nhận: cắt luôn proxy (`down = true`) cùng lúc.
+- Truyền trên loopback rất nhanh: cần `Proxy.slow_ms` để kịp thao tác giữa chừng.
+- Dừng listener: `abort()` rồi `await` JoinHandle, nếu không cổng chưa đóng ngay khi hàm trả về.
+- File 0 byte: `received = 0 = size`, không được coi là đã nhận xong.
+- Cache danh bạ 30 s: test đổi `peer_id` phải đặt `directory_ttl = 0`.
+- `cargo test --workspace` chạy hơn 10 phút: chạy nền, ghi log ra scratchpad rồi grep `FAILED|panicked`.
 
 ## 4b. 004-network-drives: đã làm và việc còn lại
 

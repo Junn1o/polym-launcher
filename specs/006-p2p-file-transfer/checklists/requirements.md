@@ -38,5 +38,5 @@
   tên tự khai); tự tiếp tục trong 5 phút; phần dở xoá sau 24 giờ; không gửi thư mục; lịch sử 500 mục / 90 ngày;
   hộp thư không riêng tư (rủi ro chấp nhận theo D10, có nhắc người gửi).
 - Phụ thuộc: `specs/001-polym-gateway-server` (danh bạ, presence), `specs/004-network-drives` (ổ share cho hộp
-  thư), quy tắc tường lửa do helper tạo lúc cài (feature kết nối/cài NetBird, chưa có spec).
+  thư). Tường lửa: dùng quy tắc `Netbird` do NetBird client tự tạo, không cần helper (plan R1).
 - Constitution X yêu cầu test-first cho giao thức P2P.
