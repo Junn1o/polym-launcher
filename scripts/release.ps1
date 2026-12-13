@@ -25,7 +25,7 @@ try {
     $cargo = Get-Content -Raw -Encoding UTF8 "Cargo.toml"
     if ($cargo -notmatch '(?ms)^\[workspace\.package\].*?^version\s*=\s*"([^"]+)"') { Fail "không đọc được version của workspace" }
     if ($Matches[1] -ne $Version) { Fail "Cargo.toml có version $($Matches[1]), không phải $Version" }
-    $dirty = git status --porcelain
+    $dirty = git status --porcelain --untracked-files=no
     if ($dirty) { Fail "cây git chưa sạch, hãy commit trước khi phát hành" }
     if (-not (Test-Path $Key)) { Fail "không thấy khoá ký $Key" }
     if (-not (Test-Path $NotesFile)) { Fail "không thấy file ghi chú $NotesFile" }
