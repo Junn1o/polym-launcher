@@ -168,6 +168,19 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
     retry: "Lưu lại",
   },
   FILE_GONE: { text: "File không còn ở vị trí cũ", primary: "retry", retry: "Thử lại" },
+  UPDATE_DOWNLOAD: {
+    text: "Không tải được bản cập nhật. Kiểm tra kết nối rồi thử lại.",
+    primary: "retry",
+    retry: "Thử lại",
+  },
+  UPDATE_DISK_FULL: {
+    text: "Không đủ chỗ trống để tải bản cập nhật",
+    primary: "retry",
+    retry: "Thử lại",
+  },
+  UPDATE_SIGNATURE: { text: "Gói cập nhật không hợp lệ. Hãy báo admin.", primary: "copy", retry: "Thử lại" },
+  UPDATE_INSTALL: { text: "Không cài được bản cập nhật.", primary: "retry", retry: "Thử lại" },
+  UPDATE_REQUIRED: { text: "Cần cập nhật để tiếp tục sử dụng.", primary: "retry", retry: "Cập nhật" },
 };
 
 export const NOT_PENDING_TEXT = "Tài khoản này đã được duyệt";

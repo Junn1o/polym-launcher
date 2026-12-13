@@ -53,7 +53,12 @@ export type ErrorCode =
   | "INBOX_NOT_READY"
   | "INBOX_WRITE"
   | "INBOX_HASH_MISMATCH"
-  | "FILE_GONE";
+  | "FILE_GONE"
+  | "UPDATE_DOWNLOAD"
+  | "UPDATE_DISK_FULL"
+  | "UPDATE_SIGNATURE"
+  | "UPDATE_INSTALL"
+  | "UPDATE_REQUIRED";
 
 export interface LauncherError {
   code: ErrorCode;
