@@ -15,6 +15,10 @@ Nguồn: `tauri-plugin-updater` 2.14 (docs.rs), https://v2.tauri.app/plugin/upda
   - Plugin không tải tiếp được (`download` trả `Vec<u8>`, không có Range), không biết `min_supported`, không tải nền.
     FR-030 và Clarifications Q2 cần cả ba.
   - Logic trong `polym-core` test được trên mọi nền tảng, không cần Tauri.
+- Plugin từ chối endpoint `http` ngay lúc khởi động (launcher panic, gặp ở E2E 2026-12-14) trừ khi
+  `plugins.updater.dangerousInsecureTransportProtocol = true`. Bật cờ này: gateway chỉ nghe trong đường hầm
+  WireGuard (hiến chương V) và mọi gói đều được kiểm chữ ký hai lần. Test `update_verify.rs` giữ cờ đi cùng endpoint
+  `http`.
 - Alternatives:
   - Dùng trọn `download_and_install`: không tải tiếp, không tải nền, không test được. Loại.
   - Tự chạy bộ cài NSIS (`/P /UPDATE /R`): tự lo cờ NSIS, thoát app, và lệch hiến chương VI nếu quên verify. Loại.
