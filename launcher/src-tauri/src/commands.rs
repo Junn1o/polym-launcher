@@ -20,6 +20,7 @@ use polym_core::tools::{LogLine, ToolsView};
 use polym_core::transfer::worker::TransferHandle;
 use polym_core::transfer::{DirectoryView, TransfersView};
 use polym_core::update::{UpdateHandle, UpdateView};
+use polym_names::{NameKind, NameReport};
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -123,6 +124,28 @@ pub async fn invite_lookup(ctx: State<'_, Ctx>, input: String) -> Result<Invite,
 #[tauri::command]
 pub fn password_check(password: Secret, confirm: Secret) -> PolicyReport {
     polym_pwpolicy::evaluate(password.expose(), confirm.expose())
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+pub enum RenameTarget {
+    Network,
+    Host,
+}
+
+impl RenameTarget {
+    fn kind(self) -> NameKind {
+        match self {
+            RenameTarget::Network => NameKind::Network,
+            RenameTarget::Host if cfg!(windows) => NameKind::Windows,
+            RenameTarget::Host => NameKind::Linux,
+        }
+    }
+}
+
+#[tauri::command]
+pub fn rename_check(kind: RenameTarget, name: String, current: Option<String>) -> NameReport {
+    polym_names::check(kind.kind(), &name, current.as_deref())
 }
 
 #[derive(Serialize)]

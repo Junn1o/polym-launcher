@@ -315,6 +315,23 @@ export interface Invite {
   expires_at: string;
 }
 
+// specs/007-rename-device/data-model.md §NameReport
+export type NameRule =
+  | { kind: "not_empty" }
+  | { kind: "max_len"; n: number }
+  | { kind: "allowed_chars" }
+  | { kind: "no_edge_dash" }
+  | { kind: "not_all_digits" }
+  | { kind: "changed" };
+
+export interface NameReport {
+  ok: boolean;
+  rules: { rule: NameRule; met: boolean }[];
+  suggestion: string | null;
+}
+
+export type RenameTarget = "network" | "host";
+
 export interface PolicyReport {
   min_len: boolean;
   upper: boolean;
@@ -375,6 +392,8 @@ export const ipc = {
   inviteLookup: (input: string) => invoke<Invite>("invite_lookup", { input }),
   passwordCheck: (password: string, confirm: string) =>
     invoke<PolicyReport>("password_check", { password, confirm }),
+  renameCheck: (kind: RenameTarget, name: string, current?: string) =>
+    invoke<NameReport>("rename_check", { kind, name, current: current ?? null }),
   inviteAccept: (input: string, password: string, confirm: string) =>
     invoke<{ email: string }>("invite_accept", { input, password, confirm }),
   pendingList: () => invoke<PendingAccount[]>("pending_list"),

@@ -125,6 +125,7 @@ fn main() {
             commands::register_cancel,
             commands::invite_lookup,
             commands::password_check,
+            commands::rename_check,
             commands::invite_accept,
             commands::pending_list,
             commands::pending_approve,
