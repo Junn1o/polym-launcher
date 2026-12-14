@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use polym_core::diag::{
-    DiagnosticBundle, LOG_TAIL_LINES, config_line, drive_line, read_log_tail, tool_line, transfer_line,
-    update_line,
+    DiagnosticBundle, LOG_TAIL_LINES, config_line, drive_line, read_log_tail, rename_line, tool_line,
+    transfer_line, update_line,
 };
 use polym_core::drives::worker::DrivesHandle;
 use polym_core::drives::{DriveKind, DrivesSnapshot};
@@ -13,6 +13,7 @@ use polym_core::flow::supervisor::{ApproveOrigin, Command, Handle};
 use polym_core::invite::client::Invite;
 use polym_core::onboard::PendingAccount;
 use polym_core::recovery::ResetOptions;
+use polym_core::rename::{HostOs, HostRenameOutcome, NetworkSync, RenameView, host_view, network_view};
 use polym_core::secret::Secret;
 use polym_core::tools::runs::{RunError, RunEvent, RunState, RunView};
 use polym_core::tools::worker::ToolsHandle;
@@ -46,6 +47,22 @@ pub struct Ctx {
     pub update: UpdateHandle,
     pub log_dir: PathBuf,
     pub settings: Arc<Settings>,
+    pub rename: RenameCtx,
+}
+
+pub struct RenameCtx {
+    pub os: Arc<dyn HostOs>,
+    // One rename at a time: a second request while the first waits on UAC gets BUSY.
+    pub busy: tokio::sync::Mutex<()>,
+    // Network name that failed to follow a machine rename (FR-015); kept until the next successful save.
+    pub unsynced: std::sync::Mutex<Option<String>>,
+    pub last_win32: std::sync::Mutex<Option<u32>>,
+}
+
+impl RenameCtx {
+    pub fn new(os: Arc<dyn HostOs>) -> Self {
+        Self { os, busy: Default::default(), unsynced: Default::default(), last_win32: Default::default() }
+    }
 }
 
 impl Ctx {
@@ -146,6 +163,93 @@ impl RenameTarget {
 #[tauri::command]
 pub fn rename_check(kind: RenameTarget, name: String, current: Option<String>) -> NameReport {
     polym_names::check(kind.kind(), &name, current.as_deref())
+}
+
+// FR-030: launcher.toml can hide the rename screen; the commands refuse too.
+fn rename_allowed(ctx: &Ctx) -> Result<(), LauncherError> {
+    if tools_view(ctx).features.rename_desktop { Ok(()) } else { Err(LauncherError::RenameFailed) }
+}
+
+#[tauri::command]
+pub async fn rename_view(ctx: State<'_, Ctx>) -> Result<RenameView, LauncherError> {
+    rename_allowed(&ctx)?;
+    let snap = ctx.handle.snapshot();
+    let connected = snap.connected.is_some();
+    let mut peer = snap.account.as_ref().map(|a| a.peer_name.clone());
+    if connected {
+        match ctx.handle.deps().private.me().await {
+            Ok(account) => {
+                peer = Some(account.peer_name.clone());
+                ctx.send(Command::AccountLoaded(account));
+            }
+            Err(e) => tracing::warn!(code = e.code(), "không đọc được tên trong mạng"),
+        }
+    }
+    let unsynced = ctx.rename.unsynced.lock().unwrap().clone();
+    let os = Arc::clone(&ctx.rename.os);
+    let host = tokio::task::spawn_blocking(move || host_view(os.as_ref()))
+        .await
+        .map_err(|_| LauncherError::RenameFailed)?;
+    Ok(RenameView { network: network_view(connected, peer.as_deref(), unsynced.as_deref()), host })
+}
+
+#[derive(Serialize)]
+pub struct Renamed {
+    name: String,
+}
+
+fn account_renamed(ctx: &Ctx, name: &str) {
+    if let Some(account) = ctx.handle.snapshot().account {
+        ctx.send(Command::AccountLoaded(account.with_peer_name(name)));
+    }
+}
+
+#[tauri::command]
+pub async fn rename_network(ctx: State<'_, Ctx>, name: String) -> Result<Renamed, LauncherError> {
+    rename_allowed(&ctx)?;
+    let _busy = ctx.rename.busy.try_lock().map_err(|_| LauncherError::Busy)?;
+    let current = ctx.handle.snapshot().account.map(|a| a.peer_name).filter(|n| !n.is_empty());
+    let private = Arc::clone(&ctx.handle.deps().private);
+    let name = polym_core::rename::rename_network(private.as_ref(), current.as_deref(), &name).await?;
+    ctx.rename.unsynced.lock().unwrap().take();
+    account_renamed(&ctx, &name);
+    Ok(Renamed { name })
+}
+
+#[tauri::command]
+pub async fn rename_host(ctx: State<'_, Ctx>, name: String) -> Result<HostRenameOutcome, LauncherError> {
+    rename_allowed(&ctx)?;
+    let _busy = ctx.rename.busy.try_lock().map_err(|_| LauncherError::Busy)?;
+    let connected = ctx.handle.snapshot().connected.is_some();
+    let private = Arc::clone(&ctx.handle.deps().private);
+    let os = Arc::clone(&ctx.rename.os);
+    let result = polym_core::rename::rename_host(os.as_ref(), private.as_ref(), connected, &name).await;
+    *ctx.rename.last_win32.lock().unwrap() = result.as_ref().err().and_then(|f| f.win32);
+    let out = result.map_err(|f| f.error)?;
+    match &out.network {
+        NetworkSync::Synced(n) => {
+            ctx.rename.unsynced.lock().unwrap().take();
+            account_renamed(&ctx, n);
+        }
+        NetworkSync::Failed(_) => {
+            *ctx.rename.unsynced.lock().unwrap() = Some(polym_names::sync_name(&out.name));
+        }
+        NetworkSync::Skipped => {}
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub async fn rename_restart(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
+    rename_allowed(&ctx)?;
+    let os = Arc::clone(&ctx.rename.os);
+    os.restart().await
+}
+
+#[derive(Deserialize)]
+pub struct RenameDiag {
+    host: bool,
+    name: String,
 }
 
 #[derive(Serialize)]
@@ -533,6 +637,7 @@ pub async fn diagnostics_copy(
     tool_config: Option<bool>,
     transfer: Option<String>,
     update: Option<bool>,
+    rename: Option<RenameDiag>,
 ) -> Result<(), LauncherError> {
     let drive = drive.zip(ctx.drives.as_ref()).map(|(kind, d)| {
         let snap = d.snapshot();
@@ -559,8 +664,12 @@ pub async fn diagnostics_copy(
         let v = ctx.update.view().borrow().clone();
         update_line(&v.current, v.available.as_ref().map(|a| a.version.as_str()), v.error.map(|e| e.code()))
     });
+    let rename = rename.map(|r| {
+        let win32 = if r.host { *ctx.rename.last_win32.lock().unwrap() } else { None };
+        rename_line(r.host, &r.name, Some(&code), win32)
+    });
     let details =
-        [drive, tool, config, transfer, update].into_iter().flatten().collect::<Vec<_>>().join("\n");
+        [drive, tool, config, transfer, update, rename].into_iter().flatten().collect::<Vec<_>>().join("\n");
     let log_tail =
         latest_log_file(&ctx.log_dir).map(|p| read_log_tail(&p, LOG_TAIL_LINES)).unwrap_or_default();
     let bundle = DiagnosticBundle {

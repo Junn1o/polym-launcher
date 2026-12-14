@@ -5,6 +5,10 @@ mod commands;
 mod drives_win;
 mod keystore;
 mod logging;
+#[cfg(target_os = "linux")]
+mod rename_linux;
+#[cfg(windows)]
+mod rename_win;
 mod settings;
 #[cfg(windows)]
 mod tools_win;
@@ -111,6 +115,7 @@ fn main() {
                 update,
                 log_dir: log_dir.clone(),
                 settings,
+                rename: commands::RenameCtx::new(host_os()),
             });
             build_tray(app.handle())?;
             Ok(())
@@ -126,6 +131,10 @@ fn main() {
             commands::invite_lookup,
             commands::password_check,
             commands::rename_check,
+            commands::rename_view,
+            commands::rename_network,
+            commands::rename_host,
+            commands::rename_restart,
             commands::invite_accept,
             commands::pending_list,
             commands::pending_approve,
@@ -187,6 +196,16 @@ fn main() {
                 api.prevent_exit();
             }
         });
+}
+
+#[cfg(windows)]
+fn host_os() -> Arc<dyn polym_core::rename::HostOs> {
+    Arc::new(rename_win::WinHostOs)
+}
+
+#[cfg(target_os = "linux")]
+fn host_os() -> Arc<dyn polym_core::rename::HostOs> {
+    Arc::new(rename_linux::LinuxHostOs)
 }
 
 #[cfg(windows)]
