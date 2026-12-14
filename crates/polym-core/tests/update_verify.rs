@@ -56,7 +56,8 @@ fn http_endpoints_carry_the_insecure_transport_flag() {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../launcher/src-tauri/tauri.conf.json");
     let conf: serde_json::Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
     let updater = &conf["plugins"]["updater"];
-    let http = updater["endpoints"].as_array().unwrap().iter().any(|e| e.as_str().unwrap().starts_with("http://"));
+    let http =
+        updater["endpoints"].as_array().unwrap().iter().any(|e| e.as_str().unwrap().starts_with("http://"));
     if http {
         assert_eq!(updater["dangerousInsecureTransportProtocol"].as_bool(), Some(true));
     }
