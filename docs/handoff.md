@@ -1,15 +1,16 @@
-# Bàn giao phiên làm việc — 2026-12-14 (008 xong E2E, chờ quyết định mở PR)
+# Bàn giao phiên làm việc — 2026-12-14 (008 đã merge, PR #10)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- 001–006 đã merge vào `master` (006: PR #9, `83d6984`). `master` không bật branch protection.
-- Nhánh hiện tại `008-launcher-self-update` (từ `master` `83d6984`), đã push tới `chore: version 0.2.3`; các commit
-  sau (sửa `release.ps1`, tải tiếp khi nối mạng lại, docs E2E) chưa push. `.specify/feature.json` (bị gitignore) trỏ
-  `specs/008-launcher-self-update`.
+- 001–006 và 008 đã merge vào `master` (008: PR #10, `4c5e054`, 2026-12-14). `master` không bật branch protection.
+  Nhánh hiện tại `master`. Feature kế tiếp tạo nhánh mới từ `master`. `.specify/feature.json` (bị gitignore) vẫn trỏ
+  `specs/008-launcher-self-update`: đổi khi bắt đầu feature mới.
+- CI của `master` sau merge (`4c5e054`) đang chạy lúc ghi file này: kiểm lại
+  (`gh run list --branch master --limit 2 --json conclusion,headSha`). Trên nhánh, `gateway` của `4740e95` đã xanh.
 - 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
-  kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận). Còn: hỏi người dùng mở PR.
+  kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận).
 - Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
   `Polym_0.2.3_x64-setup.exe` (`755`), bản giữ `manifest.20261214-114936.json`. Bản chuẩn của manifest: `/tmp/manifest-023.good`
   trên server. Bản 0.2.1 đã xoá.
@@ -56,8 +57,7 @@ Code:
 - `scripts/release.ps1` (UTF-8 có BOM, PowerShell 5.1) + `crates/polym-core/examples/release_manifest.rs`.
 - Test: `crates/polym-core/tests/update_{manifest,decide,verify,worker}.rs`, `private_release.rs`,
   `support/update.rs`, fixture `tests/fixtures/update/` (khoá test, khoá riêng đã huỷ), `launcher/tests/update.test.ts`.
-- Kiểm cục bộ xanh trên `46b25d3` (fmt, clippy, 56 suite Rust, svelte-check, 28 test UI). Chưa xem CI của lần push đó
-  (cần job Fedora: code `#[cfg(not(windows))]` chưa từng biên dịch).
+- CI nhánh xanh ở `46b25d3`; `268049e` đỏ vì `cargo fmt` (sửa `0b13e6d`).
 
 Đã xác minh từ mã nguồn (plugin 2.14.1, template NSIS trong `@tauri-apps/cli`): plugin bỏ qua trường lạ
 (`fedora`, `min_supported`); bộ cài nhận `/P /UPDATE /R`; khi cài đè, bộ cài chạy uninstaller cũ với `/UPDATE` nên
@@ -74,7 +74,7 @@ Version: workspace đang `0.2.3`. Đổi version thì chạy `cargo update -q --
 khớp, rồi commit cả hai (script phát hành từ chối cây git chưa sạch, bỏ qua file chưa track).
 
 Việc còn lại, theo thứ tự:
-1. Push nhánh, hỏi người dùng mở PR `008-launcher-self-update` → `master` (chờ CI xanh, có job Fedora).
+1. Xác nhận CI `master` xanh sau merge (cả job Fedora).
 2. Lần phát hành kế tiếp (0.2.4): E2E lại kịch bản 9 không mở lại launcher (sửa `76e7c81`), và 11 nếu để máy chạy
    6 giờ. Lệnh phát hành: `powershell -NoProfile -ExecutionPolicy Bypass -File
    E:\Project\Project\polym-launcher\scripts\release.ps1 -Version <v> -MinSupported <v> -NotesFile <file>` (người

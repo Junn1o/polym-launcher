@@ -348,4 +348,66 @@ mod settings {
         assert_eq!(put.await.unwrap().unwrap().status(), 200, "lần đang nhận vẫn xong");
         assert_eq!(b.notify.receiving.lock().unwrap().clone(), vec![true, false]);
     }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_stalled_put_cannot_write_after_a_newer_one() {
+        let mut b = node(NodeOpts::default());
+        *b.directory.peers.lock().unwrap() = vec![peer("pa", "An", "127.0.0.1")];
+        until(&mut b.view, "receiving", |v| v.receiving).await;
+        let base = format!("http://{}/v1", b.handle.local_addr().unwrap());
+        let h = b.handle.clone();
+        let mut bv = b.view.clone();
+        tokio::spawn(async move {
+            let o = until(&mut bv, "offer", |v| !v.offers.is_empty()).await;
+            h.answer(o.offers[0].id, true);
+        });
+        let data: Vec<u8> = (0..512 * 1024).map(|i| (i % 251) as u8).collect();
+        let sha = super::support::transfer::sha256_hex(&data);
+        let r: serde_json::Value = reqwest::Client::new()
+            .post(format!("{base}/offer"))
+            .json(&serde_json::json!({"files":[{"name":"x.bin","size":data.len(),"sha256":sha}]}))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let id = r["transfer_id"].as_str().unwrap().to_string();
+        let url = format!("{base}/transfer/{id}/0");
+        let range = |from: usize| format!("bytes {from}-{}/{}", data.len() - 1, data.len());
+
+        let (tx, mut rx) = tokio::sync::mpsc::channel::<Result<Vec<u8>, std::io::Error>>(4);
+        let body = reqwest::Body::wrap_stream(futures_util::stream::poll_fn(move |cx| rx.poll_recv(cx)));
+        let stalled = tokio::spawn(
+            reqwest::Client::new()
+                .put(&url)
+                .header("content-range", range(0))
+                .header("content-length", data.len())
+                .body(body)
+                .send(),
+        );
+        tx.send(Ok(data[..1024].to_vec())).await.unwrap();
+        let part = b.root.join(".polym-incoming").join(&id).join("0.part");
+        super::support::transfer::eventually("1 KiB in", || {
+            std::fs::metadata(&part).is_ok_and(|m| m.len() == 1024)
+        })
+        .await;
+
+        let fresh = reqwest::Client::new()
+            .put(&url)
+            .header("content-range", range(1024))
+            .body(data[1024..].to_vec())
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(fresh.status(), 200);
+
+        // Late data from the old request, with its body still open so the client does not abort it first.
+        let _ = tx.send(Ok(vec![0xEE; 4096])).await;
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert_eq!(std::fs::read(b.root.join("An").join("x.bin")).unwrap(), data);
+        drop(tx);
+        let stalled = stalled.await.unwrap().map(|r| r.status().as_u16());
+        assert!(!matches!(stalled, Ok(200)), "{stalled:?}");
+    }
 }
