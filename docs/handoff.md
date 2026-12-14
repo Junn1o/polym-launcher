@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-14 (007 xong, PR #12 chờ merge)
+# Bàn giao phiên làm việc — 2026-12-15 (001–008 đã merge, nhánh ui-unslop-copy chưa push)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -90,6 +90,21 @@ Nhánh `ui-unslop-copy` (từ `master`), chưa push. Dùng skill `unslop-ui` tr�
 Checking/Connecting, câu hướng dẫn ở Duyệt TK, vạch màu trang trí ở mép (thông báo, hộp thư, lời mời nhận file, dòng chờ
 khởi động lại), `⚠` trong tóm tắt ổ; nút "Đây là tôi – Duyệt" thành "Đây là tôi", "Đổi…" thành "Đổi thư mục".
 `specs/002-register-and-approve/contracts/` còn ghi nhãn nút cũ: hỏi người dùng.
+
+Trạng thái (2026-12-15): vitest 34/34, `svelte-check` 0 lỗi. Đã mở bản dev (`tauri dev`) một lần, người dùng tự thoát;
+chưa xác nhận các màn đã sửa bằng mắt hoặc qua CDP.
+
+Việc còn lại, theo thứ tự:
+1. Xem lại các màn đã sửa trên bản dev (Checking, Connecting, Trang chủ, Gửi file, Đổi tên, StatusBar khi ổ lỗi).
+2. Hỏi người dùng: sửa contract 002 theo nhãn "Đây là tôi" hay trả nút về như cũ.
+3. Hỏi trước khi push và mở PR `ui-unslop-copy` → `master`.
+4. Muốn làm lại bố cục (không chỉ chữ) thì cần skill `frontend-design`; người dùng chưa chọn hướng.
+
+Ghi chú:
+- Chạy bản dev: thoát bản Polym đã cài trước (single-instance), `npm --prefix launcher run helper`, rồi
+  `npm --prefix launcher run tauri dev`. Chạy nền bật thì đóng cửa sổ không thoát hẳn, dùng "Thoát" trên khay.
+- Lúc kết thúc phiên không có `polym-launcher.exe` nào chạy: bản đã cài chưa mở lại, ổ mạng và nhận file đang tắt.
+- Log vite lặp cảnh báo Svelte `assignment_value_stale` ở `src/lib/transfers.svelte.ts:4` (có từ trước, chưa xem).
 
 `.gitattributes` có dòng `graphify-out/graph.json merge=graphify` (người dùng chọn giữ, commit `809d18f` trong PR #12).
 Commit trên máy dev chạy hook graphify dựng lại đồ thị ở nền (log `%USERPROFILE%\.cache\graphify-rebuild.log`).
