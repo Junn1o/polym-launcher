@@ -136,7 +136,7 @@ Nguồn: `spec.md`, `docs/design.md` 3.10 và 4.2, hiến chương II/VII/IX/X, 
   - `tauri-build` kiểm `externalBin` lúc build crate launcher: CI Windows chạy `npm --prefix launcher run helper`
     trước `cargo clippy`/`cargo test` có `polym-launcher`. Máy dev cũng vậy (ghi vào handoff).
   - Gỡ cài đặt: NSIS gỡ mọi file nó đã chép, gồm helper.
-- **Đã kiểm (2026-12-14)**: `cargo check -p polym-launcher` trên Windows báo `resource path `binaries\polym-helper-<triple>.exe` doesn't exist` khi thiếu file, nên mọi lần build launcher trên Windows (kể cả `cargo test`/`clippy`) cần chạy `npm --prefix launcher run helper` trước. Script lấy triple từ `rustc -vV` (máy dev: `x86_64-pc-windows-gnu`, CI: `-msvc`). Helper bản `release-launcher`: 237 KB. Chưa kiểm: vị trí file sau khi cài bằng NSIS (kiểm ở E2E).
+- **Đã kiểm (2026-12-14)**: `cargo check -p polym-launcher` trên Windows báo `resource path `binaries\polym-helper-<triple>.exe` doesn't exist` khi thiếu file, nên mọi lần build launcher trên Windows (kể cả `cargo test`/`clippy`) cần chạy `npm --prefix launcher run helper` trước. Script lấy triple từ `rustc -vV` (máy dev: `x86_64-pc-windows-gnu`, CI: `-msvc`). Helper bản `release-launcher`: 237 KB. Bộ cài NSIS (build 2026-12-14): `installer.nsi` chép `File /oname=polym-helper.exe` vào `$INSTDIR` (cạnh `polym-launcher.exe`) và `Delete $INSTDIR\polym-helper.exe` khi gỡ; bộ cài 5,42 MiB (trước 5,23 MiB).
 - **Kích thước**: helper chỉ có `windows-sys` + `polym-names`, profile `release-launcher` (LTO, `panic = abort`): ước
   tính 150–300 KB. Bộ cài hiện 5,23 MiB, ngưỡng 15 MB.
 

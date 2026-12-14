@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-14 (008 đã merge, PR #10)
+# Bàn giao phiên làm việc — 2026-12-14 (007 đang làm trên nhánh `007-rename-device`)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -21,7 +21,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
   nhánh đó còn commit `e7249bc` chưa push, nội dung đã có ở `master`).
 - 006: E2E một máy (`docs/spikes.md` "E2E của 006"); kịch bản P2P hai máy để kiểm khi chạy production (người dùng
   chọn). Gateway của 006 đã deploy (backup `/var/backups/polym/20261213-230027`).
-- Việc còn mở khác: 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật); 007 mới có `spec.md`.
+- Việc còn mở khác: 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007: xem mục 4e.
 - Thư mục build ở `G:\DATA\Project\ProjectCache\polym-launcher\target` (`.cargo/config.toml` chỉ có trên máy dev, bỏ
   qua qua `.git/info/exclude`). Bộ cài: `<target>\release-launcher\bundle\nsis\`.
 - Server NetBird 0.85.0; client máy dev tự lên 0.85.1. `launcher.toml` server vẫn bản E2E của 005 (21 tool).
@@ -29,6 +29,47 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước). `gh` trên
   server bản cũ: `gh run list` không có `-s`, lọc bằng `--json conclusion -q`.
 - Thư mục `.claude/skills/no-comment/` chưa track (của người dùng, đừng commit).
+
+## 4e. 007-rename-device: đã làm và việc còn lại
+
+Nhánh `007-rename-device` (chưa push). Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
+contracts/ 4 file, quickstart 16 kịch bản, tasks 37 task). `.specify/feature.json` trỏ 007.
+
+Quyết định: dựng `polym-helper.exe` (người dùng chọn, đúng hiến chương II), chỉ lệnh `rename-computer`. Gateway không
+sửa: `PUT /peer-name` của 001 đã từ chối tên trùng (409 `NAME_TAKEN`).
+
+Code:
+- `crates/polym-names`: quy tắc tên mạng / Windows / Linux, gợi ý bỏ dấu, `sync_name`. Dùng ở UI (lệnh
+  `rename_check`), core và helper.
+- `helper/`: logic ở `src/lib.rs` (test chạy không cần UAC), `src/main.rs` mỏng. Manifest `requireAdministrator`
+  nhúng bằng `embed-resource` chỉ cho bin (`compile_for`); bin có `test = false`. Cờ linker `/MANIFESTUAC` không
+  dùng được vì máy dev build bằng toolchain `x86_64-pc-windows-gnu`.
+- `crates/polym-core/src/rename/`: `HostOs`, `RenameView`, `rename_network`, `rename_host`. `Private::rename_peer`.
+  `AccountInfo.peer_name`. 6 mã lỗi (`NAME_TAKEN`, `RENAME_*`). `diag::rename_line`.
+- `launcher/src-tauri/src/rename_win.rs` (`ShellExecuteExW runas`, `NV Hostname`, `NetGetJoinInformation`,
+  `shutdown /r`), `rename_linux.rs` (`pkexec hostnamectl`). `commands.rs`: `rename_check/view/network/host/restart`.
+- UI: `screens/Rename.svelte`, `components/RuleList.svelte`, mục "Đổi tên" ở `Home.svelte`.
+
+**Build trên Windows cần helper trước**: `tauri-build` báo `resource path binaries\polym-helper-<triple>.exe doesn't
+exist` nếu thiếu. Chạy `npm --prefix launcher run helper` trước mọi `cargo build/test/clippy` có `polym-launcher`
+(`tauri build` tự chạy qua `beforeBuildCommand` trong `tauri.windows.conf.json`). CI đã thêm bước này.
+
+Trạng thái (2026-12-14): T001–T021, T023–T029, T031, T032, T034, T036 xong. `cargo fmt`, `clippy -D warnings`, test
+`polym-pwpolicy/names/helper/core/launcher` và `polym-gateway peer_name` xanh; vitest 34/34; `svelte-check` 0 lỗi. Bộ cài
+release 5,42 MiB (trước 5,23 MiB), NSIS cài `polym-helper.exe` cạnh `polym-launcher.exe` và xoá khi gỡ. Test `#[ignore]`
+đọc máy dev: `Junnio-PC`, không tên chờ, không domain.
+
+Việc còn lại, theo thứ tự:
+1. E2E US1 (T022): cài bộ cài vừa build (`<target>\release-launcher\bundle\nsis\Polym_0.2.3_x64-setup.exe`), chạy
+   quickstart kịch bản 1–5. Ghi số giây thanh trạng thái đổi tên (research R2); > 10 s thì làm fallback
+   `Command::PeerRenamed` như mô tả trong T022.
+2. E2E US2 (T030): kịch bản 6–12, người dùng bấm UAC và cho khởi động lại máy; ghi hành vi R8 vào `docs/spikes.md`.
+   Ghi tên Windows/tên trong mạng ban đầu (`Junnio-PC`) để trả lại.
+3. T033 Fedora: chưa có máy, ghi "chưa kiểm". T035: kịch bản 13–15, đo RAM, ghi `docs/spikes.md` mục "E2E của 007".
+4. T037: push nhánh, hỏi người dùng trước khi mở PR `007-rename-device` → `master`.
+
+`.gitattributes` đang có thay đổi chưa commit do `graphify hook install` (merge driver cho `graphify-out/graph.json`):
+hỏi người dùng có giữ không; đừng commit lẫn vào feature.
 
 ## 4d. 008-launcher-self-update: đã làm và việc còn lại
 
