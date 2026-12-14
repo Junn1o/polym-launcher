@@ -65,7 +65,7 @@ Theo `plan.md` mục Project Structure: `crates/polym-names/`, `helper/`, `crate
 - [X] T019 [US1] Cài thẻ "Tên trong mạng" trong `launcher/src/screens/Rename.svelte` theo `contracts/ui-screens.md`: tên hiện tại, ô nhập gọi `rename_check("network")` mỗi lần gõ, gợi ý + "Dùng tên này", nút "Lưu" khoá khi `!ok` hoặc đang gửi, thông báo thành công, thẻ mờ khi `NotConnected`, dải `unsynced` + "Thử lại", lỗi qua `ErrorPanel` (truyền `rename` vào `diagnostics_copy`)
 - [X] T020 [P] [US1] Viết `launcher/tests/rename.test.ts` (vitest): mỗi mã lỗi mới có câu tiếng Việt và cờ "Thử lại" đúng bảng `contracts/ui-screens.md`
 - [X] T021 [US1] Nhận `rename: { kind, name, code, win32 }` trong `diagnostics_copy` (`launcher/src-tauri/src/commands.rs`) và nối `rename_line` vào gói admin
-- [ ] T022 [US1] E2E quickstart kịch bản 1–5 trên bản release; ghi số giây thanh trạng thái đổi tên (research R2). Nếu > 10 s: thêm `Command::PeerRenamed(String)` vào `crates/polym-core/src/flow/supervisor.rs` giữ tên ghi đè cho `ConnectedInfo.name` tới khi `short_name()` khớp hoặc 2 phút, test bằng harness hiện có, gửi lệnh từ `rename_network`
+- [x] T022 [US1] E2E quickstart kịch bản 1–5 trên bản release; ghi số giây thanh trạng thái đổi tên (research R2). Nếu > 10 s: thêm `Command::PeerRenamed(String)` vào `crates/polym-core/src/flow/supervisor.rs` giữ tên ghi đè cho `ConnectedInfo.name` tới khi `short_name()` khớp hoặc 2 phút, test bằng harness hiện có, gửi lệnh từ `rename_network`
 
 **Checkpoint**: US1 dùng được độc lập (MVP).
 
