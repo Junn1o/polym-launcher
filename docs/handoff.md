@@ -70,10 +70,9 @@ Ghi chú từ E2E:
   `rename_network(p, None, …)`). Sửa thì phải đổi chữ ký `rename_host` và 8 lệnh gọi trong `tests/rename.rs`; hỏi người dùng.
 - Đổi tên Windows trong lúc UAC chưa bấm, hộp UAC tự đóng sau một lúc thì kết quả là "không được cấp quyền".
 
-Trạng thái tên máy dev sau E2E: Windows đã trả về `Junnio-PC` (đã khởi động lại). Tên trong mạng vẫn `ketoan-test`:
-đồng bộ thành `junnio-pc` bị `NAME_TAKEN` vì peer `100.89.243.251` (FQDN `junnio-pc-243-251`, offline) tên `Junnio-PC`,
-nhiều khả năng của profile NetBird `test`/`test1` trên máy dev. Người dùng xoá hoặc đổi tên peer đó trên dashboard rồi
-bấm "Thử lại" ở dải "Chưa đồng bộ được tên trong mạng".
+Trạng thái tên máy dev sau E2E: Windows `Junnio-PC`, tên trong mạng `junnio-pc` (FQDN `junnio-pc.netbird.selfhosted`).
+Lần đồng bộ đầu bị `NAME_TAKEN` vì peer offline `100.89.243.251` giữ tên `Junnio-PC`; người dùng đã xử lý peer đó trên
+dashboard, "Thử lại" đạt (2026-12-14 14:56Z).
 
 Bản sửa lỗi test resume (CI `master` đỏ): `c07664f` trên `fix/transfer-stalled-put` (PR #11), đã cherry-pick vào 007
 (`34a7f69`). Nguyên nhân: test gọi `send` trên runtime của test nên A1 không chết; bên nhận cho hai `PUT` cùng append
