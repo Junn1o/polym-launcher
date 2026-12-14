@@ -49,6 +49,8 @@ struct WireMe {
     name: String,
     role: String,
     idp: String,
+    #[serde(default)]
+    peer_name: String,
 }
 
 #[derive(Deserialize)]
@@ -82,7 +84,7 @@ impl Private for PrivateClient {
     async fn me(&self) -> Result<AccountInfo, LauncherError> {
         let resp = self.send(self.http.get(format!("{}/me", self.base))).await?;
         let w: WireMe = resp.json().await.map_err(|_| LauncherError::ServerError)?;
-        Ok(AccountInfo::new(&w.email, &w.name, Idp::from_wire(&w.idp), &w.role).with_user_id(&w.user_id))
+        Ok(AccountInfo::new(&w.email, &w.name, Idp::from_wire(&w.idp), &w.role).with_user_id(&w.user_id).with_peer_name(&w.peer_name))
     }
 
     async fn enroll(&self, device_id: &str) -> Result<Secret, LauncherError> {

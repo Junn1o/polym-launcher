@@ -36,6 +36,12 @@ pub fn update_line(current: &str, target: Option<&str>, code: Option<&str>) -> S
     format!("Cập nhật: {current} → {} — Mã: {}", target.unwrap_or("không rõ"), code.unwrap_or("không có"))
 }
 
+pub fn rename_line(host: bool, name: &str, code: Option<&str>, win32: Option<u32>) -> String {
+    let what = if host { "Đổi tên máy" } else { "Đổi tên trong mạng" };
+    let win32 = win32.map_or_else(|| "không có".to_string(), |c| c.to_string());
+    format!("{what}: {name} — Mã: {} — Mã Windows: {win32}", code.unwrap_or("không có"))
+}
+
 pub fn config_line(lines: &[usize]) -> String {
     let lines: Vec<String> = lines.iter().map(ToString::to_string).collect();
     format!("Cấu hình công cụ: lỗi dòng {}", lines.join(", "))

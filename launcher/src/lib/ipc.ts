@@ -343,6 +343,7 @@ export interface Account {
   idp: Idp;
   role: string;
   can_reset: boolean;
+  peer_name: string;
 }
 
 export interface ResetOptions {

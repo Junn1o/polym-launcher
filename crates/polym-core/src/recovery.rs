@@ -115,6 +115,9 @@ pub struct AccountInfo {
     // NetBird user id; names the user's mailbox folder. Empty in settings saved before 006.
     #[serde(default)]
     pub user_id: String,
+    // This machine's name in the network (`peer_name` of `/me`). Empty in settings saved before 007.
+    #[serde(default)]
+    pub peer_name: String,
 }
 
 impl AccountInfo {
@@ -127,11 +130,17 @@ impl AccountInfo {
             role: role.into(),
             can_reset,
             user_id: String::new(),
+            peer_name: String::new(),
         }
     }
 
     pub fn with_user_id(mut self, id: &str) -> Self {
         self.user_id = id.into();
+        self
+    }
+
+    pub fn with_peer_name(mut self, name: &str) -> Self {
+        self.peer_name = name.into();
         self
     }
 

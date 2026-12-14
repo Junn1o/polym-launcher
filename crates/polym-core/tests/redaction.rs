@@ -374,3 +374,16 @@ fn update_line_names_both_versions_and_the_code() {
     );
     assert_eq!(update_line("0.2.0", None, None), "Cập nhật: 0.2.0 → không rõ — Mã: không có");
 }
+
+#[test]
+fn rename_line_names_the_kind_the_code_and_the_windows_error() {
+    use polym_core::diag::rename_line;
+    assert_eq!(
+        rename_line(true, "KETOAN-AN", Some("RENAME_FAILED"), Some(5)),
+        "Đổi tên máy: KETOAN-AN — Mã: RENAME_FAILED — Mã Windows: 5"
+    );
+    assert_eq!(
+        rename_line(false, "may-an", Some("NAME_TAKEN"), None),
+        "Đổi tên trong mạng: may-an — Mã: NAME_TAKEN — Mã Windows: không có"
+    );
+}
