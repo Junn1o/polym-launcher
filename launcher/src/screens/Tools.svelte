@@ -24,7 +24,7 @@
   {#if tools.config_error}
     <div class="banner" role="status">
       {#if tools.config_error.unsupported_schema}
-        Cấu hình công cụ có lỗi: phiên bản cấu hình không được hỗ trợ
+        Cấu hình công cụ dùng phiên bản không được hỗ trợ
       {:else}
         Cấu hình công cụ có lỗi (dòng {tools.config_error.lines.join(", ")})
       {/if}

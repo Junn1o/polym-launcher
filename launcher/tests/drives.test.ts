@@ -22,7 +22,7 @@ describe("driveSummary", () => {
     expect(driveSummary(null)).toBeNull();
     expect(driveSummary(snap(["connected", "connected", "connected"]))).toEqual({ tone: "ok", text: "Ổ P: R: T: ✓" });
     expect(driveSummary(snap(["connected", "connecting", "connected"]))?.text).toBe("Đang kết nối ổ…");
-    expect(driveSummary(snap(["connected", "connected", "error"]))).toEqual({ tone: "error", text: "⚠ Ổ T: lỗi" });
+    expect(driveSummary(snap(["connected", "connected", "error"]))).toEqual({ tone: "error", text: "Ổ T: lỗi" });
     expect(driveSummary(snap(["waiting", "waiting", "waiting"]))).toBeNull();
   });
 });

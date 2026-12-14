@@ -29,7 +29,7 @@
     <div class="email">{account.email}</div>
     <div class="meta">{idpLabel(account.idp)} · {relativeVi(account.registered_at_estimate, now)}</div>
   </div>
-  <button class="primary" {disabled} onclick={onapprove}>Đây là tôi – Duyệt</button>
+  <button class="primary" {disabled} onclick={onapprove}>Đây là tôi</button>
 </article>
 
 <style>

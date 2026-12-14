@@ -158,7 +158,7 @@
       <span>Nhận file</span>
     </label>
     <span class="muted dir" title={view.receive_dir}>Lưu vào: {view.receive_dir}</span>
-    <button onclick={changeDir}>Đổi…</button>
+    <button onclick={changeDir}>Đổi thư mục</button>
   </div>
 
   {#if error}
@@ -265,7 +265,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border-left: 4px solid var(--accent);
   }
   .invite span {
     flex: 1;

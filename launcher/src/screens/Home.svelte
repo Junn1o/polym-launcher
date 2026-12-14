@@ -281,7 +281,6 @@
     white-space: pre-wrap;
   }
   .announcement {
-    border-left: 4px solid var(--accent);
     white-space: pre-line;
   }
   h2 {
@@ -336,7 +335,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    border-left: 4px solid var(--accent);
   }
   .inbox-row {
     display: flex;

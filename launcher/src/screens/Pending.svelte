@@ -75,7 +75,6 @@
     <h1>Duyệt tài khoản</h1>
     <button disabled={loading} onclick={load}>{loading ? "Đang tải…" : "Làm mới"}</button>
   </header>
-  <p class="muted">Tìm thẻ có email của bạn rồi bấm "Đây là tôi – Duyệt".</p>
   {#if info}<p class="notice">{info}</p>{/if}
   {#if error}
     <ErrorPanel code={error} onretry={() => ((error = null), load())} />

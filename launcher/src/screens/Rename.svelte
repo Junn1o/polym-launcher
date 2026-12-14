@@ -288,7 +288,7 @@
     gap: 8px;
   }
   .notice {
-    border-left: 4px solid var(--border);
+    border: 1px solid var(--border);
     padding: 6px 10px;
     border-radius: 6px;
   }
@@ -296,7 +296,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    border-left-color: var(--err);
+    border-left: 4px solid var(--err);
   }
   .ok {
     color: var(--ok);
