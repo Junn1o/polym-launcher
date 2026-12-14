@@ -31,7 +31,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 ## 4e. 007-rename-device: đã làm và việc còn lại
 
-Nhánh `007-rename-device` (chưa push). Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
+Nhánh `007-rename-device`, PR vào `master` đã mở (chờ người dùng merge). Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
 contracts/ 4 file, quickstart 16 kịch bản, tasks 37 task). `.specify/feature.json` trỏ 007.
 
 Quyết định: dựng `polym-helper.exe` (người dùng chọn, đúng hiến chương II), chỉ lệnh `rename-computer`. Gateway không
@@ -79,11 +79,11 @@ Bản sửa lỗi test resume (CI `master` đỏ): `c07664f` trên `fix/transfer
 (`34a7f69`). Nguyên nhân: test gọi `send` trên runtime của test nên A1 không chết; bên nhận cho hai `PUT` cùng append
 vào `.part`. Sửa bằng thế hệ người ghi (`Live.writer`), test mới `a_stalled_put_cannot_write_after_a_newer_one`.
 
-Task: còn T033 (ghi "chưa kiểm" đã có trong `docs/spikes.md`, chưa đánh dấu), T035 (đã làm, chưa đánh dấu), T037.
+Task: 37/37 xong (T033 ghi "chưa kiểm" vì không có máy Fedora).
 
 Việc còn lại, theo thứ tự:
 1. Người dùng merge PR #11.
-2. Đánh dấu T033, T035, T037; push `007-rename-device`; hỏi người dùng trước khi mở PR `007-rename-device` → `master`.
+2. Người dùng merge PR 007 (commit `34a7f69` trùng nội dung với PR #11).
 3. Hỏi người dùng: sửa log `old=` rỗng trong 007 hay để sau.
 
 `.gitattributes` đang có thay đổi chưa commit do `graphify hook install` (merge driver cho `graphify-out/graph.json`):
