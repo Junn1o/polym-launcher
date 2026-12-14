@@ -5,10 +5,9 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 ## 1. Trạng thái hiện tại
 
 - 001–006 và 008 đã merge vào `master` (008: PR #10, `4c5e054`, 2026-12-14). `master` không bật branch protection.
-  Nhánh hiện tại `master`. Feature kế tiếp tạo nhánh mới từ `master`. `.specify/feature.json` (bị gitignore) vẫn trỏ
-  `specs/008-launcher-self-update`: đổi khi bắt đầu feature mới.
-- CI của `master` sau merge (`4c5e054`) đang chạy lúc ghi file này: kiểm lại
-  (`gh run list --branch master --limit 2 --json conclusion,headSha`). Trên nhánh, `gateway` của `4740e95` đã xanh.
+  Nhánh hiện tại `007-rename-device`. Feature kế tiếp tạo nhánh mới từ `master`.
+- CI `master` ở `4c5e054`: `gateway` xanh, `launcher` đỏ ở job Fedora (test resume 006 chập chờn, xem mục 4e). Bản
+  sửa: PR #11 `fix/transfer-stalled-put` → `master` (`c07664f`), CI nhánh xanh cả hai job, **chờ người dùng merge**.
 - 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
   kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận).
 - Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
@@ -59,19 +58,33 @@ Trạng thái (2026-12-14): T001–T021, T023–T029, T031, T032, T034, T036 xon
 release 5,42 MiB (trước 5,23 MiB), NSIS cài `polym-helper.exe` cạnh `polym-launcher.exe` và xoá khi gỡ. Test `#[ignore]`
 đọc máy dev: `Junnio-PC`, không tên chờ, không domain.
 
-E2E 2026-12-14 (`docs/spikes.md` "E2E của 007"): bản 007 đã cài trên máy dev; đạt 1–4, 6, 13–15; R2 = 5,7 s (không
-cần fallback); RAM 9,2 MB. Tên trong mạng máy dev đang là `may-test-007` (quy tắc tên mạng chỉ cho chữ thường, nên
-không trả về `Junnio-PC` qua UI được; đổi tên Windows ở US2 sẽ đồng bộ lại).
+E2E 2026-12-14 (`docs/spikes.md` "E2E của 007", bản 007 cài trên máy dev, UI lái qua CDP): đạt 1–4, 6–15; R2 = 5,7 s
+(không cần fallback); RAM 9,2 MB private working set. Kịch bản 5 không tái hiện được: `netbird down` đưa launcher về
+Welcome, Home chỉ hiện khi `Connected` nên thẻ mạng mờ không xuất hiện trên UI. 16 (Fedora) chưa kiểm. R8: sau khởi
+động lại NetBird giữ tên peer do gateway đặt (`ketoan-test`), không ghi đè bằng hostname.
 
-CI `master` đỏ (Fedora, test resume 006 chập chờn): sửa ở nhánh `fix/transfer-stalled-put` (`c07664f`, chưa push,
-đã cherry-pick vào 007). Cần push và mở PR riêng vào `master` (hỏi người dùng).
+Ghi chú từ E2E:
+- Sau "Huỷ" ở hộp "Khởi động lại", màn Đổi tên không còn nút khởi động lại (chỉ còn dòng chờ). Lần E2E đã gọi thẳng
+  lệnh `rename_restart` để khởi động lại.
+- Lỗi nhỏ chưa sửa: sau khi đổi tên Windows, dòng log đồng bộ tên mạng ghi `old=` rỗng (`rename_host` gọi
+  `rename_network(p, None, …)`). Sửa thì phải đổi chữ ký `rename_host` và 8 lệnh gọi trong `tests/rename.rs`; hỏi người dùng.
+- Đổi tên Windows trong lúc UAC chưa bấm, hộp UAC tự đóng sau một lúc thì kết quả là "không được cấp quyền".
+
+Trạng thái tên máy dev sau E2E: Windows đã trả về `Junnio-PC` (đã khởi động lại). Tên trong mạng vẫn `ketoan-test`:
+đồng bộ thành `junnio-pc` bị `NAME_TAKEN` vì peer `100.89.243.251` (FQDN `junnio-pc-243-251`, offline) tên `Junnio-PC`,
+nhiều khả năng của profile NetBird `test`/`test1` trên máy dev. Người dùng xoá hoặc đổi tên peer đó trên dashboard rồi
+bấm "Thử lại" ở dải "Chưa đồng bộ được tên trong mạng".
+
+Bản sửa lỗi test resume (CI `master` đỏ): `c07664f` trên `fix/transfer-stalled-put` (PR #11), đã cherry-pick vào 007
+(`34a7f69`). Nguyên nhân: test gọi `send` trên runtime của test nên A1 không chết; bên nhận cho hai `PUT` cùng append
+vào `.part`. Sửa bằng thế hệ người ghi (`Live.writer`), test mới `a_stalled_put_cannot_write_after_a_newer_one`.
+
+Task: còn T033 (ghi "chưa kiểm" đã có trong `docs/spikes.md`, chưa đánh dấu), T035 (đã làm, chưa đánh dấu), T037.
 
 Việc còn lại, theo thứ tự:
-1. Kịch bản 5: cần người dùng cho chạy `netbird down`/`up`.
-2. E2E US2 (T030): kịch bản 6–12, người dùng bấm UAC và cho khởi động lại máy; ghi hành vi R8 vào `docs/spikes.md`.
-   Ghi tên Windows/tên trong mạng ban đầu (`Junnio-PC`) để trả lại.
-3. T033 Fedora: chưa có máy, ghi "chưa kiểm". T035: kịch bản 13–15, đo RAM, ghi `docs/spikes.md` mục "E2E của 007".
-4. T037: push nhánh, hỏi người dùng trước khi mở PR `007-rename-device` → `master`.
+1. Người dùng merge PR #11.
+2. Đánh dấu T033, T035, T037; push `007-rename-device`; hỏi người dùng trước khi mở PR `007-rename-device` → `master`.
+3. Hỏi người dùng: sửa log `old=` rỗng trong 007 hay để sau.
 
 `.gitattributes` đang có thay đổi chưa commit do `graphify hook install` (merge driver cho `graphify-out/graph.json`):
 hỏi người dùng có giữ không; đừng commit lẫn vào feature.
