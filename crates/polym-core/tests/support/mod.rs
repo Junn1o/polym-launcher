@@ -310,6 +310,9 @@ pub struct FakePrivate {
     // Each call takes the front result; the last one repeats.
     pub smb_results: Mutex<VecDeque<Result<(Ipv4Addr, String), LauncherError>>>,
     pub smb_calls: AtomicUsize,
+    // None echoes the requested name back, as the gateway does.
+    pub rename_error: Mutex<Option<LauncherError>>,
+    pub renames: Mutex<Vec<String>>,
 }
 
 impl FakePrivate {
@@ -324,6 +327,8 @@ impl FakePrivate {
             reset_passwords: Mutex::new(Vec::new()),
             smb_results: Mutex::new(VecDeque::from([Ok((SERVER_IP, SMB_PASSWORD.to_string()))])),
             smb_calls: AtomicUsize::new(0),
+            rename_error: Mutex::new(None),
+            renames: Mutex::new(Vec::new()),
         })
     }
 
@@ -370,6 +375,14 @@ impl Private for FakePrivate {
             user: "polym".into(),
             password: Secret::new(pw),
         })
+    }
+
+    async fn rename_peer(&self, name: &str) -> Result<String, LauncherError> {
+        self.renames.lock().unwrap().push(name.into());
+        match *self.rename_error.lock().unwrap() {
+            Some(e) => Err(e),
+            None => Ok(name.into()),
+        }
     }
 }
 

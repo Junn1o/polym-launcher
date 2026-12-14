@@ -73,6 +73,7 @@ pub(crate) async fn error_from(resp: reqwest::Response) -> LauncherError {
         "ADMIN_RESET_FORBIDDEN" => LauncherError::AdminResetForbidden,
         "NOT_LOCAL_USER" => LauncherError::NotLocalUser,
         "UNKNOWN_PEER" => LauncherError::UnknownPeer,
+        "NAME_TAKEN" => LauncherError::NameTaken,
         _ => LauncherError::ServerError,
     };
     tracing::warn!(status = status.as_u16(), code = %body.error.code, "gateway trả lỗi");

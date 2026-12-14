@@ -43,7 +43,7 @@ Mọi `suggestion` trong bảng phải tự qua `check` cùng loại (test thu�
 ```rust
 pub enum Platform { Windows, Linux }
 
-// async fn trong trait như `Private`, `Directory`; dùng qua generic, không qua `dyn`.
+// #[async_trait] như `Private`; dùng qua `&dyn`.
 pub trait HostOs: Send + Sync {
     fn platform(&self) -> Platform;
     fn current(&self) -> Result<String, LauncherError>;
@@ -53,15 +53,15 @@ pub trait HostOs: Send + Sync {
     async fn restart(&self) -> Result<(), LauncherError>;              // Linux: không gọi
 }
 
-pub async fn rename_network(p: &impl Private, current: Option<&str>, name: &str)
+pub async fn rename_network(p: &dyn Private, current: Option<&str>, name: &str)
     -> Result<String, LauncherError>;      // kiểm check(Network) trước; trả tên gateway xác nhận
 
-pub async fn rename_host(os: &impl HostOs, p: &impl Private, connected: bool, name: &str)
+pub async fn rename_host(os: &dyn HostOs, p: &dyn Private, connected: bool, name: &str)
     -> Result<HostRenameOutcome, LauncherError>;
 ```
 
 `Private` thêm `async fn rename_peer(&self, name: &str) -> Result<String, LauncherError>`: `PUT /peer-name`,
-409 `NAME_TAKEN` → `LauncherError::NameTaken`, 400 → `RENAME_FAILED`, lỗi mạng như các route private khác
+409 `NAME_TAKEN` → `LauncherError::NameTaken`, 400 và lỗi gateway khác (`SERVER_ERROR`) → `RENAME_FAILED`, lỗi mạng như các route private khác
 (`without_url()` trước khi log).
 
 ### Bảng test (fake `HostOs`, fake `Private`, viết trước)
