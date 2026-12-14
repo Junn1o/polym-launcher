@@ -113,6 +113,8 @@ pub(crate) struct Live {
     pub t: Transfer,
     pub meter: Meter,
     pub cancel: Arc<AtomicBool>,
+    // Generation of the PUT allowed to append; a newer PUT supersedes a stalled one.
+    pub writer: Arc<tokio::sync::Mutex<u64>>,
     pub last_data: Instant,
     pub dismissed: bool,
 }
@@ -123,6 +125,7 @@ impl Live {
             t,
             meter: Meter::default(),
             cancel: Arc::new(AtomicBool::new(false)),
+            writer: Arc::default(),
             last_data: Instant::now(),
             dismissed: false,
         }
@@ -238,8 +241,13 @@ impl Shared {
     pub fn add(&self, t: Transfer) {
         self.persist(&t);
         let mut inner = self.inner.lock().unwrap();
-        inner.transfers.retain(|l| l.t.id != t.id);
-        inner.transfers.insert(0, Live::new(t));
+        let old = inner.transfers.iter().position(|l| l.t.id == t.id).map(|i| inner.transfers.remove(i));
+        let mut live = Live::new(t);
+        // A resumed receive keeps its writer so a PUT still running from before cannot append alongside the new one.
+        if let Some(old) = old {
+            live.writer = old.writer;
+        }
+        inner.transfers.insert(0, live);
         drop(inner);
         self.publish();
     }
