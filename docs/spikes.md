@@ -459,7 +459,8 @@ Bộ cài release `Polym_0.2.3_x64-setup.exe` của nhánh 007 cài đè bằng 
 | 8 | Đạt: `Stop-Process` rồi mở lại → vẫn "Đang chờ khởi động lại để dùng tên TEST-DENY" |
 | 10 | Đạt (`TEST-NO2`, bấm "Không"): "Chưa đổi tên máy vì không được cấp quyền quản trị" + "Thử lại", `NV Hostname` và tên mạng giữ nguyên |
 | 11 | Đạt (`MSI`, peer `msi` đã có): `NV Hostname` = `MSI`, dải "Chưa đồng bộ được tên trong mạng thành msi" + "Thử lại", tên mạng giữ `test-no` |
-| 12 | Huỷ đạt: hộp xác nhận thứ hai "Hãy lưu các file đang mở…", "Huỷ" không khởi động lại (không có sự kiện 1074) |
+| 9 | Đạt: sau khởi động lại `hostname` = `KETOAN-TEST`, launcher hiện tên Windows `KETOAN-TEST`, không còn dòng chờ. R8: tên peer giữ `ketoan-test` (tên gateway đặt, chữ thường), NetBird không ghi đè bằng hostname `KETOAN-TEST`. Chưa thử trường hợp tên peer khác hẳn hostname sau khởi động lại |
+| 12 | Đạt: hộp xác nhận thứ hai "Hãy lưu các file đang mở…", "Huỷ" không khởi động lại (không có sự kiện 1074); lệnh `rename_restart` (nút "Khởi động lại") khởi động lại máy. Sau "Huỷ" màn Đổi tên không còn nút khởi động lại, chỉ còn dòng chờ |
 
 Lỗi nhỏ: dòng log của bước đồng bộ tên mạng sau khi đổi tên Windows ghi `old=` rỗng
 (`rename_host` gọi `rename_network(p, None, …)`). Dòng `kind=host` ngay trước vẫn có tên cũ.
