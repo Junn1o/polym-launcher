@@ -302,7 +302,9 @@ async fn the_sender_keeps_resume_after_its_own_restart() {
     );
     let big = data(24 * MB);
     let path = write(&a1, "big.bin", &big);
-    let id = a1.handle.send("pb", vec![path]).await.unwrap();
+    // The sending task must live on A1's runtime, or shutting it down leaves A1 still sending.
+    let h = a1.handle.clone();
+    let id = rt_a1.spawn(async move { h.send("pb", vec![path]).await }).await.unwrap().unwrap();
     until(&mut b.view, "B half", |v| v.active.first().is_some_and(|t| t.done >= 6 * MB as u64)).await;
     rt_a1.shutdown_background();
     // Data already queued in the proxy would otherwise still reach B after the sender is gone.

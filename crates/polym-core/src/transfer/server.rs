@@ -339,13 +339,21 @@ async fn put(shared: Arc<Shared>, ip: IpAddr, id: &str, index: &str, req: Reques
     if size != file.size {
         return code(StatusCode::BAD_REQUEST, "BAD_RANGE");
     }
+    let Some((cancel_flag, writer)) =
+        shared.inner.lock().unwrap().live(id).map(|l| (l.cancel.clone(), l.writer.clone()))
+    else {
+        return code(StatusCode::NOT_FOUND, "NOT_FOUND");
+    };
     let part = part_path(&t, i);
-    let held = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+    // Bumping the generation stops an older stalled PUT before we size the partial file.
+    let (generation, held) = {
+        let mut g = writer.lock().await;
+        *g += 1;
+        (*g, std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0))
+    };
     if start != held {
         return received_header(code(StatusCode::CONFLICT, "OFFSET"), held);
     }
-
-    let cancel_flag = shared.inner.lock().unwrap().live(id).map(|l| l.cancel.clone());
     shared.update(id, |l| {
         l.t.state = State::Receiving;
         l.t.files[i].state = FileState::Transferring;
@@ -367,7 +375,7 @@ async fn put(shared: Arc<Shared>, ip: IpAddr, id: &str, index: &str, req: Reques
     let mut got = held;
     let mut body = req.into_body();
     while let Some(frame) = body.frame().await {
-        if cancel_flag.as_ref().is_some_and(|c| c.load(Ordering::SeqCst)) {
+        if cancel_flag.load(Ordering::SeqCst) {
             return code(StatusCode::GONE, "GONE");
         }
         let Ok(frame) = frame else { break };
@@ -375,7 +383,16 @@ async fn put(shared: Arc<Shared>, ip: IpAddr, id: &str, index: &str, req: Reques
         if got + data.len() as u64 > size {
             return code(StatusCode::BAD_REQUEST, "BAD_RANGE");
         }
-        if let Err(e) = out.write_all(&data).await {
+        let current = writer.lock().await;
+        if *current != generation {
+            return code(StatusCode::CONFLICT, "SUPERSEDED");
+        }
+        let written = match out.write_all(&data).await {
+            Ok(()) => out.flush().await,
+            Err(e) => Err(e),
+        };
+        drop(current);
+        if let Err(e) = written {
             let full = e.kind() == std::io::ErrorKind::StorageFull;
             return code(
                 if full { StatusCode::INSUFFICIENT_STORAGE } else { StatusCode::INTERNAL_SERVER_ERROR },
@@ -396,6 +413,9 @@ async fn put(shared: Arc<Shared>, ip: IpAddr, id: &str, index: &str, req: Reques
     }
     let _ = out.flush().await;
     drop(out);
+    if *writer.lock().await != generation {
+        return code(StatusCode::CONFLICT, "SUPERSEDED");
+    }
     if got < size {
         // The sender went away mid-file; what arrived stays for the next attempt.
         shared.update(id, |l| l.t.state = State::Reconnecting);
