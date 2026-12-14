@@ -15,3 +15,4 @@ launcher/node_modules/
 launcher/dist/
 launcher/src-tauri/capabilities/main.json
 launcher/src-tauri/gen/
+launcher/src-tauri/binaries/

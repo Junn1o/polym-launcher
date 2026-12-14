@@ -8,6 +8,7 @@ pub mod netbird;
 pub mod onboard;
 pub mod private;
 pub mod recovery;
+pub mod rename;
 pub mod secret;
 pub mod site;
 pub mod tools;

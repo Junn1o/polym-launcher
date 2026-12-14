@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["gateway", "crates/polym-toolcfg", "crates/polym-pwpolicy", "crates/polym-core", "launcher/src-tauri"]
+members = ["gateway", "crates/polym-toolcfg", "crates/polym-pwpolicy", "crates/polym-names", "helper", "crates/polym-core", "launcher/src-tauri"]
 
 [workspace.package]
 edition = "2024"

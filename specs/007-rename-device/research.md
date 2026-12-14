@@ -53,10 +53,12 @@ Nguồn: `spec.md`, `docs/design.md` 3.10 và 4.2, hiến chương II/VII/IX/X, 
 
 - **Decision** (người dùng chọn 2026-12-14): crate mới `helper/`, package `polym-helper`, chỉ Windows.
   - Một lệnh: `polym-helper.exe rename-computer <name>`. Lệnh khác hoặc thiếu tham số: thoát 2.
-  - Manifest `requireAdministrator` nhúng bằng linker MSVC trong `build.rs`:
-    `cargo:rustc-link-arg-bins=/MANIFEST:EMBED` và `/MANIFESTUAC:level='requireAdministrator' uiAccess='false'`.
-    Không thêm dependency build.
-  - Dependency duy nhất: `windows-sys` (đã có trong workspace) và `polym-names`.
+  - Manifest `requireAdministrator` nhúng làm resource bằng `embed-resource` (đã có trong cây dependency của
+    `tauri-build`) với `helper/polym-helper.rc` + `helper/polym-helper.manifest`. Cách dùng cờ linker MSVC
+    (`/MANIFESTUAC`) đã thử và bỏ: máy dev và script phát hành dùng toolchain `x86_64-pc-windows-gnu`, nơi cờ này
+    không có tác dụng (exe ra `asInvoker`). Đã kiểm exe build bằng GNU chứa đúng một `requestedExecutionLevel
+    level="requireAdministrator"`.
+  - Dependency: `windows-sys` (đã có trong workspace) và `polym-names`; build-dependency `embed-resource`.
   - Trình tự: kiểm tên bằng `polym_names::windows` (không tin launcher) → `NetGetJoinInformation`, nếu
     `NetSetupDomainName` thì thoát 4 → `SetComputerNameExW(ComputerNamePhysicalDnsHostname, name)` (đổi cả DNS hostname
     và NetBIOS, có hiệu lực sau khởi động lại) → thoát 0.
@@ -69,7 +71,7 @@ Nguồn: `spec.md`, `docs/design.md` 3.10 và 4.2, hiến chương II/VII/IX/X, 
   - Launcher tự chạy lại với `runas` và `--rename-computer`: không thêm binary nhưng phải sửa hiến chương; người dùng
     không chọn.
   - `Rename-Computer` qua PowerShell elevated: chậm, hộp UAC hiện "Windows PowerShell", lỗi là chuỗi theo ngôn ngữ máy.
-  - Crate `embed-resource`/`winres` cho manifest: thêm dependency build không cần thiết.
+  - Cờ linker MSVC `/MANIFESTUAC`: không chạy với toolchain GNU của máy phát hành.
 
 ## R5. Launcher gọi helper và đọc kết quả
 
@@ -134,8 +136,7 @@ Nguồn: `spec.md`, `docs/design.md` 3.10 và 4.2, hiến chương II/VII/IX/X, 
   - `tauri-build` kiểm `externalBin` lúc build crate launcher: CI Windows chạy `npm --prefix launcher run helper`
     trước `cargo clippy`/`cargo test` có `polym-launcher`. Máy dev cũng vậy (ghi vào handoff).
   - Gỡ cài đặt: NSIS gỡ mọi file nó đã chép, gồm helper.
-- **Kiểm khi implement**: tên file đích trong thư mục cài và việc `tauri-build` báo lỗi khi thiếu file (nếu báo lỗi
-  ở cả build không bundle thì cần bước `helper` ở mọi nơi build launcher trên Windows).
+- **Đã kiểm (2026-12-14)**: `cargo check -p polym-launcher` trên Windows báo `resource path `binaries\polym-helper-<triple>.exe` doesn't exist` khi thiếu file, nên mọi lần build launcher trên Windows (kể cả `cargo test`/`clippy`) cần chạy `npm --prefix launcher run helper` trước. Script lấy triple từ `rustc -vV` (máy dev: `x86_64-pc-windows-gnu`, CI: `-msvc`). Helper bản `release-launcher`: 237 KB. Chưa kiểm: vị trí file sau khi cài bằng NSIS (kiểm ở E2E).
 - **Kích thước**: helper chỉ có `windows-sys` + `polym-names`, profile `release-launcher` (LTO, `panic = abort`): ước
   tính 150–300 KB. Bộ cài hiện 5,23 MiB, ngưỡng 15 MB.
 

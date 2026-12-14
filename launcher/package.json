@@ -8,7 +8,8 @@
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "helper": "node scripts/helper.mjs"
   },
   "dependencies": {
     "@lucide/svelte": "^1.88.0",
