@@ -453,9 +453,16 @@ Bộ cài release `Polym_0.2.3_x64-setup.exe` của nhánh 007 cài đè bằng 
 | 2 | Đạt: `may-test-007` không UAC, "Đã đổi tên trong mạng"; FQDN NetBird đổi ngay (`may-test-007.netbird.selfhosted`); thanh trạng thái đổi sau **5,7 s** (R2 ≤ 10 s, không cần fallback `Command::PeerRenamed`). Chưa kiểm máy thứ hai thấy tên mới (SC-001) |
 | 3 | Đạt: `Máy của An` → điều kiện ký tự đỏ, gợi ý `may-cua-an`, "Dùng tên này" điền vào ô |
 | 4 | Đạt: `msi` (tên peer khác) → "Tên này đã có máy khác dùng. Hãy chọn tên khác", tên giữ nguyên; log gateway `409 NAME_TAKEN` |
-| 5 | Chưa kiểm: cần `netbird down` |
+| 5 | Không tái hiện được như mô tả: `netbird down` đưa daemon về Idle, launcher về Welcome; Home (và màn Đổi tên) chỉ hiện khi `Connected`, nên thẻ mạng mờ không xuất hiện trên UI. Logic `Blocked::NotConnected` chỉ có test. Nối lại bằng "Đăng nhập" không cần trình duyệt |
 | 6 | Đạt: 16 ký tự, `12345`, `-ab` → nút khoá, đúng điều kiện đỏ |
-| 7–12 | Chưa kiểm: cần người dùng bấm UAC và khởi động lại máy |
+| 7 | Đạt (tên `TEST-DENY`, rồi `KETOAN-TEST`): một hộp UAC; `NV Hostname` đổi, `Hostname` giữ `Junnio-PC`; tên mạng đồng bộ `test-deny`/`ketoan-test` (FQDN đổi ngay); "Đang chờ khởi động lại để dùng tên …"; cả lần đổi ~2,5–4,5 s tính cả bấm UAC |
+| 8 | Đạt: `Stop-Process` rồi mở lại → vẫn "Đang chờ khởi động lại để dùng tên TEST-DENY" |
+| 10 | Đạt (`TEST-NO2`, bấm "Không"): "Chưa đổi tên máy vì không được cấp quyền quản trị" + "Thử lại", `NV Hostname` và tên mạng giữ nguyên |
+| 11 | Đạt (`MSI`, peer `msi` đã có): `NV Hostname` = `MSI`, dải "Chưa đồng bộ được tên trong mạng thành msi" + "Thử lại", tên mạng giữ `test-no` |
+| 12 | Huỷ đạt: hộp xác nhận thứ hai "Hãy lưu các file đang mở…", "Huỷ" không khởi động lại (không có sự kiện 1074) |
+
+Lỗi nhỏ: dòng log của bước đồng bộ tên mạng sau khi đổi tên Windows ghi `old=` rỗng
+(`rename_host` gọi `rename_network(p, None, …)`). Dòng `kind=host` ngay trước vẫn có tên cũ.
 | 13 | Đạt: `rename_desktop = false` + Làm mới → mục "Đổi tên" biến mất. Bật lại thì hiện lại sau ~1 phút: hai lần Làm mới đầu đọc `T:\launcher.toml` cũ (cache SMB của Windows), không phải lỗi 007 |
 | 14 | Đạt: gói admin có dòng `Đổi tên trong mạng: msi — Mã: NAME_TAKEN — Mã Windows: không có` |
 | 15 | Đạt: `rename kind=network old=Junnio-PC new=may-test-007 result=ok win32=-`, `... new=msi result=NAME_TAKEN win32=-` |
