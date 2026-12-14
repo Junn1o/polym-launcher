@@ -78,8 +78,8 @@ vào `.part`. Sửa bằng thế hệ người ghi (`Live.writer`), test mới `
 
 Task: 37/37 xong (T033 ghi "chưa kiểm" vì không có máy Fedora).
 
-PR #11 và #12 đã merge (`master` ở `be1d40f`, CI xanh cả hai job). Nhánh local đã xoá; nhánh remote
-`fix/transfer-stalled-put`, `007-rename-device` còn. Hai commit sau lúc mở PR #12 (`809d18f` graphify merge driver,
+PR #11 và #12 đã merge (`master` ở `be1d40f`, CI xanh cả hai job). Nhánh `fix/transfer-stalled-put`,
+`007-rename-device` đã xoá cả local và remote. Hai commit sau lúc mở PR #12 (`809d18f` graphify merge driver,
 `6c691a7` handoff) không vào PR, đã rebase sang nhánh `ui-unslop-copy`.
 
 Việc còn lại: hỏi người dùng sửa log `old=` rỗng hay để sau.
