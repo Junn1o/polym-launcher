@@ -110,7 +110,7 @@ khởi động lại Windows mang tên mới; huỷ UAC không đổi gì.
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T034 [P] Sửa `docs/design.md` 3.10 (helper gọi `SetComputerNameExW` thay `Rename-Computer`; tên chờ đọc từ `NV Hostname`) và D2 (helper hiện chỉ có `rename-computer`; 006 bỏ `firewall-p2p`, `install-netbird` chưa làm)
+- [X] T034 [P] Sửa `docs/design.md` 3.10 (helper gọi `SetComputerNameExW` thay `Rename-Computer`; tên chờ đọc từ `NV Hostname`) và D2 (helper hiện chỉ có `rename-computer`; 006 bỏ `firewall-p2p`, `install-netbird` chưa làm)
 - [ ] T035 E2E quickstart kịch bản 13–15 (cờ tắt, gói admin, log), đo bộ cài và RAM theo quickstart mục 4, ghi mọi kết quả vào `docs/spikes.md` mục "E2E của 007"; trả tên máy và tên trong mạng về như cũ (quickstart mục 5)
 - [ ] T036 `cargo fmt --all -- --check`, `cargo clippy -p polym-names -p polym-helper -p polym-pwpolicy -p polym-core -p polym-launcher --all-targets -- -D warnings`, `cargo test -p polym-names -p polym-helper -p polym-core` (chạy nền, log ra scratchpad), `npm --prefix launcher run check`, `npm --prefix launcher test`; sửa đến khi xanh
 - [ ] T037 Cập nhật `docs/handoff.md` (trạng thái 007, bước `npm run helper` trước khi build launcher trên Windows, việc còn lại); đánh dấu task; hỏi người dùng trước khi mở PR `007-rename-device` → `master`

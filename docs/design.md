@@ -12,7 +12,7 @@
 | # | Hạng mục | Quyết định |
 |---|---|---|
 | D1 | Công nghệ launcher | **Tauri 2 (Rust + WebView2)**, cài per-user vào `%LOCALAPPDATA%`, không cần admin |
-| D2 | Nâng quyền | `polym-helper.exe` là file riêng, bật UAC **chỉ** khi: cài NetBird, tạo firewall rule cho P2P, đổi hostname Windows |
+| D2 | Nâng quyền | `polym-helper.exe` là file riêng, bật UAC **chỉ** khi: cài NetBird, tạo firewall rule cho P2P, đổi hostname Windows. Hiện chỉ có lệnh `rename-computer` (007); 006 bỏ `firewall-p2p` (dùng quy tắc `Netbird` của client), `install-netbird` chưa làm |
 | D3 | Server phụ trợ | `polym-gateway` chạy **trên host Debian** (systemd), giữ PAT admin NetBird |
 | D4 | Đường cho máy chưa vào VPN | **Phương án A**: thêm route `https://<netbird-domain>/polym/onboard/*` vào **Traefik có sẵn** của NetBird. Không thêm domain, không mở cổng mới |
 | D5 | Mọi dịch vụ khác | Chỉ đi qua VPN: gateway private nghe trên IP NetBird của server |
@@ -276,7 +276,7 @@ START
 
 ### 3.10 Đổi tên (D12)
 - **Tên trong mạng**: private `PUT /peer-name {name}`. Gateway xác định peer từ IP rồi gọi `PUT /api/peers/{id}` với `name`. Có hiệu lực ngay.
-- **Tên máy Windows**: helper (UAC) chạy `Rename-Computer -NewName <name> -Force`. Validate: 1–15 ký tự, `A-Z a-z 0-9 -`, không toàn số, không bắt đầu hoặc kết thúc bằng `-`. Sau đó hỏi "Khởi động lại ngay / Để sau". Launcher tự gọi đổi tên trong mạng cho khớp.
+- **Tên máy Windows**: launcher chạy `polym-helper.exe rename-computer <name>` bằng `ShellExecuteExW runas` (một UAC). Helper kiểm lại tên, từ chối máy domain, gọi `SetComputerNameExW(ComputerNamePhysicalDnsHostname)`. Validate (crate `polym-names`): 1–15 ký tự, `A-Z a-z 0-9 -`, không toàn số, không bắt đầu hoặc kết thúc bằng `-`. Tên chờ khởi động lại đọc từ `NV Hostname` (`HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters`). Sau đó hỏi "Khởi động lại ngay / Để sau" (`shutdown /r`). Launcher tự gọi đổi tên trong mạng (chữ thường) cho khớp. Chi tiết: `specs/007-rename-device/research.md`.
 - Fedora: `pkexec hostnamectl set-hostname <name>`.
 
 ### 3.11 Kiểm tra bản mới
