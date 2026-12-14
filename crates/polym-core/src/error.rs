@@ -116,13 +116,25 @@ pub enum LauncherError {
     UpdateInstall,
     #[error("UPDATE_REQUIRED")]
     UpdateRequired,
+    #[error("NAME_TAKEN")]
+    NameTaken,
+    #[error("RENAME_CANCELLED")]
+    RenameCancelled,
+    #[error("RENAME_ELEVATION_BLOCKED")]
+    RenameElevationBlocked,
+    #[error("RENAME_DOMAIN_JOINED")]
+    RenameDomainJoined,
+    #[error("RENAME_FAILED")]
+    RenameFailed,
+    #[error("RENAME_HELPER_MISSING")]
+    RenameHelperMissing,
     // Internal only: the private gateway did not recognise this peer, so the caller falls back to the key path.
     #[error("UNKNOWN_PEER")]
     UnknownPeer,
 }
 
 impl LauncherError {
-    pub const ALL: [LauncherError; 57] = [
+    pub const ALL: [LauncherError; 63] = [
         Self::NotInvite,
         Self::InviteExpired,
         Self::InviteInvalid,
@@ -180,6 +192,12 @@ impl LauncherError {
         Self::UpdateSignature,
         Self::UpdateInstall,
         Self::UpdateRequired,
+        Self::NameTaken,
+        Self::RenameCancelled,
+        Self::RenameElevationBlocked,
+        Self::RenameDomainJoined,
+        Self::RenameFailed,
+        Self::RenameHelperMissing,
     ];
 
     pub fn code(&self) -> &'static str {
@@ -241,6 +259,12 @@ impl LauncherError {
             Self::UpdateSignature => "UPDATE_SIGNATURE",
             Self::UpdateInstall => "UPDATE_INSTALL",
             Self::UpdateRequired => "UPDATE_REQUIRED",
+            Self::NameTaken => "NAME_TAKEN",
+            Self::RenameCancelled => "RENAME_CANCELLED",
+            Self::RenameElevationBlocked => "RENAME_ELEVATION_BLOCKED",
+            Self::RenameDomainJoined => "RENAME_DOMAIN_JOINED",
+            Self::RenameFailed => "RENAME_FAILED",
+            Self::RenameHelperMissing => "RENAME_HELPER_MISSING",
             Self::UnknownPeer => "UNKNOWN_PEER",
         }
     }

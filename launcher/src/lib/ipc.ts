@@ -58,7 +58,13 @@ export type ErrorCode =
   | "UPDATE_DISK_FULL"
   | "UPDATE_SIGNATURE"
   | "UPDATE_INSTALL"
-  | "UPDATE_REQUIRED";
+  | "UPDATE_REQUIRED"
+  | "NAME_TAKEN"
+  | "RENAME_CANCELLED"
+  | "RENAME_ELEVATION_BLOCKED"
+  | "RENAME_DOMAIN_JOINED"
+  | "RENAME_FAILED"
+  | "RENAME_HELPER_MISSING";
 
 export interface LauncherError {
   code: ErrorCode;
