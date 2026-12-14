@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { DriveKind, ErrorCode, ToolRef } from "../lib/ipc";
+  import type { DriveKind, ErrorCode, RenameDiag, ToolRef } from "../lib/ipc";
   import { ipc } from "../lib/ipc";
   import { messageFor } from "../lib/messages";
 
@@ -13,6 +13,7 @@
     tool,
     extra,
     update = false,
+    rename,
   }: {
     code: ErrorCode;
     onretry: () => void;
@@ -23,6 +24,7 @@
     tool?: ToolRef;
     extra?: { label: string; onclick: () => void };
     update?: boolean;
+    rename?: RenameDiag;
   } = $props();
 
   let copied = $state(false);
@@ -30,7 +32,7 @@
 
   async function copy() {
     try {
-      await ipc.diagnosticsCopy(code, drive ?? null, tool ?? null, false, null, update);
+      await ipc.diagnosticsCopy(code, drive ?? null, tool ?? null, false, null, update, rename ?? null);
       copied = true;
     } catch {
       copied = false;

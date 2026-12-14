@@ -332,6 +332,26 @@ export interface NameReport {
 
 export type RenameTarget = "network" | "host";
 
+export type RenameBlocked = "NotConnected" | "DomainJoined";
+
+export interface RenameView {
+  network: { current: string | null; blocked: RenameBlocked | null; unsynced: string | null };
+  host: { platform: "Windows" | "Linux"; current: string; pending: string | null; blocked: RenameBlocked | null };
+}
+
+export type NetworkSync = { kind: "Synced"; value: string } | { kind: "Skipped" } | { kind: "Failed"; value: LauncherError };
+
+export interface HostRenameOutcome {
+  name: string;
+  needs_restart: boolean;
+  network: NetworkSync;
+}
+
+export interface RenameDiag {
+  host: boolean;
+  name: string;
+}
+
 export interface PolicyReport {
   min_len: boolean;
   upper: boolean;
@@ -394,6 +414,10 @@ export const ipc = {
     invoke<PolicyReport>("password_check", { password, confirm }),
   renameCheck: (kind: RenameTarget, name: string, current?: string) =>
     invoke<NameReport>("rename_check", { kind, name, current: current ?? null }),
+  renameView: () => invoke<RenameView>("rename_view"),
+  renameNetwork: (name: string) => invoke<{ name: string }>("rename_network", { name }),
+  renameHost: (name: string) => invoke<HostRenameOutcome>("rename_host", { name }),
+  renameRestart: () => invoke<void>("rename_restart"),
   inviteAccept: (input: string, password: string, confirm: string) =>
     invoke<{ email: string }>("invite_accept", { input, password, confirm }),
   pendingList: () => invoke<PendingAccount[]>("pending_list"),
@@ -412,6 +436,7 @@ export const ipc = {
     toolConfig = false,
     transfer: string | null = null,
     update = false,
+    rename: RenameDiag | null = null,
   ) =>
     invoke<void>("diagnostics_copy", {
       code,
@@ -420,6 +445,7 @@ export const ipc = {
       toolConfig: toolConfig || null,
       transfer,
       update: update || null,
+      rename,
     }),
   drivesClearConflict: () => invoke<void>("drives_clear_conflict"),
   drivesReconnect: (kind: DriveKind | null) => invoke<void>("drives_reconnect", { kind }),
