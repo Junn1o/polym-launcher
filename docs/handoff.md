@@ -4,10 +4,8 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 ## 1. Trạng thái hiện tại
 
-- 001–006 và 008 đã merge vào `master` (008: PR #10, `4c5e054`, 2026-12-14). `master` không bật branch protection.
-  Nhánh hiện tại `007-rename-device`. Feature kế tiếp tạo nhánh mới từ `master`.
-- CI `master` ở `4c5e054`: `gateway` xanh, `launcher` đỏ ở job Fedora (test resume 006 chập chờn, xem mục 4e). Bản
-  sửa: PR #11 `fix/transfer-stalled-put` → `master` (`c07664f`), CI nhánh xanh cả hai job, **chờ người dùng merge**.
+- 001–008 đã merge vào `master` (`be1d40f`, 2026-12-14, CI xanh). `master` không bật branch protection.
+  Nhánh hiện tại `ui-unslop-copy` (mục 4f). Feature kế tiếp tạo nhánh mới từ `master`.
 - 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
   kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận).
 - Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
@@ -31,7 +29,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 ## 4e. 007-rename-device: đã làm và việc còn lại
 
-Nhánh `007-rename-device` đã push, PR #12 vào `master` (chờ người dùng merge). Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
+PR #12 đã merge vào `master`. Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
 contracts/ 4 file, quickstart 16 kịch bản, tasks 37 task). `.specify/feature.json` trỏ 007.
 
 Quyết định: dựng `polym-helper.exe` (người dùng chọn, đúng hiến chương II), chỉ lệnh `rename-computer`. Gateway không
@@ -80,11 +78,18 @@ vào `.part`. Sửa bằng thế hệ người ghi (`Live.writer`), test mới `
 
 Task: 37/37 xong (T033 ghi "chưa kiểm" vì không có máy Fedora).
 
-Việc còn lại, theo thứ tự:
-1. Người dùng merge PR #11.
-2. Người dùng merge PR #12 (007; commit `34a7f69` trùng nội dung với PR #11). Sau đó kiểm CI `master` xanh, xoá
-   nhánh `fix/transfer-stalled-put`, `007-rename-device`.
-3. Hỏi người dùng: sửa log `old=` rỗng trong 007 hay để sau.
+PR #11 và #12 đã merge (`master` ở `be1d40f`, CI xanh cả hai job). Nhánh local đã xoá; nhánh remote
+`fix/transfer-stalled-put`, `007-rename-device` còn. Hai commit sau lúc mở PR #12 (`809d18f` graphify merge driver,
+`6c691a7` handoff) không vào PR, đã rebase sang nhánh `ui-unslop-copy`.
+
+Việc còn lại: hỏi người dùng sửa log `old=` rỗng hay để sau.
+
+## 4f. ui-unslop-copy: dọn chữ giao diện
+
+Nhánh `ui-unslop-copy` (từ `master`), chưa push. Dùng skill `unslop-ui` trên `launcher/src/`: bỏ subtitle thừa ở
+Checking/Connecting, câu hướng dẫn ở Duyệt TK, vạch màu trang trí ở mép (thông báo, hộp thư, lời mời nhận file, dòng chờ
+khởi động lại), `⚠` trong tóm tắt ổ; nút "Đây là tôi – Duyệt" thành "Đây là tôi", "Đổi…" thành "Đổi thư mục".
+`specs/002-register-and-approve/contracts/` còn ghi nhãn nút cũ: hỏi người dùng.
 
 `.gitattributes` có dòng `graphify-out/graph.json merge=graphify` (người dùng chọn giữ, commit `809d18f` trong PR #12).
 Commit trên máy dev chạy hook graphify dựng lại đồ thị ở nền (log `%USERPROFILE%\.cache\graphify-rebuild.log`).
