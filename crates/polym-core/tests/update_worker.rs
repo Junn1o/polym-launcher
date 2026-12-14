@@ -84,6 +84,20 @@ async fn resumes_an_interrupted_download() {
 }
 
 #[tokio::test]
+async fn resumes_as_soon_as_the_network_returns() {
+    let source = FakeSource::new(good_manifest("1.3.0", "1.1.0"));
+    *source.cut_after.lock().unwrap() = Some(400);
+    let mut r = rig(source.clone(), RigOpts::default());
+    wait(&mut r.view, "download error", |v| v.phase == Phase::Error).await;
+    r.net.send(support::transfer::offline()).unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    r.net.send(support::transfer::connected("100.89.0.2")).unwrap();
+    wait(&mut r.view, "ready", |v| v.phase == Phase::Ready).await;
+    assert_eq!(*source.froms.lock().unwrap(), vec![0, 400]);
+    assert_eq!(source.calls(), 1, "resumed without another manifest check");
+}
+
+#[tokio::test]
 async fn starts_over_when_the_server_ignores_the_range() {
     let source = FakeSource::new(good_manifest("1.3.0", "1.1.0"));
     *source.cut_after.lock().unwrap() = Some(300);

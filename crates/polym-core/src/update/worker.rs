@@ -134,7 +134,11 @@ impl Worker {
             tokio::select! {
                 r = net.changed() => {
                     if r.is_err() { break }
+                    let was = connected;
                     connected = net.borrow_and_update().connected.is_some();
+                    if connected && !was {
+                        self.start_download();
+                    }
                 }
                 _ = sleep_until(due) => {
                     let kind = if self.first_done { Kind::Periodic } else { Kind::First };
