@@ -1,18 +1,21 @@
-# Bàn giao phiên làm việc — 2026-12-14 (008 đã code xong, đang E2E; vừa tìm và sửa lỗi panic lúc khởi động)
+# Bàn giao phiên làm việc — 2026-12-14 (008 xong E2E, chờ quyết định mở PR)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
 - 001–006 đã merge vào `master` (006: PR #9, `83d6984`). `master` không bật branch protection.
-- Nhánh hiện tại `008-launcher-self-update` (từ `master` `83d6984`), đã push tới `46b25d3`; các commit sau chưa
-  push. `.specify/feature.json` (bị gitignore) trỏ `specs/008-launcher-self-update`.
-- 008: T001–T047 xong, còn T048 (E2E) và T049 (ghi kết quả, hỏi trước khi mở PR). Chi tiết ở mục 4d.
-- **Đang dở (2026-12-14 ~01:10):** build bộ cài 0.2.2 chạy nền (log
-  `C:\Users\nphan\AppData\Local\Temp\claude\s\596356791946\scratchpad\build022.log`). Bước kế tiếp ở mục 4d.
-- **Máy dev đang cài launcher 0.2.0 bị hỏng** (panic lúc khởi động, mục 4d). Cài 0.2.2 để có launcher chạy được.
-- **Server:** `/disk/polym/release/launcher/` đang có manifest 0.2.1 và `Polym_0.2.1_x64-setup.exe`, đều từ bản hỏng.
-  Chưa máy nào tải. Lần phát hành 0.2.3 thay manifest; file exe 0.2.1 nên xoá (hỏi người dùng).
+- Nhánh hiện tại `008-launcher-self-update` (từ `master` `83d6984`), đã push tới `chore: version 0.2.3`; các commit
+  sau (sửa `release.ps1`, tải tiếp khi nối mạng lại, docs E2E) chưa push. `.specify/feature.json` (bị gitignore) trỏ
+  `specs/008-launcher-self-update`.
+- 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
+  kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận). Còn: hỏi người dùng mở PR.
+- Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
+  `Polym_0.2.3_x64-setup.exe` (`755`), bản giữ `manifest.20261214-114936.json`. Bản chuẩn của manifest: `/tmp/manifest-023.good`
+  trên server. Bản 0.2.1 đã xoá.
+- Graphify CLI (`uv tool install --python 3.12 graphifyy`) + Obsidian đã cài; vault ở `graphify-out/obsidian/`
+  (thư mục `graphify-out/` nằm trong `.git/info/exclude`). Cập nhật: `graphify update .` rồi
+  `graphify export obsidian --dir graphify-out/obsidian`.
 - Repo trên server (`/disk/polym-launcher`) đang ở nhánh `006-p2p-file-transfer` (chuyển từ `fix/samba-bind-all`,
   nhánh đó còn commit `e7249bc` chưa push, nội dung đã có ở `master`).
 - 006: E2E một máy (`docs/spikes.md` "E2E của 006"); kịch bản P2P hai máy để kiểm khi chạy production (người dùng
@@ -67,29 +70,24 @@ Lỗi tìm ở E2E (2026-12-14): **0.2.0 và 0.2.1 panic lúc khởi động** �
 nhờ người dùng phát hành (test không bắt được lỗi khởi tạo plugin). Bắt panic của bản release:
 `Start-Process <exe> -RedirectStandardError <file>`.
 
-Version: workspace đang `0.2.2` (`883e2a8`). Đổi version thì chạy `cargo update -q --workspace` để `Cargo.lock`
+Version: workspace đang `0.2.3`. Đổi version thì chạy `cargo update -q --workspace` để `Cargo.lock`
 khớp, rồi commit cả hai (script phát hành từ chối cây git chưa sạch, bỏ qua file chưa track).
 
 Việc còn lại, theo thứ tự:
-1. Build 0.2.2 xong → `Stop-Process -Name polym-launcher` (nếu còn), cài `Polym_0.2.2_x64-setup.exe /S`, **mở thử và
-   xác nhận không panic** (log `khởi động launcher version="0.2.2"` rồi trạng thái Connected).
-2. Nâng `0.2.3` (+ `cargo update --workspace`), commit, push nhánh.
-3. Người dùng chạy (hỏi mật khẩu khoá):
-   `powershell -NoProfile -ExecutionPolicy Bypass -File E:\Project\Project\polym-launcher\scripts\release.ps1
-   -Version 0.2.3 -MinSupported 0.2.2 -NotesFile <file>` (thêm `-DryRun` để thử). File ghi chú mẫu:
-   `C:\Users\nphan\AppData\Local\Temp\claude\s\596356791946\scratchpad\notes-0.2.1.txt` (sửa số phiên bản).
-   Hỏi người dùng có xoá `Polym_0.2.1_x64-setup.exe` trên server không.
-4. T048 E2E theo `quickstart.md` (12 kịch bản): mở 0.2.2 với CDP (mục 6), xem hộp thoại, "Cập nhật ngay", không UAC,
-   tự mở lại ở 0.2.3, ổ P:/R:/T: + credential còn (lần này đi từ 0.2.2 đã có hook mới). Kịch bản 6 (bắt buộc): phát
-   hành thêm bản với `MinSupported` cao hơn bản đang cài. Kịch bản 9 cần `netbird down` (người dùng đã cho phép ở
-   006; hỏi lại nếu bị chặn).
-5. T049: ghi `docs/spikes.md` mục "E2E của 008" (kể cả lỗi panic ở trên, bộ cài 0.2.0 5,38 MiB), cập nhật file này,
-   hỏi người dùng trước khi mở PR `008-launcher-self-update` → `master`.
+1. Push nhánh, hỏi người dùng mở PR `008-launcher-self-update` → `master` (chờ CI xanh, có job Fedora).
+2. Lần phát hành kế tiếp (0.2.4): E2E lại kịch bản 9 không mở lại launcher (sửa `76e7c81`), và 11 nếu để máy chạy
+   6 giờ. Lệnh phát hành: `powershell -NoProfile -ExecutionPolicy Bypass -File
+   E:\Project\Project\polym-launcher\scripts\release.ps1 -Version <v> -MinSupported <v> -NotesFile <file>` (người
+   dùng chạy, cần mật khẩu khoá).
+
+Mẹo E2E 008: cài lại bản cũ bằng bộ cài NSIS `/S`, sửa `manifest.json` trên server (giữ gói đã ký) thay vì phát hành
+bản mới; bộ cài updater chạy tên `Polym-<v>-installer.exe` trong `%TEMP%\Polym-<v>-updater-*\`; gói 5 MiB tải < 1 s,
+muốn ngắt giữa chừng thì dùng file giả lớn (`truncate -s 6G`) rồi trả manifest về bản chuẩn.
 
 Ghi chú khác:
-- File trên thư mục release của server có quyền `rw-rw-rw-` (ACL mặc định `other::rwx` của thư mục). Gói giả bị chữ
-  ký chặn, nhưng manifest sửa được (đổi `min_supported` để khoá máy). Nên siết ACL qua `server/install.sh` (việc
-  riêng, hỏi người dùng).
+- Thư mục release của server có ACL mặc định `other::rwx`: file mới tạo ngoài script ai cũng ghi được. Từ `77bc5c7`
+  script đặt `755` cho gói (Samba chặn chạy exe thiếu bit `x`, làm hỏng đường khôi phục `R:\launcher\`) và `644` cho
+  manifest. Nên siết ACL qua `server/install.sh` (việc riêng, hỏi người dùng).
 - `tauri.conf.json` không bật `createUpdaterArtifacts`; script bật bằng `--config <file JSON>` (PowerShell 5.1 làm
   hỏng chuỗi JSON truyền thẳng cho exe).
 - Bản 0.1.0 đang cài ở các máy khác không có updater: bản đầu tiên có 008 phải cài tay.

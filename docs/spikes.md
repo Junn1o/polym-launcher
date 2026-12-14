@@ -407,6 +407,41 @@ Ghi chú:
 - Danh sách người nhận có user tên `PAT` (không phải service user theo NetBird nên không bị lọc).
 - Batch gửi nhầm cho user `test` (không có profile) đã xoá tay trên server.
 
+## E2E của 008-launcher-self-update (2026-12-14, máy dev)
+
+Bản 0.2.2 (`883e2a8`) cài tay, bản 0.2.3 (`chore: version 0.2.3`) phát hành bằng `scripts/release.ps1`. Các kịch bản
+cần bản cũ cài lại 0.2.2 bằng bộ cài NSIS rồi sửa `manifest.json` trên server (gói 0.2.3 đã ký giữ nguyên). UI lái
+qua CDP.
+
+Lỗi tìm trước E2E: **0.2.0 và 0.2.1 panic lúc khởi động** (`PluginInitialization("updater", "... endpoint must use a
+secure protocol like https")`). Sửa ở `a492205` (`dangerousInsecureTransportProtocol`). Bài học: đổi cấu hình
+plugin thì mở thử bản build trước khi phát hành. Bộ cài 0.2.0: 5,38 MiB.
+
+| # | Kết quả |
+|---|---|
+| 1 | Đạt: hộp thoại "Có bản mới 0.2.3" + ghi chú; tải 5,4 MiB và kiểm chữ ký trong 0,7 s; `updates\0.2.3\` đủ byte |
+| 2 | Đạt: "Để sau" → StatusBar "Có bản mới"; mở lại launcher thì hộp thoại hiện lại |
+| 3 | Đạt: không UAC (người dùng nhìn); "cài bản cập nhật" → "khởi động launcher version=0.2.3" ~2,2 s; "đã cập nhật launcher from=0.2.2" |
+| 4 | Đạt: ổ P:/R:/T: `action=Keep` (hook mới không gỡ ổ), credential `100.89.253.110`, `settings.json`, `history.json`, `Polym/recovery` còn; `updates\` được dọn |
+| 5 | Đạt: "Bạn đang dùng bản mới nhất (0.2.3)", StatusBar `v0.2.3` |
+| 6 | Đạt: `min_supported = 0.2.3` → màn "Cần cập nhật để tiếp tục sử dụng", điều hướng mất, `tool_run` → `UPDATE_REQUIRED`; "Cập nhật" → 0.2.3 ~2,2 s. Cổng 47800 đóng nhưng "Nhận file" đang tắt sẵn |
+| 7 | Đạt: "Ping con" đang chạy → "Cập nhật sẽ đóng Polym… Công cụ Ping con", "Vẫn cập nhật"/"Huỷ"; "Huỷ" giữ 0.2.2, tool vẫn chạy. Chưa kiểm tool ẩn sống qua cập nhật |
+| 8 | Đạt: gói sửa 1 byte → "Gói cập nhật không hợp lệ. Hãy báo admin.", log `chữ ký không khớp`, `updates\` bị xoá, vẫn 0.2.2. Bấm "Cập nhật ngay" sau đó trả `UPDATE_SIGNATURE`, không tải lại |
+| 9 | Một nửa: gói giả 6 GB, `netbird down` ở giây 30 (`.part` 3.131 MB), `netbird up` sau 30 s. Mở lại launcher → `from=3283513800` (tải tiếp đúng). Nhưng không mở lại thì không tải tiếp tới lần thử lại 15 phút: sửa ở `76e7c81` (nối mạng lại → tải tiếp ngay), chưa E2E lại |
+| 10 | Đạt: manifest cắt cụt → không hiện gì, không khoá, log `manifest không phải JSON hợp lệ` |
+| 11 | Chưa kiểm E2E: chu kỳ 6 giờ cố định, không có biến môi trường rút ngắn. Logic toast/không popup có test `periodic_finds_do_not_prompt` |
+| 12 | Không đạt khi ngắt lúc đang chép: diệt `Polym-0.2.3-installer.exe` (`%TEMP%\Polym-0.2.3-updater-*\`) sau 200 ms → `polym-launcher.exe` 0 byte, không mở được (rủi ro đã chấp nhận ở research R7). Bộ cài passive không có nút huỷ, không kịp huỷ trước khi chép. Khôi phục: chạy `R:\launcher\Polym_0.2.3_x64-setup.exe` báo `Access is denied` vì file trên server thiếu bit `x` (Samba chặn chạy). Sửa `77bc5c7` (`release.ps1` đặt `755` cho gói, `644` cho manifest), đã `chmod` tay file đang có; sau đó cài từ R: được, ổ và dữ liệu còn |
+
+Đo:
+- Bộ cài NSIS 0.2.2: 5,38 MiB (trước 008: 5,23 MiB; ngưỡng 15 MB).
+- `polym-launcher.exe` 11,2 MB private sau 25 s (cổng 80 MB). WebView2 chưa đo lại.
+- Từ "Cập nhật ngay" tới khi 0.2.3 chạy: ~2,2 s (SC-003 < 2 phút).
+
+Ghi chú:
+- Bộ cài cài đè bằng `/S` (không qua updater) không tự mở lại launcher.
+- Manifest trên server giờ `644`; thư mục release vẫn có `default:other::rwx` (file mới tạo ngoài script vẫn ai cũng
+  ghi được). Siết qua `server/install.sh` là việc riêng.
+
 ## Việc còn mở
 
 | Việc | Làm ở feature |
