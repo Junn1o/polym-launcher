@@ -59,10 +59,15 @@ Trạng thái (2026-12-14): T001–T021, T023–T029, T031, T032, T034, T036 xon
 release 5,42 MiB (trước 5,23 MiB), NSIS cài `polym-helper.exe` cạnh `polym-launcher.exe` và xoá khi gỡ. Test `#[ignore]`
 đọc máy dev: `Junnio-PC`, không tên chờ, không domain.
 
+E2E 2026-12-14 (`docs/spikes.md` "E2E của 007"): bản 007 đã cài trên máy dev; đạt 1–4, 6, 13–15; R2 = 5,7 s (không
+cần fallback); RAM 9,2 MB. Tên trong mạng máy dev đang là `may-test-007` (quy tắc tên mạng chỉ cho chữ thường, nên
+không trả về `Junnio-PC` qua UI được; đổi tên Windows ở US2 sẽ đồng bộ lại).
+
+CI `master` đỏ (Fedora, test resume 006 chập chờn): sửa ở nhánh `fix/transfer-stalled-put` (`c07664f`, chưa push,
+đã cherry-pick vào 007). Cần push và mở PR riêng vào `master` (hỏi người dùng).
+
 Việc còn lại, theo thứ tự:
-1. E2E US1 (T022): cài bộ cài vừa build (`<target>\release-launcher\bundle\nsis\Polym_0.2.3_x64-setup.exe`), chạy
-   quickstart kịch bản 1–5. Ghi số giây thanh trạng thái đổi tên (research R2); > 10 s thì làm fallback
-   `Command::PeerRenamed` như mô tả trong T022.
+1. Kịch bản 5: cần người dùng cho chạy `netbird down`/`up`.
 2. E2E US2 (T030): kịch bản 6–12, người dùng bấm UAC và cho khởi động lại máy; ghi hành vi R8 vào `docs/spikes.md`.
    Ghi tên Windows/tên trong mạng ban đầu (`Junnio-PC`) để trả lại.
 3. T033 Fedora: chưa có máy, ghi "chưa kiểm". T035: kịch bản 13–15, đo RAM, ghi `docs/spikes.md` mục "E2E của 007".
