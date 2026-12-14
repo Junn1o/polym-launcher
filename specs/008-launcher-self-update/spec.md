@@ -10,6 +10,15 @@
 
 Tài liệu tham chiếu: `docs/design.md` (mục 3.1, 3.11, 5.2, D1), `specs/001-polym-gateway-server/spec.md` (User Story 8, FR-027), `.specify/memory/constitution.md` (nguyên tắc II, VI).
 
+## Clarifications
+
+### Session 2026-12-13
+
+- Q: Đặt nút "Kiểm tra cập nhật" và số phiên bản ở đâu (launcher không có màn Cài đặt)? → A: Màn "Tài khoản": dòng "Phiên bản <x.y.z>" và nút "Kiểm tra cập nhật"; thanh dưới cùng hiện số phiên bản.
+- Q: Khi chạy nền liên tục có kiểm tra định kỳ không? → A: Có, mỗi 6 giờ; thấy bản mới thì tự tải gói trong nền và kiểm chữ ký sẵn. Bản tuỳ chọn: dấu "Có bản mới" + toast một lần, không popup. Bản bắt buộc: màn khoá hiện ngay khi người dùng mở cửa sổ.
+- Q: Fedora có tự cập nhật không? → A: Chỉ thông báo: hiện bản mới, ghi chú, màn khoá khi bắt buộc; nút "Tải bản mới" mở gói RPM trên gateway bằng trình duyệt; người dùng tự cài. Không tải nền, không tự cài.
+- Q: Ai build, ký gói và tạo manifest? → A: Máy dev build và ký; khoá riêng chỉ nằm trên máy dev (có mật khẩu); script trong repo sinh manifest và chép gói + manifest lên thư mục release qua SSH.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Có hai nhóm người dùng:
@@ -22,16 +31,16 @@ Người dùng mở launcher. Sau khi kết nối mạng công ty, launcher th�
 
 **Why this priority**: Là cách duy nhất đưa sửa lỗi và tính năng mới tới vài chục máy mà admin không phải đi cài từng máy.
 
-**Independent Test**: Cài bản 1.2.0 trên một máy. Admin đặt bản 1.3.0 (đã ký) và manifest vào thư mục release. Mở launcher: thấy hộp thoại kèm ghi chú; bấm "Cập nhật ngay": launcher tự mở lại, mục Cài đặt hiện 1.3.0, không có UAC.
+**Independent Test**: Cài bản 1.2.0 trên một máy. Admin đặt bản 1.3.0 (đã ký) và manifest vào thư mục release. Mở launcher: thấy hộp thoại kèm ghi chú; bấm "Cập nhật ngay": launcher tự mở lại, màn Tài khoản hiện "Phiên bản 1.3.0", không có UAC.
 
 **Acceptance Scenarios**:
 
 1. **Given** máy chạy 1.2.0 và manifest báo 1.3.0 (tối thiểu 1.1.0), **When** mở launcher và đã kết nối, **Then** hiện hộp thoại "Có bản mới 1.3.0" kèm ghi chú thay đổi, "Cập nhật ngay" và "Để sau".
-2. **Given** người dùng bấm "Cập nhật ngay", **When** tải, **Then** thấy thanh tiến trình tải; tải xong và chữ ký hợp lệ thì cài đặt không hiện UAC.
+2. **Given** người dùng bấm "Cập nhật ngay", **When** tải, **Then** nếu gói chưa tải sẵn thì thấy thanh tiến trình tải; gói đã tải sẵn và chữ ký hợp lệ thì cài ngay; cài đặt không hiện UAC.
 3. **Given** cài đặt xong, **When** hoàn tất, **Then** launcher tự đóng và mở lại ở bản mới, đưa người dùng về màn chính; thông báo "Đã cập nhật lên 1.3.0" hiện một lần.
 4. **Given** người dùng bấm "Để sau", **When** dùng tiếp, **Then** launcher hoạt động bình thường, thanh dưới cùng có dấu "Có bản mới"; lần mở launcher sau hỏi lại.
 5. **Given** manifest báo phiên bản bằng hoặc thấp hơn phiên bản đang chạy, **When** kiểm tra, **Then** không hiện gì (không bao giờ hạ phiên bản).
-6. **Given** người dùng bấm "Kiểm tra cập nhật" trong Cài đặt, **When** kiểm tra xong, **Then** hiện hộp thoại bản mới, hoặc "Bạn đang dùng bản mới nhất (1.3.0)".
+6. **Given** người dùng bấm "Kiểm tra cập nhật" ở màn Tài khoản, **When** kiểm tra xong, **Then** hiện hộp thoại bản mới, hoặc "Bạn đang dùng bản mới nhất (1.3.0)".
 
 ---
 
@@ -88,7 +97,7 @@ Nếu gói cập nhật không có chữ ký hợp lệ của Polym (bị sửa,
 
 **Kiểm tra**
 
-- **FR-001**: Launcher MUST kiểm tra manifest phiên bản từ gateway qua kênh trong mạng công ty mỗi lần mở (ngay khi đã kết nối) và khi người dùng bấm "Kiểm tra cập nhật" trong Cài đặt.
+- **FR-001**: Launcher MUST kiểm tra manifest phiên bản từ gateway qua kênh trong mạng công ty mỗi lần mở (ngay khi đã kết nối), mỗi 6 giờ khi đang chạy (kể cả chạy nền ở khay), và khi người dùng bấm "Kiểm tra cập nhật" ở màn Tài khoản.
 - **FR-002**: Manifest MUST chứa phiên bản mới nhất, phiên bản tối thiểu được hỗ trợ, ghi chú thay đổi, và cho mỗi nền tảng: địa chỉ gói và chữ ký. Manifest thiếu trường bắt buộc hoặc không đọc được MUST bị bỏ qua (không khoá người dùng) và ghi log.
 - **FR-003**: Launcher MUST so sánh phiên bản theo thứ tự ngữ nghĩa (major.minor.patch); chỉ đề nghị khi bản trong manifest mới hơn bản đang chạy; MUST NOT bao giờ hạ phiên bản.
 - **FR-004**: Khi chưa kết nối mạng công ty, launcher MUST NOT kiểm tra và MUST NOT hiện lỗi; kiểm tra khi kết nối thành công.
@@ -97,6 +106,7 @@ Nếu gói cập nhật không có chữ ký hợp lệ của Polym (bị sửa,
 
 - **FR-010**: Khi có bản mới và phiên bản đang chạy không thấp hơn mức tối thiểu, launcher MUST hiện hộp thoại có số phiên bản, ghi chú thay đổi, "Cập nhật ngay" và "Để sau".
 - **FR-011**: "Để sau" MUST cho dùng tiếp bình thường, hiện dấu "Có bản mới" ở thanh dưới cùng, và hỏi lại ở lần mở sau.
+- **FR-012**: Khi lần kiểm tra định kỳ (FR-001) thấy bản tuỳ chọn mới, launcher MUST NOT hiện hộp thoại; MUST hiện dấu "Có bản mới" và một toast cho mỗi phiên bản mới. Khi thấy bản bắt buộc, màn hình bắt buộc (FR-020) MUST hiện ngay khi cửa sổ đang mở hoặc lần kế tiếp người dùng mở cửa sổ.
 
 **Cập nhật bắt buộc**
 
@@ -105,7 +115,7 @@ Nếu gói cập nhật không có chữ ký hợp lệ của Polym (bị sửa,
 
 **Tải, kiểm tra, cài đặt**
 
-- **FR-030**: Launcher MUST tải gói qua mạng công ty, hiện tiến trình, và tải tiếp được sau khi bị ngắt (kể cả sau khi đóng/mở lại launcher).
+- **FR-030**: Launcher MUST tải gói qua mạng công ty và tải tiếp được sau khi bị ngắt (kể cả sau khi đóng/mở lại launcher). Thấy bản mới (tuỳ chọn hoặc bắt buộc) thì MUST tự tải gói trong nền và kiểm chữ ký ngay khi tải xong; MUST NOT cài khi người dùng chưa bấm "Cập nhật"/"Cập nhật ngay". Người dùng bấm khi gói chưa tải xong thì hiện tiến trình.
 - **FR-031**: Launcher MUST kiểm tra chữ ký gói bằng khoá công khai cập nhật của Polym được gắn sẵn trong launcher trước khi cài; chữ ký không hợp lệ MUST dẫn tới từ chối cài, xoá gói đã tải, và báo "Gói cập nhật không hợp lệ. Hãy báo admin".
 - **FR-032**: Trên Windows, cài đặt MUST chạy trong phạm vi người dùng, không hiện UAC (D1, constitution II).
 - **FR-033**: Trước khi cài, nếu đang có việc sẽ bị gián đoạn (nhận/gửi file, cửa sổ log công cụ), launcher MUST liệt kê và chờ người dùng xác nhận; công cụ đang chạy MUST NOT bị dừng.
@@ -117,11 +127,15 @@ Nếu gói cập nhật không có chữ ký hợp lệ của Polym (bị sửa,
 
 - **FR-040**: Mọi lỗi MUST có câu giải thích tiếng Việt, "Thử lại" và "Copy thông tin gửi admin" (phiên bản hiện tại, phiên bản đích, mã lỗi, 50 dòng log cuối).
 - **FR-041**: Log MUST ghi mỗi lần kiểm tra (kết quả, phiên bản thấy được), tải (thành công/thất bại), kiểm tra chữ ký (hợp lệ/không), cài đặt (kết quả).
-- **FR-042**: Mục Cài đặt và thanh dưới cùng MUST hiện phiên bản đang chạy.
+- **FR-042**: Màn Tài khoản (dòng "Phiên bản <x.y.z>" cạnh nút "Kiểm tra cập nhật") và thanh dưới cùng MUST hiện phiên bản đang chạy.
 
 **Fedora**
 
-- **FR-050**: Trên Fedora, launcher MUST kiểm tra và hiện bản mới như trên, MUST kiểm tra chữ ký gói trước khi cài, và cài qua hộp thoại xác thực quản trị của hệ thống; cách cài cụ thể được chốt ở bước plan.
+- **FR-050**: Trên Fedora, launcher MUST kiểm tra và hiện bản mới như trên (hộp thoại, dấu "Có bản mới", màn hình bắt buộc), nhưng MUST NOT tự tải hay tự cài. Nút "Cập nhật"/"Cập nhật ngay" được thay bằng "Tải bản mới": mở địa chỉ gói RPM trên gateway bằng trình duyệt mặc định; người dùng tự cài rồi mở lại launcher. FR-030 đến FR-034 chỉ áp dụng cho Windows.
+
+**Phát hành**
+
+- **FR-060**: Repo MUST có script phát hành chạy trên máy dev: nhận phiên bản, phiên bản tối thiểu và file ghi chú; ký gói Windows bằng khoá riêng (hỏi mật khẩu, không ghi khoá hay mật khẩu vào repo, log hay manifest); sinh manifest; kiểm chữ ký vừa ký bằng khoá công khai gắn trong launcher; rồi chép gói (Windows, RPM nếu có) và manifest lên thư mục release qua SSH, manifest chép sau cùng.
 
 ### Key Entities
 
@@ -143,9 +157,9 @@ Nếu gói cập nhật không có chữ ký hợp lệ của Polym (bị sửa,
 ## Assumptions
 
 - Gateway phục vụ manifest và gói từ thư mục release qua kênh trong mạng, hỗ trợ tải tiếp theo khoảng byte, chặn đường dẫn ra ngoài thư mục (`specs/001-polym-gateway-server` User Story 8, FR-027). Cùng nội dung cũng có trên ổ release (`R:\launcher\manifest.json`) nhưng launcher dùng gateway làm nguồn chính.
-- Gói cập nhật được ký bằng khoá ký cập nhật của Polym ngoài launcher (trên máy build/CI); khoá công khai được gắn vào launcher lúc build. Quản lý khoá ký nằm ngoài phạm vi feature này.
-- Admin tự đặt manifest và gói vào thư mục release; không có giao diện phát hành.
+- Khoá ký riêng chỉ nằm trên máy dev, có mật khẩu, không lên GitHub hay server; khoá công khai được gắn vào launcher lúc build. Sao lưu và thay khoá nằm ngoài phạm vi feature này.
+- Phát hành bằng script FR-060 trên máy dev; không có giao diện phát hành.
 - Chỉ một phiên bản launcher chạy tại một thời điểm trên mỗi người dùng hệ điều hành.
-- Launcher không tự kiểm tra định kỳ khi đang chạy liên tục; chỉ khi mở và khi bấm "Kiểm tra cập nhật".
+- Launcher kiểm tra mỗi 6 giờ khi đang chạy liên tục (Clarifications 2026-12-13); gói tải sẵn chỉ giữ một bản (bản mới nhất), bản cũ hơn bị xoá.
 - Ghi chú thay đổi là văn bản thuần (có thể xuống dòng); không hiển thị định dạng phức tạp.
-- Trên Fedora, gói là RPM và việc cài cần quyền quản trị qua hộp thoại xác thực của hệ thống; chi tiết chốt ở bước plan.
+- Trên Fedora, gói là RPM; người dùng tự cài bằng công cụ của hệ thống (cần quyền quản trị). Launcher không kiểm chữ ký RPM.

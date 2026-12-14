@@ -280,15 +280,15 @@ START
 - Fedora: `pkexec hostnamectl set-hostname <name>`.
 
 ### 3.11 Kiểm tra bản mới
-- `R:\launcher\manifest.json`, hoặc private `GET /release` trả cùng nội dung:
-  ```json
-  { "version":"1.3.0", "min_supported":"1.1.0", "notes":"…",
-    "platforms": {
-      "windows-x86_64": {"url":"http://<server-nb-ip>:7000/release/PolymLauncher_1.3.0_x64-setup.exe","signature":"…"},
-      "linux-x86_64":   {"url":"…/polym-launcher-1.3.0.x86_64.rpm","signature":"…"} } }
-  ```
-- Dùng `tauri-plugin-updater`, endpoint là gateway private. Gói cập nhật được ký bằng khoá updater của Tauri.
-- Nếu `version < min_supported` thì bắt buộc cập nhật, có thông báo.
+Chi tiết ở `specs/008-launcher-self-update/` (research R1–R13).
+- Private `GET /release` trả `manifest.json` (cùng file ở `R:\launcher\`): JSON tĩnh của Tauri, chỉ có
+  `platforms["windows-x86_64"]`, thêm `min_supported` và `fedora.url` (contracts/update-manifest.md).
+- Kiểm khi kết nối lần đầu trong phiên, mỗi 6 giờ, và nút "Kiểm tra cập nhật" ở màn Tài khoản. Thấy bản mới thì tải nền
+  vào `%LOCALAPPDATA%\Polym\updates\<v>\` (tải tiếp bằng `Range`) và kiểm chữ ký ngay.
+- Cài bằng `tauri-plugin-updater` (`install(bytes)` kiểm chữ ký lần hai), NSIS passive per-user, không UAC, tự mở lại.
+- Dưới `min_supported`: màn khoá, chặn chạy công cụ và gửi file, tắt nhận file tạm thời.
+- Fedora chỉ thông báo; "Tải bản mới" mở RPM trên gateway bằng trình duyệt.
+- Phát hành: `scripts/release.ps1` trên máy dev, khoá ký riêng có mật khẩu chỉ nằm trên máy dev.
 
 ---
 
@@ -367,10 +367,9 @@ endpoint trả 403 `UNKNOWN_PEER`.
 | **Công cụ** | Lưới thẻ theo `category`, ô tìm kiếm, tooltip hiện `description`. Bấm thì chạy, đang chạy thì có badge xoay |
 | **Gửi file** | Trái: danh bạ online (avatar chữ cái, tên, chấm xanh nếu đang nhận). Phải: vùng kéo-thả, danh sách file, nút Gửi. Bên dưới là tab lịch sử |
 | **Ổ mạng** | Trạng thái 3 ổ, nút "Mở", "Kết nối lại", đổi ký tự ổ |
-| **Tài khoản** | Email, loại tài khoản (Local/Google), nút "Đổi/Đặt lại mật khẩu", "Đăng xuất", "Đăng nhập lại" |
+| **Tài khoản** | Email, loại tài khoản (Local/Google), nút "Đổi/Đặt lại mật khẩu", "Đăng xuất", "Đăng nhập lại", phiên bản và "Kiểm tra cập nhật" (không có màn Cài đặt: công tắc nằm ở mục liên quan) |
 | **Duyệt TK** | Danh sách pending dạng thẻ (tên, email, icon Google/Local, "tạo 3 phút trước") và nút "Đây là tôi – Duyệt" |
 | **Đổi tên** | Thẻ 1 "Tên trong mạng" (đổi ngay). Thẻ 2 "Tên máy Windows" (cảnh báo cần khởi động lại, có biểu tượng khiên UAC) |
-| **⚙ Cài đặt** | Bật/tắt nhận file, thư mục lưu file nhận, ký tự ổ, khởi động cùng Windows, xem log, "Kiểm tra cập nhật" |
 | **Popup nhận file** | "An muốn gửi bạn 3 file (120 MB)", danh sách tên file, nút Chấp nhận / Từ chối, đếm ngược 60 giây |
 
 Các mục `send_file`, `rename_desktop`, `approve_pending` ẩn hoặc hiện theo `[features]`.

@@ -53,7 +53,12 @@ export type ErrorCode =
   | "INBOX_NOT_READY"
   | "INBOX_WRITE"
   | "INBOX_HASH_MISMATCH"
-  | "FILE_GONE";
+  | "FILE_GONE"
+  | "UPDATE_DOWNLOAD"
+  | "UPDATE_DISK_FULL"
+  | "UPDATE_SIGNATURE"
+  | "UPDATE_INSTALL"
+  | "UPDATE_REQUIRED";
 
 export interface LauncherError {
   code: ErrorCode;
@@ -238,6 +243,35 @@ export interface InboxView {
 }
 
 // supported = false on Fedora: every send-file element is hidden.
+// specs/008 data-model.md §UpdateView
+export type UpdatePhase =
+  | "idle"
+  | "checking"
+  | "up_to_date"
+  | "available"
+  | "downloading"
+  | "ready"
+  | "installing"
+  | "error";
+
+export interface UpdateView {
+  current: string;
+  phase: UpdatePhase;
+  available: { version: string; notes: string; required: boolean } | null;
+  prompt: boolean;
+  progress: { received: number; total: number } | null;
+  error: LauncherError | null;
+  disk_needed: number | null;
+  fedora_url: string | null;
+  just_updated: string | null;
+  checked_at: string | null;
+}
+
+export interface UpdateBlockers {
+  transfers: string[];
+  tools: string[];
+}
+
 export interface TransfersView {
   supported: boolean;
   receiving: boolean;
@@ -351,7 +385,16 @@ export const ipc = {
     tool: ToolRef | null = null,
     toolConfig = false,
     transfer: string | null = null,
-  ) => invoke<void>("diagnostics_copy", { code, drive, tool, toolConfig: toolConfig || null, transfer }),
+    update = false,
+  ) =>
+    invoke<void>("diagnostics_copy", {
+      code,
+      drive,
+      tool,
+      toolConfig: toolConfig || null,
+      transfer,
+      update: update || null,
+    }),
   drivesClearConflict: () => invoke<void>("drives_clear_conflict"),
   drivesReconnect: (kind: DriveKind | null) => invoke<void>("drives_reconnect", { kind }),
   drivesFreeLetters: () => invoke<string[]>("drives_free_letters"),
@@ -389,4 +432,12 @@ export const ipc = {
   filesPick: () => invoke<Picked>("files_pick"),
   folderPick: () => invoke<string | null>("folder_pick"),
   revealPath: (path: string) => invoke<void>("reveal_path", { path }),
+  onUpdate: (cb: (v: UpdateView) => void): Promise<UnlistenFn> =>
+    listen<UpdateView>("update-changed", (e) => cb(e.payload)),
+  updateGet: () => invoke<UpdateView>("update_get"),
+  updateCheck: () => invoke<UpdateView>("update_check"),
+  updateInstall: () => invoke<void>("update_install"),
+  updateSeen: () => invoke<void>("update_seen"),
+  updateBlockers: () => invoke<UpdateBlockers>("update_blockers"),
+  updateOpenDownload: () => invoke<void>("update_open_download"),
 };

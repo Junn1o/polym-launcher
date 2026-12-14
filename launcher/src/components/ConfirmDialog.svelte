@@ -2,6 +2,7 @@
   let {
     email = "",
     text,
+    items = [],
     confirmLabel = "Duyệt",
     cancelLabel = "Huỷ",
     busy,
@@ -10,6 +11,7 @@
   }: {
     email?: string;
     text?: string;
+    items?: string[];
     confirmLabel?: string;
     cancelLabel?: string;
     busy: boolean;
@@ -21,6 +23,11 @@
 <div class="backdrop" role="presentation">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
     <p id="confirm-text">{text ?? `Duyệt tài khoản ${email}? Chỉ bấm nếu đây đúng là bạn.`}</p>
+    {#if items.length}
+      <ul>
+        {#each items as item (item)}<li>{item}</li>{/each}
+      </ul>
+    {/if}
     <div class="actions">
       <button class="primary" disabled={busy} onclick={onconfirm}>{confirmLabel}</button>
       <button disabled={busy} onclick={oncancel}>{cancelLabel}</button>

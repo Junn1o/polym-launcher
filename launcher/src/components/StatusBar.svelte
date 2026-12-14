@@ -6,12 +6,16 @@
     text,
     drives = null,
     title = "Polym",
+    version = null,
+    onupdate = null,
     onfix,
   }: {
     tone: Tone;
     text: string;
     drives?: { tone: Tone; text: string } | null;
     title?: string;
+    version?: string | null;
+    onupdate?: (() => void) | null;
     onfix: () => void;
   } = $props();
 </script>
@@ -26,6 +30,10 @@
   {#if tone === "error"}
     <button class="fix" onclick={onfix}>Sửa giúp tôi</button>
   {/if}
+  <span class="end">
+    {#if onupdate}<button class="link" onclick={onupdate}>Có bản mới</button>{/if}
+    {#if version}<span class="version muted">v{version}</span>{/if}
+  </span>
 </header>
 
 <style>
@@ -74,5 +82,17 @@
   }
   .fix {
     margin-left: auto;
+  }
+  .end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fix + .end {
+    margin-left: 8px;
+  }
+  .version {
+    font-size: 12px;
   }
 </style>

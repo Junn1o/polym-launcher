@@ -364,3 +364,13 @@ async fn transfer_logs_and_diagnostics_never_name_the_files() {
     let line = transfer_line(true, "Bình", 1, 9, Some("P2P_HASH_MISMATCH"));
     assert_eq!(line, "Gửi file cho: Bình — 1 file, 9 byte — Mã lỗi: P2P_HASH_MISMATCH");
 }
+
+#[test]
+fn update_line_names_both_versions_and_the_code() {
+    use polym_core::diag::update_line;
+    assert_eq!(
+        update_line("0.2.0", Some("0.3.0"), Some("UPDATE_SIGNATURE")),
+        "Cập nhật: 0.2.0 → 0.3.0 — Mã: UPDATE_SIGNATURE"
+    );
+    assert_eq!(update_line("0.2.0", None, None), "Cập nhật: 0.2.0 → không rõ — Mã: không có");
+}

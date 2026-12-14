@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use polym_core::diag::{
     DiagnosticBundle, LOG_TAIL_LINES, config_line, drive_line, read_log_tail, tool_line, transfer_line,
+    update_line,
 };
 use polym_core::drives::worker::DrivesHandle;
 use polym_core::drives::{DriveKind, DrivesSnapshot};
@@ -18,6 +19,7 @@ use polym_core::tools::worker::ToolsHandle;
 use polym_core::tools::{LogLine, ToolsView};
 use polym_core::transfer::worker::TransferHandle;
 use polym_core::transfer::{DirectoryView, TransfersView};
+use polym_core::update::{UpdateHandle, UpdateView};
 use polym_pwpolicy::PolicyReport;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -33,12 +35,14 @@ pub const DRIVES_EVENT: &str = "drives-changed";
 pub const TOOLS_EVENT: &str = "tools-changed";
 pub const RUN_EVENT: &str = "tool-run";
 pub const TRANSFERS_EVENT: &str = "transfers-changed";
+pub const UPDATE_EVENT: &str = "update-changed";
 
 pub struct Ctx {
     pub handle: Handle,
     pub drives: Option<DrivesHandle>,
     pub tools: Option<ToolsHandle>,
     pub transfers: Option<TransferHandle>,
+    pub update: UpdateHandle,
     pub log_dir: PathBuf,
     pub settings: Arc<Settings>,
 }
@@ -46,6 +50,11 @@ pub struct Ctx {
 impl Ctx {
     fn send(&self, c: Command) {
         self.handle.send(c);
+    }
+
+    // specs/008 research R8: new work is refused while a required update is pending.
+    fn unlocked(&self) -> Result<(), LauncherError> {
+        if self.update.required() { Err(LauncherError::UpdateRequired) } else { Ok(()) }
     }
 }
 
@@ -55,6 +64,7 @@ pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(DRIVES_EVENT, ctx.drives.as_ref().map(DrivesHandle::snapshot));
     let _ = app.emit(TOOLS_EVENT, tools_view(&ctx));
     let _ = app.emit(TRANSFERS_EVENT, transfers_view(&ctx));
+    let _ = app.emit(UPDATE_EVENT, ctx.update.view().borrow().clone());
 }
 
 #[tauri::command]
@@ -246,6 +256,7 @@ fn tools(ctx: &Ctx) -> Result<&ToolsHandle, RunError> {
 
 #[tauri::command]
 pub async fn tool_run(ctx: State<'_, Ctx>, id: String) -> Result<u64, RunError> {
+    ctx.unlocked().map_err(RunError::new)?;
     let t = tools(&ctx)?.clone();
     t.run(&id).await
 }
@@ -335,6 +346,7 @@ pub async fn transfer_send(
     peer_id: String,
     paths: Vec<PathBuf>,
 ) -> Result<String, LauncherError> {
+    ctx.unlocked()?;
     transfers(&ctx)?.send(&peer_id, paths).await
 }
 
@@ -344,6 +356,7 @@ pub async fn transfer_send_inbox(
     user_id: String,
     paths: Vec<PathBuf>,
 ) -> Result<String, LauncherError> {
+    ctx.unlocked()?;
     transfers(&ctx)?.send_inbox(&user_id, paths).await
 }
 
@@ -354,6 +367,7 @@ pub async fn transfer_to_inbox(ctx: State<'_, Ctx>, transfer_id: String) -> Resu
 
 #[tauri::command]
 pub async fn inbox_save(ctx: State<'_, Ctx>, batch_ids: Vec<String>) -> Result<String, LauncherError> {
+    ctx.unlocked()?;
     transfers(&ctx)?.inbox_save(batch_ids).await
 }
 
@@ -365,6 +379,7 @@ pub fn inbox_skip(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
 
 #[tauri::command]
 pub async fn transfer_resume(ctx: State<'_, Ctx>, transfer_id: String) -> Result<(), LauncherError> {
+    ctx.unlocked()?;
     transfers(&ctx)?.resume(&transfer_id).await
 }
 
@@ -485,6 +500,7 @@ pub struct ToolRef {
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn diagnostics_copy(
     app: AppHandle,
     ctx: State<'_, Ctx>,
@@ -493,6 +509,7 @@ pub async fn diagnostics_copy(
     tool: Option<ToolRef>,
     tool_config: Option<bool>,
     transfer: Option<String>,
+    update: Option<bool>,
 ) -> Result<(), LauncherError> {
     let drive = drive.zip(ctx.drives.as_ref()).map(|(kind, d)| {
         let snap = d.snapshot();
@@ -515,7 +532,12 @@ pub async fn diagnostics_copy(
         let sending = t.direction == polym_core::transfer::Direction::Send;
         Some(transfer_line(sending, &t.user_name, t.files.len(), t.total, t.error.map(|e| e.code())))
     });
-    let details = [drive, tool, config, transfer].into_iter().flatten().collect::<Vec<_>>().join("\n");
+    let update = update.filter(|on| *on).map(|_| {
+        let v = ctx.update.view().borrow().clone();
+        update_line(&v.current, v.available.as_ref().map(|a| a.version.as_str()), v.error.map(|e| e.code()))
+    });
+    let details =
+        [drive, tool, config, transfer, update].into_iter().flatten().collect::<Vec<_>>().join("\n");
     let log_tail =
         latest_log_file(&ctx.log_dir).map(|p| read_log_tail(&p, LOG_TAIL_LINES)).unwrap_or_default();
     let bundle = DiagnosticBundle {
@@ -616,6 +638,112 @@ pub fn forward_runs(app: AppHandle, mut rx: tokio::sync::broadcast::Receiver<Run
                 Err(RecvError::Lagged(n)) => tracing::warn!(skipped = n, "bỏ qua sự kiện công cụ"),
                 Err(RecvError::Closed) => break,
             }
+        }
+    });
+}
+
+#[tauri::command]
+pub fn update_get(ctx: State<'_, Ctx>) -> UpdateView {
+    ctx.update.view().borrow().clone()
+}
+
+#[tauri::command]
+pub async fn update_check(ctx: State<'_, Ctx>) -> Result<UpdateView, LauncherError> {
+    let u = ctx.update.clone();
+    u.check_now().await
+}
+
+#[tauri::command]
+pub async fn update_install(ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
+    let u = ctx.update.clone();
+    let current = u.view().borrow().current.clone();
+    if let Err(e) = ctx.settings.set_updated_from(&current) {
+        tracing::warn!(error = %e, "không ghi được dấu cập nhật");
+    }
+    u.install().await
+}
+
+#[tauri::command]
+pub fn update_seen(ctx: State<'_, Ctx>) {
+    ctx.update.seen();
+}
+
+#[derive(Serialize)]
+pub struct Blockers {
+    transfers: Vec<String>,
+    tools: Vec<String>,
+}
+
+// specs/008 FR-033: what an install would interrupt, listed before the user confirms.
+#[tauri::command]
+pub fn update_blockers(ctx: State<'_, Ctx>) -> Blockers {
+    use polym_core::transfer::{Direction, State as T};
+    let transfers = transfers_view(&ctx)
+        .active
+        .into_iter()
+        .filter(|t| {
+            matches!(
+                t.state,
+                T::Preparing | T::WaitingAccept | T::Sending | T::Receiving | T::Reconnecting | T::Copying
+            )
+        })
+        .map(|t| {
+            let what = if t.direction == Direction::Send { "Gửi file cho" } else { "Nhận file từ" };
+            format!("{what} {}", t.user_name)
+        })
+        .collect();
+    let tools = ctx
+        .tools
+        .as_ref()
+        .map(ToolsHandle::list_runs)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|r| r.console && matches!(r.state, RunState::Starting | RunState::Running))
+        .map(|r| r.tool_name)
+        .collect();
+    Blockers { transfers, tools }
+}
+
+// specs/008 research R10: Fedora downloads the RPM in the browser.
+#[tauri::command]
+pub fn update_open_download(app: AppHandle, ctx: State<'_, Ctx>) -> Result<(), LauncherError> {
+    let url = ctx.update.view().borrow().fedora_url.clone().ok_or(LauncherError::UpdateInstall)?;
+    app.opener().open_url(url, None::<&str>).map_err(|e| {
+        tracing::warn!(error = %e, "không mở được trình duyệt");
+        LauncherError::UpdateInstall
+    })
+}
+
+// Forwards the update view. A version found only by the periodic check is announced once by a toast (FR-012);
+// a required update re-applies the receive switch so the listener stops (research R8).
+pub fn forward_update(app: AppHandle, mut rx: watch::Receiver<UpdateView>) {
+    use tauri_plugin_notification::NotificationExt;
+    tauri::async_runtime::spawn(async move {
+        let mut toasted = String::new();
+        let mut was_required = false;
+        while rx.changed().await.is_ok() {
+            let view = rx.borrow_and_update().clone();
+            if let Some(a) = view.available.as_ref() {
+                if !view.prompt && !a.required && a.version != toasted {
+                    toasted.clone_from(&a.version);
+                    let body = format!("Có bản mới {}", a.version);
+                    if let Err(e) = app.notification().builder().title("Polym").body(body).show() {
+                        tracing::warn!(error = %e, "không hiện được thông báo");
+                    }
+                }
+                if a.required && !was_required {
+                    was_required = true;
+                    if let Some(ctx) = app.try_state::<Ctx>()
+                        && let Some(t) = ctx.transfers.clone()
+                    {
+                        let on = polym_core::transfer::ReceiveSettings::receive_files(&*ctx.settings);
+                        if let Err(e) = t.set_receiving(on).await {
+                            tracing::warn!(error = %e, "không áp lại công tắc nhận file");
+                        }
+                    }
+                }
+            }
+            let _ = app.emit(UPDATE_EVENT, view);
         }
     });
 }

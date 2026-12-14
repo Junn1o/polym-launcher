@@ -106,13 +106,23 @@ pub enum LauncherError {
     InboxHashMismatch,
     #[error("FILE_GONE")]
     FileGone,
+    #[error("UPDATE_DOWNLOAD")]
+    UpdateDownload,
+    #[error("UPDATE_DISK_FULL")]
+    UpdateDiskFull,
+    #[error("UPDATE_SIGNATURE")]
+    UpdateSignature,
+    #[error("UPDATE_INSTALL")]
+    UpdateInstall,
+    #[error("UPDATE_REQUIRED")]
+    UpdateRequired,
     // Internal only: the private gateway did not recognise this peer, so the caller falls back to the key path.
     #[error("UNKNOWN_PEER")]
     UnknownPeer,
 }
 
 impl LauncherError {
-    pub const ALL: [LauncherError; 52] = [
+    pub const ALL: [LauncherError; 57] = [
         Self::NotInvite,
         Self::InviteExpired,
         Self::InviteInvalid,
@@ -165,6 +175,11 @@ impl LauncherError {
         Self::InboxWrite,
         Self::InboxHashMismatch,
         Self::FileGone,
+        Self::UpdateDownload,
+        Self::UpdateDiskFull,
+        Self::UpdateSignature,
+        Self::UpdateInstall,
+        Self::UpdateRequired,
     ];
 
     pub fn code(&self) -> &'static str {
@@ -221,6 +236,11 @@ impl LauncherError {
             Self::InboxWrite => "INBOX_WRITE",
             Self::InboxHashMismatch => "INBOX_HASH_MISMATCH",
             Self::FileGone => "FILE_GONE",
+            Self::UpdateDownload => "UPDATE_DOWNLOAD",
+            Self::UpdateDiskFull => "UPDATE_DISK_FULL",
+            Self::UpdateSignature => "UPDATE_SIGNATURE",
+            Self::UpdateInstall => "UPDATE_INSTALL",
+            Self::UpdateRequired => "UPDATE_REQUIRED",
             Self::UnknownPeer => "UNKNOWN_PEER",
         }
     }
