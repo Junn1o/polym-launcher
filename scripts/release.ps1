@@ -83,7 +83,9 @@ try {
     }
     & $scp -o BatchMode=yes $manifest "${Server}:$RemoteDir/.manifest.json.tmp"
     Check "chép manifest"
-    & $ssh -o BatchMode=yes $Server "cd $RemoteDir && mv .manifest.json.tmp manifest.json"
+    # Samba refuses to run an exe without the execute bit, which breaks the R:\launcher recovery path.
+    $names = ($files | ForEach-Object { "'" + (Split-Path $_ -Leaf) + "'" }) -join " "
+    & $ssh -o BatchMode=yes $Server "cd $RemoteDir && chmod 755 $names && chmod 644 .manifest.json.tmp && mv .manifest.json.tmp manifest.json"
     Check "đổi tên manifest"
 
     foreach ($f in $files + @($manifest)) {
