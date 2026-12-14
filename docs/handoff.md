@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-14 (007 đang làm trên nhánh `007-rename-device`)
+# Bàn giao phiên làm việc — 2026-12-14 (007 xong, PR #12 chờ merge)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -31,7 +31,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 ## 4e. 007-rename-device: đã làm và việc còn lại
 
-Nhánh `007-rename-device`, PR vào `master` đã mở (chờ người dùng merge). Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
+Nhánh `007-rename-device` đã push, PR #12 vào `master` (chờ người dùng merge). Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
 contracts/ 4 file, quickstart 16 kịch bản, tasks 37 task). `.specify/feature.json` trỏ 007.
 
 Quyết định: dựng `polym-helper.exe` (người dùng chọn, đúng hiến chương II), chỉ lệnh `rename-computer`. Gateway không
@@ -83,11 +83,12 @@ Task: 37/37 xong (T033 ghi "chưa kiểm" vì không có máy Fedora).
 
 Việc còn lại, theo thứ tự:
 1. Người dùng merge PR #11.
-2. Người dùng merge PR 007 (commit `34a7f69` trùng nội dung với PR #11).
+2. Người dùng merge PR #12 (007; commit `34a7f69` trùng nội dung với PR #11). Sau đó kiểm CI `master` xanh, xoá
+   nhánh `fix/transfer-stalled-put`, `007-rename-device`.
 3. Hỏi người dùng: sửa log `old=` rỗng trong 007 hay để sau.
 
-`.gitattributes` đang có thay đổi chưa commit do `graphify hook install` (merge driver cho `graphify-out/graph.json`):
-hỏi người dùng có giữ không; đừng commit lẫn vào feature.
+`.gitattributes` có dòng `graphify-out/graph.json merge=graphify` (người dùng chọn giữ, commit `809d18f` trong PR #12).
+Commit trên máy dev chạy hook graphify dựng lại đồ thị ở nền (log `%USERPROFILE%\.cache\graphify-rebuild.log`).
 
 ## 4d. 008-launcher-self-update: đã làm và việc còn lại
 
