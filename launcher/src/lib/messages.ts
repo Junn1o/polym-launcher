@@ -181,6 +181,29 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
   UPDATE_SIGNATURE: { text: "Gói cập nhật không hợp lệ. Hãy báo admin.", primary: "copy", retry: "Thử lại" },
   UPDATE_INSTALL: { text: "Không cài được bản cập nhật.", primary: "retry", retry: "Thử lại" },
   UPDATE_REQUIRED: { text: "Cần cập nhật để tiếp tục sử dụng.", primary: "retry", retry: "Cập nhật" },
+  // specs/007-rename-device/contracts/ui-screens.md §Lỗi
+  NAME_TAKEN: { text: "Tên này đã có máy khác dùng. Hãy chọn tên khác", primary: "retry", retry: "Chọn tên khác" },
+  RENAME_CANCELLED: {
+    text: "Chưa đổi tên máy vì không được cấp quyền quản trị",
+    primary: "retry",
+    retry: "Thử lại",
+  },
+  RENAME_ELEVATION_BLOCKED: {
+    text: "Không thể yêu cầu quyền quản trị trên máy này",
+    primary: "retry",
+    retry: "Thử lại",
+  },
+  RENAME_DOMAIN_JOINED: {
+    text: "Máy này do bộ phận IT quản lý tên. Hãy liên hệ IT",
+    primary: "copy",
+    retry: "Thử lại",
+  },
+  RENAME_FAILED: {
+    text: "Chưa đổi được tên máy. Hãy thử lại hoặc gửi thông tin cho admin",
+    primary: "retry",
+    retry: "Thử lại",
+  },
+  RENAME_HELPER_MISSING: { text: "Thiếu thành phần đổi tên máy. Hãy cài lại Polym", primary: "copy", retry: "Thử lại" },
 };
 
 export const NOT_PENDING_TEXT = "Tài khoản này đã được duyệt";

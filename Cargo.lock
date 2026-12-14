@@ -3742,6 +3742,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "minisign-verify 0.2.5",
+ "polym-names",
  "polym-pwpolicy",
  "polym-toolcfg",
  "reqwest 0.12.28",
@@ -3798,6 +3799,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "polym-helper"
+version = "0.2.3"
+dependencies = [
+ "embed-resource",
+ "polym-names",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "polym-launcher"
 version = "0.2.3"
 dependencies = [
@@ -3805,6 +3815,7 @@ dependencies = [
  "keyring",
  "keyring-core",
  "polym-core",
+ "polym-names",
  "polym-pwpolicy",
  "serde",
  "serde_json",
@@ -3823,6 +3834,13 @@ dependencies = [
  "url",
  "windows-sys 0.61.2",
  "zeroize",
+]
+
+[[package]]
+name = "polym-names"
+version = "0.2.3"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

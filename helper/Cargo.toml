@@ -1,0 +1,27 @@
+[package]
+name = "polym-helper"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "polym-helper"
+path = "src/main.rs"
+# The binary carries the requireAdministrator manifest; its (empty) test harness would ask for UAC.
+test = false
+
+[build-dependencies]
+embed-resource = "3"
+
+[dependencies]
+polym-names = { path = "../crates/polym-names" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_NetManagement",
+    "Win32_System_SystemInformation",
+] }

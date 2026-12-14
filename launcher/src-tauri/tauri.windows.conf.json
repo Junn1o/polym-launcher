@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeDevCommand": "npm run helper -- dev && npm run dev",
+    "beforeBuildCommand": "npm run helper && npm run build"
+  },
+  "bundle": {
+    "externalBin": ["binaries/polym-helper"]
+  }
+}

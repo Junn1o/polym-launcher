@@ -23,6 +23,8 @@ pub trait Private: Send + Sync {
     async fn enroll(&self, device_id: &str) -> Result<Secret, LauncherError>;
     async fn password_reset(&self, new_password: &Secret) -> Result<(), LauncherError>;
     async fn smb_credential(&self) -> Result<SmbCredential, LauncherError>;
+    // PUT /peer-name: renames this machine in the network and returns the name the gateway kept.
+    async fn rename_peer(&self, name: &str) -> Result<String, LauncherError>;
 }
 
 // The shared Samba account (design D10). Shares are mapped by `ip`; `host` is only shown.
@@ -49,6 +51,13 @@ struct WireMe {
     name: String,
     role: String,
     idp: String,
+    #[serde(default)]
+    peer_name: String,
+}
+
+#[derive(Deserialize)]
+struct WireRename {
+    name: String,
 }
 
 #[derive(Deserialize)]
@@ -82,7 +91,9 @@ impl Private for PrivateClient {
     async fn me(&self) -> Result<AccountInfo, LauncherError> {
         let resp = self.send(self.http.get(format!("{}/me", self.base))).await?;
         let w: WireMe = resp.json().await.map_err(|_| LauncherError::ServerError)?;
-        Ok(AccountInfo::new(&w.email, &w.name, Idp::from_wire(&w.idp), &w.role).with_user_id(&w.user_id))
+        Ok(AccountInfo::new(&w.email, &w.name, Idp::from_wire(&w.idp), &w.role)
+            .with_user_id(&w.user_id)
+            .with_peer_name(&w.peer_name))
     }
 
     async fn enroll(&self, device_id: &str) -> Result<Secret, LauncherError> {
@@ -106,6 +117,18 @@ impl Private for PrivateClient {
     async fn smb_credential(&self) -> Result<SmbCredential, LauncherError> {
         let resp = self.send(self.http.get(format!("{}/smb-credential", self.base))).await?;
         resp.json().await.map_err(|_| LauncherError::ServerError)
+    }
+
+    async fn rename_peer(&self, name: &str) -> Result<String, LauncherError> {
+        let req =
+            self.http.put(format!("{}/peer-name", self.base)).json(&serde_json::json!({ "name": name }));
+        // A rejected name (400) or a gateway fault reads better as "could not rename" on the rename screen.
+        let resp = self.send(req).await.map_err(|e| match e {
+            LauncherError::ServerError => LauncherError::RenameFailed,
+            e => e,
+        })?;
+        let w: WireRename = resp.json().await.map_err(|_| LauncherError::RenameFailed)?;
+        Ok(w.name)
     }
 }
 

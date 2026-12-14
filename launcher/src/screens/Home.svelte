@@ -2,6 +2,7 @@
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
+  import PenLine from "@lucide/svelte/icons/pen-line";
   import Send from "@lucide/svelte/icons/send";
   import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import UserRound from "@lucide/svelte/icons/user-round";
@@ -18,6 +19,7 @@
   import { ADMIN_TEXT, GOOGLE_TEXT, messageFor } from "../lib/messages";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
+  import Rename from "./Rename.svelte";
   import Runs from "./Runs.svelte";
   import Tools from "./Tools.svelte";
   import Transfer from "./Transfer.svelte";
@@ -27,7 +29,7 @@
     drives,
     tools,
   }: { snapshot: Snapshot; drives: DrivesSnapshot | null; tools: ToolsView | null } = $props();
-  let page = $state<"home" | "tools" | "runs" | "transfer" | "approve" | "drives" | "account">("home");
+  let page = $state<"home" | "tools" | "runs" | "transfer" | "approve" | "drives" | "rename" | "account">("home");
   // Hidden on Fedora (supported = false) and when launcher.toml turns send_file off.
   const canSend = $derived(!!transfers.view?.supported && (tools?.features.send_file ?? true));
   // Mail waiting, or a transfer that failed or was cut and is still on screen.
@@ -131,6 +133,11 @@
         <HardDrive size={18} /> Ổ mạng
       </button>
     {/if}
+    {#if tools?.features.rename_desktop ?? true}
+      <button class:active={page === "rename"} onclick={() => (page = "rename")}>
+        <PenLine size={18} /> Đổi tên
+      </button>
+    {/if}
     <button class:active={page === "account"} onclick={() => (page = "account")}>
       <UserRound size={18} /> Tài khoản
     </button>
@@ -157,6 +164,8 @@
       <Runs bind:selected={selectedRun} />
     {:else if page === "transfer" && transfers.view}
       <Transfer view={transfers.view} />
+    {:else if page === "rename" && (tools?.features.rename_desktop ?? true)}
+      <Rename {snapshot} />
     {:else if page === "approve"}
       <Pending origin="menu" />
     {:else if page === "drives" && drives}

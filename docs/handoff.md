@@ -1,14 +1,13 @@
-# Bàn giao phiên làm việc — 2026-12-14 (008 đã merge, PR #10)
+# Bàn giao phiên làm việc — 2026-12-14 (007 đang làm trên nhánh `007-rename-device`)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
 - 001–006 và 008 đã merge vào `master` (008: PR #10, `4c5e054`, 2026-12-14). `master` không bật branch protection.
-  Nhánh hiện tại `master`. Feature kế tiếp tạo nhánh mới từ `master`. `.specify/feature.json` (bị gitignore) vẫn trỏ
-  `specs/008-launcher-self-update`: đổi khi bắt đầu feature mới.
-- CI của `master` sau merge (`4c5e054`) đang chạy lúc ghi file này: kiểm lại
-  (`gh run list --branch master --limit 2 --json conclusion,headSha`). Trên nhánh, `gateway` của `4740e95` đã xanh.
+  Nhánh hiện tại `007-rename-device`. Feature kế tiếp tạo nhánh mới từ `master`.
+- CI `master` ở `4c5e054`: `gateway` xanh, `launcher` đỏ ở job Fedora (test resume 006 chập chờn, xem mục 4e). Bản
+  sửa: PR #11 `fix/transfer-stalled-put` → `master` (`c07664f`), CI nhánh xanh cả hai job, **chờ người dùng merge**.
 - 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
   kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận).
 - Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
@@ -21,7 +20,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
   nhánh đó còn commit `e7249bc` chưa push, nội dung đã có ở `master`).
 - 006: E2E một máy (`docs/spikes.md` "E2E của 006"); kịch bản P2P hai máy để kiểm khi chạy production (người dùng
   chọn). Gateway của 006 đã deploy (backup `/var/backups/polym/20261213-230027`).
-- Việc còn mở khác: 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật); 007 mới có `spec.md`.
+- Việc còn mở khác: 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007: xem mục 4e.
 - Thư mục build ở `G:\DATA\Project\ProjectCache\polym-launcher\target` (`.cargo/config.toml` chỉ có trên máy dev, bỏ
   qua qua `.git/info/exclude`). Bộ cài: `<target>\release-launcher\bundle\nsis\`.
 - Server NetBird 0.85.0; client máy dev tự lên 0.85.1. `launcher.toml` server vẫn bản E2E của 005 (21 tool).
@@ -29,6 +28,66 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước). `gh` trên
   server bản cũ: `gh run list` không có `-s`, lọc bằng `--json conclusion -q`.
 - Thư mục `.claude/skills/no-comment/` chưa track (của người dùng, đừng commit).
+
+## 4e. 007-rename-device: đã làm và việc còn lại
+
+Nhánh `007-rename-device`, PR vào `master` đã mở (chờ người dùng merge). Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
+contracts/ 4 file, quickstart 16 kịch bản, tasks 37 task). `.specify/feature.json` trỏ 007.
+
+Quyết định: dựng `polym-helper.exe` (người dùng chọn, đúng hiến chương II), chỉ lệnh `rename-computer`. Gateway không
+sửa: `PUT /peer-name` của 001 đã từ chối tên trùng (409 `NAME_TAKEN`).
+
+Code:
+- `crates/polym-names`: quy tắc tên mạng / Windows / Linux, gợi ý bỏ dấu, `sync_name`. Dùng ở UI (lệnh
+  `rename_check`), core và helper.
+- `helper/`: logic ở `src/lib.rs` (test chạy không cần UAC), `src/main.rs` mỏng. Manifest `requireAdministrator`
+  nhúng bằng `embed-resource` chỉ cho bin (`compile_for`); bin có `test = false`. Cờ linker `/MANIFESTUAC` không
+  dùng được vì máy dev build bằng toolchain `x86_64-pc-windows-gnu`.
+- `crates/polym-core/src/rename/`: `HostOs`, `RenameView`, `rename_network`, `rename_host`. `Private::rename_peer`.
+  `AccountInfo.peer_name`. 6 mã lỗi (`NAME_TAKEN`, `RENAME_*`). `diag::rename_line`.
+- `launcher/src-tauri/src/rename_win.rs` (`ShellExecuteExW runas`, `NV Hostname`, `NetGetJoinInformation`,
+  `shutdown /r`), `rename_linux.rs` (`pkexec hostnamectl`). `commands.rs`: `rename_check/view/network/host/restart`.
+- UI: `screens/Rename.svelte`, `components/RuleList.svelte`, mục "Đổi tên" ở `Home.svelte`.
+
+**Build trên Windows cần helper trước**: `tauri-build` báo `resource path binaries\polym-helper-<triple>.exe doesn't
+exist` nếu thiếu. Chạy `npm --prefix launcher run helper` trước mọi `cargo build/test/clippy` có `polym-launcher`
+(`tauri build` tự chạy qua `beforeBuildCommand` trong `tauri.windows.conf.json`). CI đã thêm bước này.
+
+Trạng thái (2026-12-14): T001–T021, T023–T029, T031, T032, T034, T036 xong. `cargo fmt`, `clippy -D warnings`, test
+`polym-pwpolicy/names/helper/core/launcher` và `polym-gateway peer_name` xanh; vitest 34/34; `svelte-check` 0 lỗi. Bộ cài
+release 5,42 MiB (trước 5,23 MiB), NSIS cài `polym-helper.exe` cạnh `polym-launcher.exe` và xoá khi gỡ. Test `#[ignore]`
+đọc máy dev: `Junnio-PC`, không tên chờ, không domain.
+
+E2E 2026-12-14 (`docs/spikes.md` "E2E của 007", bản 007 cài trên máy dev, UI lái qua CDP): đạt 1–4, 6–15; R2 = 5,7 s
+(không cần fallback); RAM 9,2 MB private working set. Kịch bản 5 không tái hiện được: `netbird down` đưa launcher về
+Welcome, Home chỉ hiện khi `Connected` nên thẻ mạng mờ không xuất hiện trên UI. 16 (Fedora) chưa kiểm. R8: sau khởi
+động lại NetBird giữ tên peer do gateway đặt (`ketoan-test`), không ghi đè bằng hostname.
+
+Ghi chú từ E2E:
+- Sau "Huỷ" ở hộp "Khởi động lại", màn Đổi tên không còn nút khởi động lại (chỉ còn dòng chờ). Lần E2E đã gọi thẳng
+  lệnh `rename_restart` để khởi động lại.
+- Lỗi nhỏ chưa sửa: sau khi đổi tên Windows, dòng log đồng bộ tên mạng ghi `old=` rỗng (`rename_host` gọi
+  `rename_network(p, None, …)`). Sửa thì phải đổi chữ ký `rename_host` và 8 lệnh gọi trong `tests/rename.rs`; hỏi người dùng.
+- Đổi tên Windows trong lúc UAC chưa bấm, hộp UAC tự đóng sau một lúc thì kết quả là "không được cấp quyền".
+
+Trạng thái tên máy dev sau E2E: Windows đã trả về `Junnio-PC` (đã khởi động lại). Tên trong mạng vẫn `ketoan-test`:
+đồng bộ thành `junnio-pc` bị `NAME_TAKEN` vì peer `100.89.243.251` (FQDN `junnio-pc-243-251`, offline) tên `Junnio-PC`,
+nhiều khả năng của profile NetBird `test`/`test1` trên máy dev. Người dùng xoá hoặc đổi tên peer đó trên dashboard rồi
+bấm "Thử lại" ở dải "Chưa đồng bộ được tên trong mạng".
+
+Bản sửa lỗi test resume (CI `master` đỏ): `c07664f` trên `fix/transfer-stalled-put` (PR #11), đã cherry-pick vào 007
+(`34a7f69`). Nguyên nhân: test gọi `send` trên runtime của test nên A1 không chết; bên nhận cho hai `PUT` cùng append
+vào `.part`. Sửa bằng thế hệ người ghi (`Live.writer`), test mới `a_stalled_put_cannot_write_after_a_newer_one`.
+
+Task: 37/37 xong (T033 ghi "chưa kiểm" vì không có máy Fedora).
+
+Việc còn lại, theo thứ tự:
+1. Người dùng merge PR #11.
+2. Người dùng merge PR 007 (commit `34a7f69` trùng nội dung với PR #11).
+3. Hỏi người dùng: sửa log `old=` rỗng trong 007 hay để sau.
+
+`.gitattributes` đang có thay đổi chưa commit do `graphify hook install` (merge driver cho `graphify-out/graph.json`):
+hỏi người dùng có giữ không; đừng commit lẫn vào feature.
 
 ## 4d. 008-launcher-self-update: đã làm và việc còn lại
 

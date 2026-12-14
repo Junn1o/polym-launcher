@@ -34,6 +34,15 @@ async fn me_parses_account() {
     assert_eq!(me.role, "user");
     assert!(me.can_reset);
     assert_eq!(me.user_id, "u1");
+    assert_eq!(me.peer_name, "may-an");
+}
+
+#[test]
+fn account_saved_before_007_has_no_peer_name() {
+    let old =
+        r#"{"email":"an@cty.vn","name":"An","idp":"local","role":"user","can_reset":true,"user_id":"u1"}"#;
+    let a: polym_core::recovery::AccountInfo = serde_json::from_str(old).unwrap();
+    assert_eq!(a.peer_name, "");
 }
 
 #[tokio::test]

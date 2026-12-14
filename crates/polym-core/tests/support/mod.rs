@@ -310,6 +310,9 @@ pub struct FakePrivate {
     // Each call takes the front result; the last one repeats.
     pub smb_results: Mutex<VecDeque<Result<(Ipv4Addr, String), LauncherError>>>,
     pub smb_calls: AtomicUsize,
+    // None echoes the requested name back, as the gateway does.
+    pub rename_error: Mutex<Option<LauncherError>>,
+    pub renames: Mutex<Vec<String>>,
 }
 
 impl FakePrivate {
@@ -324,6 +327,8 @@ impl FakePrivate {
             reset_passwords: Mutex::new(Vec::new()),
             smb_results: Mutex::new(VecDeque::from([Ok((SERVER_IP, SMB_PASSWORD.to_string()))])),
             smb_calls: AtomicUsize::new(0),
+            rename_error: Mutex::new(None),
+            renames: Mutex::new(Vec::new()),
         })
     }
 
@@ -370,6 +375,14 @@ impl Private for FakePrivate {
             user: "polym".into(),
             password: Secret::new(pw),
         })
+    }
+
+    async fn rename_peer(&self, name: &str) -> Result<String, LauncherError> {
+        self.renames.lock().unwrap().push(name.into());
+        match *self.rename_error.lock().unwrap() {
+            Some(e) => Err(e),
+            None => Ok(name.into()),
+        }
     }
 }
 
@@ -1005,3 +1018,56 @@ pub async fn until(view: &mut watch::Receiver<ToolsView>, pred: impl Fn(&ToolsVi
 
 pub mod transfer;
 pub mod update;
+
+// Scripted machine name. `rename` records every call so a test can count the UAC prompts.
+pub struct FakeHostOs {
+    pub platform: polym_core::rename::Platform,
+    pub current: Mutex<String>,
+    pub domain_joined: bool,
+    pub rename_result: Mutex<Result<(), polym_core::rename::HostFailure>>,
+    pub renames: Mutex<Vec<String>>,
+}
+
+impl FakeHostOs {
+    pub fn windows(current: &str) -> Self {
+        Self {
+            platform: polym_core::rename::Platform::Windows,
+            current: Mutex::new(current.into()),
+            domain_joined: false,
+            rename_result: Mutex::new(Ok(())),
+            renames: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub fn calls(&self) -> usize {
+        self.renames.lock().unwrap().len()
+    }
+}
+
+#[async_trait]
+impl polym_core::rename::HostOs for FakeHostOs {
+    fn platform(&self) -> polym_core::rename::Platform {
+        self.platform
+    }
+
+    fn current(&self) -> Result<String, LauncherError> {
+        Ok(self.current.lock().unwrap().clone())
+    }
+
+    fn pending(&self) -> Option<String> {
+        None
+    }
+
+    fn domain_joined(&self) -> bool {
+        self.domain_joined
+    }
+
+    async fn rename(&self, name: &str) -> Result<(), polym_core::rename::HostFailure> {
+        self.renames.lock().unwrap().push(name.into());
+        *self.rename_result.lock().unwrap()
+    }
+
+    async fn restart(&self) -> Result<(), LauncherError> {
+        Ok(())
+    }
+}

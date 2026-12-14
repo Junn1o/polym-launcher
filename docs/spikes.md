@@ -442,6 +442,43 @@ Ghi chú:
 - Manifest trên server giờ `644`; thư mục release vẫn có `default:other::rwx` (file mới tạo ngoài script vẫn ai cũng
   ghi được). Siết qua `server/install.sh` là việc riêng.
 
+## E2E của 007-rename-device (2026-12-14, máy dev)
+
+Bộ cài release `Polym_0.2.3_x64-setup.exe` của nhánh 007 cài đè bằng `/S`. UI lái qua CDP. Tên ban đầu: Windows
+`Junnio-PC`, tên trong mạng `Junnio-PC`.
+
+| # | Kết quả |
+|---|---|
+| 1 | Đạt: hai thẻ, tên trong mạng `Junnio-PC`, tên Windows `Junnio-PC` (khớp `hostname`) |
+| 2 | Đạt: `may-test-007` không UAC, "Đã đổi tên trong mạng"; FQDN NetBird đổi ngay (`may-test-007.netbird.selfhosted`); thanh trạng thái đổi sau **5,7 s** (R2 ≤ 10 s, không cần fallback `Command::PeerRenamed`). Chưa kiểm máy thứ hai thấy tên mới (SC-001) |
+| 3 | Đạt: `Máy của An` → điều kiện ký tự đỏ, gợi ý `may-cua-an`, "Dùng tên này" điền vào ô |
+| 4 | Đạt: `msi` (tên peer khác) → "Tên này đã có máy khác dùng. Hãy chọn tên khác", tên giữ nguyên; log gateway `409 NAME_TAKEN` |
+| 5 | Không tái hiện được như mô tả: `netbird down` đưa daemon về Idle, launcher về Welcome; Home (và màn Đổi tên) chỉ hiện khi `Connected`, nên thẻ mạng mờ không xuất hiện trên UI. Logic `Blocked::NotConnected` chỉ có test. Nối lại bằng "Đăng nhập" không cần trình duyệt |
+| 6 | Đạt: 16 ký tự, `12345`, `-ab` → nút khoá, đúng điều kiện đỏ |
+| 7 | Đạt (tên `TEST-DENY`, rồi `KETOAN-TEST`): một hộp UAC; `NV Hostname` đổi, `Hostname` giữ `Junnio-PC`; tên mạng đồng bộ `test-deny`/`ketoan-test` (FQDN đổi ngay); "Đang chờ khởi động lại để dùng tên …"; cả lần đổi ~2,5–4,5 s tính cả bấm UAC |
+| 8 | Đạt: `Stop-Process` rồi mở lại → vẫn "Đang chờ khởi động lại để dùng tên TEST-DENY" |
+| 10 | Đạt (`TEST-NO2`, bấm "Không"): "Chưa đổi tên máy vì không được cấp quyền quản trị" + "Thử lại", `NV Hostname` và tên mạng giữ nguyên |
+| 11 | Đạt (`MSI`, peer `msi` đã có): `NV Hostname` = `MSI`, dải "Chưa đồng bộ được tên trong mạng thành msi" + "Thử lại", tên mạng giữ `test-no` |
+| 9 | Đạt: sau khởi động lại `hostname` = `KETOAN-TEST`, launcher hiện tên Windows `KETOAN-TEST`, không còn dòng chờ. R8: tên peer giữ `ketoan-test` (tên gateway đặt, chữ thường), NetBird không ghi đè bằng hostname `KETOAN-TEST`. Chưa thử trường hợp tên peer khác hẳn hostname sau khởi động lại |
+| 12 | Đạt: hộp xác nhận thứ hai "Hãy lưu các file đang mở…", "Huỷ" không khởi động lại (không có sự kiện 1074); lệnh `rename_restart` (nút "Khởi động lại") khởi động lại máy. Sau "Huỷ" màn Đổi tên không còn nút khởi động lại, chỉ còn dòng chờ |
+
+Lỗi nhỏ: dòng log của bước đồng bộ tên mạng sau khi đổi tên Windows ghi `old=` rỗng
+(`rename_host` gọi `rename_network(p, None, …)`). Dòng `kind=host` ngay trước vẫn có tên cũ.
+| 13 | Đạt: `rename_desktop = false` + Làm mới → mục "Đổi tên" biến mất. Bật lại thì hiện lại sau ~1 phút: hai lần Làm mới đầu đọc `T:\launcher.toml` cũ (cache SMB của Windows), không phải lỗi 007 |
+| 14 | Đạt: gói admin có dòng `Đổi tên trong mạng: msi — Mã: NAME_TAKEN — Mã Windows: không có` |
+| 15 | Đạt: `rename kind=network old=Junnio-PC new=may-test-007 result=ok win32=-`, `... new=msi result=NAME_TAKEN win32=-` |
+| 16 | Chưa kiểm: không có máy Fedora để thử; chỉ dựa vào build RPM của CI |
+
+Đo:
+- Bộ cài 5,42 MiB (trước 007: 5,23 MiB; ngưỡng 15 MB). `polym-helper.exe` 249 KiB.
+- `polym-launcher.exe` 9,2 MB private working set sau 311 s (cổng 80 MB); tổng kể cả WebView2 216 MB private bytes.
+
+Lỗi tìm khi kiểm CI `master` (job Fedora đỏ ở `4c5e054`): `the_sender_keeps_resume_after_its_own_restart` fail
+khoảng 20% số lần, file nhận dài hơn file gốc dù trạng thái `Done`. Hai nguyên nhân: (1) test gọi `send` trên runtime
+của test nên A1 không chết khi tắt runtime riêng, vẫn `PUT` song song với A2; (2) bên nhận cho hai `PUT` cùng append
+vào một `.part`, hash chỉ kiểm luồng của `PUT` mới. (2) cũng xảy ra được ngoài đời khi kết nối cũ treo nửa chừng. Sửa
+ở `fix/transfer-stalled-put` (thế hệ người ghi theo lần truyền), test mới `a_stalled_put_cannot_write_after_a_newer_one`.
+
 ## Việc còn mở
 
 | Việc | Làm ở feature |
