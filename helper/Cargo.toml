@@ -4,9 +4,14 @@ edition.workspace = true
 version.workspace = true
 license.workspace = true
 
+[lib]
+path = "src/lib.rs"
+
 [[bin]]
 name = "polym-helper"
 path = "src/main.rs"
+# The binary carries the requireAdministrator manifest; its (empty) test harness would ask for UAC.
+test = false
 
 [build-dependencies]
 embed-resource = "3"

@@ -33,5 +33,6 @@ Lỗi trước khi helper chạy (do launcher thấy):
 
 ## Test
 
-- `helper` có unit test cho phân tích tham số và ánh xạ mã thoát (không gọi Win32).
+- Logic nằm ở `helper/src/lib.rs` với unit test cho phân tích tham số, kiểm tên và mã thoát (không gọi Win32).
+  Bin `[[bin]] test = false`: harness test của bin mang manifest `requireAdministrator` sẽ đòi UAC (lỗi 740).
 - Test `#[ignore]` thật chỉ chạy tay (đổi tên máy thật): không có trong CI.
