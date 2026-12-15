@@ -91,12 +91,9 @@
 
 <style>
   .drive {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 20px;
-    max-width: 520px;
-    margin-bottom: 12px;
+    border-top: 1px solid var(--border);
+    padding: 18px 0;
+    max-width: 640px;
   }
   .drive.error .state {
     color: var(--err);
@@ -108,7 +105,17 @@
     gap: 10px;
   }
   .letter {
-    font-size: 20px;
+    font-family: var(--mono);
+    font-size: 34px;
+    letter-spacing: -0.12em;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .drive.connected .letter {
+    color: var(--ok);
+  }
+  .drive.error .letter {
+    color: var(--err);
   }
   .state {
     margin: 6px 0 10px;

@@ -10,7 +10,7 @@
   import ErrorPanel from "../components/ErrorPanel.svelte";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
-  import { driveSummary } from "../lib/drives";
+  import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { markSeen, runs } from "../lib/runs.svelte";
   import { transfers } from "../lib/transfers.svelte";
@@ -60,7 +60,6 @@
       console.warn(errorCode(e));
     }
   }
-  const summary = $derived(driveSummary(drives));
   let background = $state(true);
   let receiveError = $state("");
 
@@ -171,7 +170,7 @@
     {:else if page === "drives" && drives}
       <Drives {drives} online={snapshot.state === "Connected"} />
     {:else if page === "account"}
-      <section class="card">
+      <section class="account">
         <h1>Tài khoản</h1>
         {#if !snapshot.account}
           <p class="muted">Đang tải thông tin tài khoản…</p>
@@ -206,28 +205,32 @@
         </div>
       </section>
     {:else if snapshot.connected}
-      <h1 class="sr-only">Trang chủ</h1>
-      {#if tools?.supported && tools.ui.announcement}
-        <section class="card announcement" role="status">{tools.ui.announcement}</section>
-      {/if}
-      {#if tools?.supported && tools.pinned.length > 0}
-        <section class="card">
-          <h2>Công cụ ghim</h2>
-          {#if !tools.drive_ready}<p class="muted">Ổ công cụ chưa sẵn sàng</p>{/if}
-          <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
-        </section>
-      {/if}
-      {#if tools && !tools.supported}
-        <p class="muted">Công cụ chưa hỗ trợ trên Fedora</p>
-      {/if}
-      <section class="card">
-        <h2 class="status-title">Đã kết nối mạng công ty</h2>
-        <p>Tên máy: <strong>{snapshot.connected.name || "không rõ"}</strong></p>
-        <p>Địa chỉ trong mạng: <strong>{snapshot.connected.ip || "không rõ"}</strong></p>
-        <p class="muted">{snapshot.connected.peers_online} máy đang online</p>
+      <section class="status">
+        <h1>Đã kết nối mạng công ty</h1>
+        <dl class="facts">
+          <div><dt>Tên máy</dt><dd>{snapshot.connected.name || "không rõ"}</dd></div>
+          <div><dt>Địa chỉ trong mạng</dt><dd>{snapshot.connected.ip || "không rõ"}</dd></div>
+          <div><dt>Máy đang online</dt><dd>{snapshot.connected.peers_online}</dd></div>
+        </dl>
+        {#if drives}
+          <ul class="drives">
+            {#each drives.drives as d (d.kind)}
+              <li>
+                <button class="drive {d.state}" onclick={() => (page = "drives")}>
+                  <span class="letter">{d.letter}:</span>
+                  <span class="drive-name">{DRIVE_NAMES[d.kind].name}</span>
+                  <span class="drive-state">{STATE_TEXT[d.state]}</span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </section>
+      {#if tools?.supported && tools.ui.announcement}
+        <section class="block announcement" role="status">{tools.ui.announcement}</section>
+      {/if}
       {#if canSend && transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0}
-        <section class="card inbox" role="status">
+        <section class="block inbox" role="status">
           {#each transfers.view.inbox.by_sender as s (s.name)}
             <div class="inbox-row">
               <span>Bạn có {s.files} file từ {s.name}</span>
@@ -237,11 +240,15 @@
           <button class="link" onclick={() => ipc.inboxSkip()}>Bỏ qua</button>
         </section>
       {/if}
-      {#if drives}
-        <button class="card drives-card" class:drive-error={summary?.tone === "error"} onclick={() => (page = "drives")}>
-          <HardDrive size={18} />
-          <span>Ổ mạng: {summary?.text ?? "Chờ kết nối mạng"}</span>
-        </button>
+      {#if tools?.supported && tools.pinned.length > 0}
+        <section class="block">
+          <h2>Công cụ ghim</h2>
+          {#if !tools.drive_ready}<p class="muted">Ổ công cụ chưa sẵn sàng</p>{/if}
+          <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
+        </section>
+      {/if}
+      {#if tools && !tools.supported}
+        <p class="muted">Công cụ chưa hỗ trợ trên Fedora</p>
       {/if}
     {/if}
     {#if page === "home"}
@@ -310,25 +317,79 @@
     text-align: left;
   }
   nav button.active {
-    background: var(--neutral-bg);
-    font-weight: 600;
+    font-weight: 700;
+    box-shadow: inset 3px 0 0 var(--accent);
+    border-radius: 0 8px 8px 0;
   }
   main {
-    padding: 24px;
+    padding: 32px 40px;
+    max-width: 760px;
   }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px 24px;
-    max-width: 520px;
+  .status h1 {
+    font-size: 28px;
+    margin: 0 0 16px;
   }
-  .card + .card {
-    margin-top: 12px;
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 40px;
+    margin: 0;
   }
-  .status-title {
-    font-size: 22px;
-    margin: 0 0 8px;
+  .facts dt {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .drives {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 24px 0 0;
+    padding: 0;
+  }
+  .drive {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: center;
+    min-width: 176px;
+    padding: 10px 18px 10px 14px;
+    text-align: left;
+  }
+  .letter {
+    grid-row: span 2;
+    font-family: var(--mono);
+    font-size: 34px;
+    letter-spacing: -0.12em;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .drive.connected .letter {
+    color: var(--ok);
+  }
+  .drive-state {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .drive.error {
+    border-color: var(--err);
+  }
+  .drive.error .letter,
+  .drive.error .drive-state {
+    color: var(--err);
+    font-weight: 600;
+  }
+  .block {
+    border-top: 1px solid var(--border);
+    margin-top: 28px;
+    padding-top: 20px;
+  }
+  .account h1 {
+    font-size: 28px;
   }
   .badge {
     width: 8px;
@@ -336,10 +397,6 @@
     border-radius: 50%;
     background: var(--err);
     margin-left: 4px;
-  }
-  .drive-error {
-    border-color: var(--err);
-    color: var(--err);
   }
   .receive-error {
     color: var(--err);
@@ -354,15 +411,6 @@
     align-items: center;
     gap: 12px;
     justify-content: space-between;
-  }
-  .drives-card {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
   }
   .toggle {
     display: flex;

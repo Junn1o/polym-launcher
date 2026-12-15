@@ -15,6 +15,7 @@
   --err-bg: #fdecec;
   --neutral-bg: #eceef1;
   --ok-bg: #e6f4ec;
+  --mono: "Cascadia Mono", Consolas, monospace;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 15px;
   line-height: 1.5;
@@ -49,8 +50,9 @@ body {
 }
 
 h1 {
-  font-size: 22px;
-  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0 0 12px;
 }
 
 p {
@@ -111,12 +113,8 @@ label {
 }
 
 .screen {
-  max-width: 560px;
-  margin: 48px auto;
-  padding: 28px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  max-width: 640px;
+  padding: 64px 72px;
 }
 
 .actions {
