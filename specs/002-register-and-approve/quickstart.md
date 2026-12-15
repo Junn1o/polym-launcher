@@ -59,7 +59,7 @@ npm --prefix launcher run tauri dev
    - Ghi output thật của `netbird up` và `management.error` vào
      `crates/polym-core/tests/fixtures/up-0.84.1-pending.txt` và `status-0.84.1-pending.json`. Chạy lại
      test `classify`.
-   - Bấm "Đây là tôi – Duyệt" → hộp xác nhận đúng câu → "Duyệt" → "Đã duyệt" → "Đã kết nối" trong ≤ 30 s.
+   - Bấm "Đây là tôi" → hộp xác nhận đúng câu → "Duyệt" → "Đã duyệt" → "Đã kết nối" trong ≤ 30 s.
    - Đo SC-002 (< 2 phút từ lúc đăng nhập Google) và SC-005 (danh sách hiện < 3 s).
 4. **Danh sách trống**: khi không có pending, mở "Duyệt TK" → câu trống + "Đăng nhập lại", "Làm mới".
 5. **US3, cờ menu**:

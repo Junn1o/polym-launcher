@@ -25,7 +25,7 @@ thiểu 800×560, theme theo hệ thống.
 | Đăng ký – xong | — | "Đã tạo tài khoản", rồi tự chuyển |
 | Chờ đăng nhập | "Mở lại trình duyệt" | "Hãy đăng nhập trong cửa sổ trình duyệt bằng email <email> và mật khẩu bạn vừa đặt" (sau đăng ký) hoặc "Hãy đăng nhập trong cửa sổ trình duyệt vừa mở" |
 | Đang kết nối | — | "Đang kết nối…" |
-| Duyệt tài khoản | "Đây là tôi – Duyệt" trên từng thẻ | Nút "Làm mới"; thẻ: tên, email, nhãn nguồn, "tạo X phút trước" |
+| Duyệt tài khoản | "Đây là tôi" trên từng thẻ | Nút "Làm mới"; thẻ: tên, email, nhãn nguồn, "tạo X phút trước" |
 | Duyệt – trống | "Đăng nhập lại" | "Chưa thấy tài khoản của bạn. Hãy đăng nhập trước"; nút phụ "Làm mới" |
 | Hộp xác nhận duyệt | "Duyệt" | "Duyệt tài khoản <email>? Chỉ bấm nếu đây đúng là bạn."; nút "Huỷ" |
 | Bị khoá | "Copy thông tin gửi admin" | "Tài khoản của bạn đã bị khoá. Hãy liên hệ admin"; nút phụ "Thử lại" |

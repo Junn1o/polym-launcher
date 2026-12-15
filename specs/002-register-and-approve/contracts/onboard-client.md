@@ -33,4 +33,4 @@ Request `{ "user_id": "<id>" }`.
 | Lỗi mạng | `NO_NETWORK` |
 | Mã khác | `SERVER_ERROR` |
 
-Trong lúc chờ, mọi nút "Đây là tôi – Duyệt" bị khoá (FR-023).
+Trong lúc chờ, mọi nút "Đây là tôi" bị khoá (FR-023).
