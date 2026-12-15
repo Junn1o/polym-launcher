@@ -120,10 +120,10 @@ description: "Task list for 009-unslop-ui"
 
 **Independent Test**: Mỗi đợt có visit review và follow-up riêng; mục Chart.Accepted không bị báo lại.
 
-- [ ] T037 [US5] Thêm biến thể Snapshot và `tools-changed`, `transfers-changed`, `drives-changed` cần cho các màn đợt 2 vào `specs/009-unslop-ui/contracts/screen-states.md`
-- [ ] T038 [P] [US5] Review scope `tools-runs`: `launcher/src/screens/Tools.svelte`, `Runs.svelte`, `launcher/src/components/ToolGrid.svelte`, `ToolCard.svelte`, `ToolIcon.svelte`; visit theo `data-model.md` Visit
-- [ ] T039 [P] [US5] Review scope `transfer`: `launcher/src/screens/Transfer.svelte`, `launcher/src/components/PeerList.svelte` (gồm `PeerList.svelte:135`), `TransferCard.svelte`, `OfferDialog.svelte`
-- [ ] T040 [P] [US5] Review scope `drives-rename-update`: `launcher/src/screens/Drives.svelte`, `Rename.svelte`, `UpdateRequired.svelte`, `launcher/src/components/DriveCard.svelte`, `RuleList.svelte`, `UpdateDialog.svelte`, `ConfirmDialog.svelte`
+- [X] T037 [US5] Thêm biến thể Snapshot và `tools-changed`, `transfers-changed`, `drives-changed` cần cho các màn đợt 2 vào `specs/009-unslop-ui/contracts/screen-states.md`
+- [X] T038 [P] [US5] Review scope `tools-runs`: `launcher/src/screens/Tools.svelte`, `Runs.svelte`, `launcher/src/components/ToolGrid.svelte`, `ToolCard.svelte`, `ToolIcon.svelte`; visit theo `data-model.md` Visit
+- [X] T039 [P] [US5] Review scope `transfer`: `launcher/src/screens/Transfer.svelte`, `launcher/src/components/PeerList.svelte` (gồm `PeerList.svelte:135`), `TransferCard.svelte`, `OfferDialog.svelte`
+- [X] T040 [P] [US5] Review scope `drives-rename-update`: `launcher/src/screens/Drives.svelte`, `Rename.svelte`, `UpdateRequired.svelte`, `launcher/src/components/DriveCard.svelte`, `RuleList.svelte`, `UpdateDialog.svelte`, `ConfirmDialog.svelte`
 - [ ] T041 [US5] Mỗi scope: lặp T017–T036 sau khi chủ dự án duyệt hướng sửa của scope đó
 
 ---
