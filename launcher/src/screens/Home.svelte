@@ -252,27 +252,29 @@
       {/if}
     {/if}
     {#if page === "home"}
-      <label class="toggle">
-        <input type="checkbox" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
-        <span>
-          Chạy nền khi đóng cửa sổ
-          <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
-        </span>
-      </label>
-      {#if canSend && transfers.view}
+      <div class="block">
         <label class="toggle">
-          <input
-            type="checkbox"
-            checked={transfers.view.receiving}
-            onchange={(e) => setReceive(e.currentTarget.checked)}
-          />
+          <input type="checkbox" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
           <span>
-            Nhận file
-            <small class="muted">Đồng nghiệp gửi file trực tiếp cho bạn</small>
+            Chạy nền khi đóng cửa sổ
+            <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
           </span>
         </label>
-        {#if receiveError}<p class="receive-error" role="alert">{receiveError}</p>{/if}
-      {/if}
+        {#if canSend && transfers.view}
+          <label class="toggle">
+            <input
+              type="checkbox"
+              checked={transfers.view.receiving}
+              onchange={(e) => setReceive(e.currentTarget.checked)}
+            />
+            <span>
+              Nhận file
+              <small class="muted">Đồng nghiệp gửi file trực tiếp cho bạn</small>
+            </span>
+          </label>
+          {#if receiveError}<p class="receive-error" role="alert">{receiveError}</p>{/if}
+        {/if}
+      </div>
     {/if}
   </main>
 </div>

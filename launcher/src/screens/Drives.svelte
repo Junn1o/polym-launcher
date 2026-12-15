@@ -22,7 +22,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    max-width: 520px;
+    max-width: 640px;
     margin-bottom: 16px;
   }
 </style>

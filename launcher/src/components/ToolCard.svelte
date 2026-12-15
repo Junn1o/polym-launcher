@@ -60,7 +60,7 @@
     font-size: 13px;
   }
   .spin {
-    margin-left: auto;
+    margin-left: 4px;
     color: var(--accent);
     display: inline-flex;
     animation: spin 1s linear infinite;
