@@ -98,7 +98,7 @@ dạng danh sách, màn lần đầu căn trái. Chart đã cập nhật (Signat
 tương phản. Bộ cài 5,42 MiB, RAM 8,5 MB (đo trước đợt 2, `docs/spikes.md`).
 
 Việc còn lại:
-1. PR `009-unslop-ui` -> `master` (xem cuối mục này), chờ CI và review.
+1. PR #13 `009-unslop-ui` -> `master` đã mở, chờ CI và review.
 2. Màn chào còn trống: cần tên/logo công ty từ `launcher.toml` (cơ chế chưa có), hỏi chủ dự án.
 3. Minor để sau: cột Pending 680px; email đậm cùng dòng nhãn ở Tài khoản; Blocked, NotInstalled, ResetPassword,
    ErrorScreen chỉ đọc mã.
