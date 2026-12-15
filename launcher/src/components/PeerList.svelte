@@ -9,6 +9,7 @@
     others = [],
     selected,
     loading,
+    failed = false,
     onselect,
     onrefresh,
   }: {
@@ -16,6 +17,7 @@
     others?: UserEntry[];
     selected: Target | null;
     loading: boolean;
+    failed?: boolean;
     onselect: (t: Target) => void;
     onrefresh: () => void;
   } = $props();
@@ -38,7 +40,7 @@
     <button onclick={onrefresh} disabled={loading}><RefreshCw size={16} /> Làm mới</button>
   </div>
   {#if shownPeers.length === 0 && shownOthers.length === 0}
-    <p class="muted">{loading ? "Đang tải danh bạ…" : "Không có ai trong danh bạ"}</p>
+    <p class="muted">{loading ? "Đang tải danh bạ…" : failed ? "Chưa tải được danh bạ" : "Không có ai trong danh bạ"}</p>
   {/if}
   <ul>
     {#each shownPeers as p (p.peer_id)}
@@ -48,9 +50,8 @@
           <span class="avatar">{initials(p.user_name, p.email)}</span>
           <span class="who">
             <strong>{p.user_name || p.email}</strong>
-            <small class="muted">{p.peer_name}</small>
+            <small class="muted">{p.peer_name}{#if p.receiving} · đang mở nhận file{/if}</small>
           </span>
-          {#if p.receiving}<span class="dot" title="Đang nhận file" aria-label="Đang nhận file"></span>{/if}
         </button>
       </li>
     {/each}
@@ -116,7 +117,7 @@
     display: grid;
     place-items: center;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-weight: 600;
     font-size: 13px;
     flex: none;
@@ -130,13 +131,6 @@
     flex-direction: column;
     min-width: 0;
     flex: 1;
-  }
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--ok);
-    flex: none;
   }
   h2 {
     font-size: 14px;
