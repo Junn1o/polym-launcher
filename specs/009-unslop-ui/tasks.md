@@ -22,9 +22,9 @@ description: "Task list for 009-unslop-ui"
 
 ## Phase 1: Setup
 
-- [ ] T001 Ghi mốc trước khi sửa vào `specs/009-unslop-ui/baseline.md`: số test đạt của `npm --prefix launcher test`, số lỗi của `npm --prefix launcher run check`, kích thước bộ cài 007 (5,42 MiB) và RAM 007 (9,2 MB)
-- [ ] T002 [P] Chạy `node <skill>/scripts/detect.js launcher/src --json`, lưu kết quả vào `<scratch>/detect-before.json`, so với research R8 và ghi lệch (nếu có) vào `specs/009-unslop-ui/baseline.md`
-- [ ] T003 [P] Cài `playwright-core` trong `<scratch>` và viết `<scratch>/cdp.mjs`: nối `connectOverCDP("http://127.0.0.1:9222")`, hàm `emit(event, payload)` theo [contracts/screen-states.md](contracts/screen-states.md), hàm chụp ảnh, hàm chạy `<skill>/scripts/dom-probe.js`, thoát bằng `process.exit` (không `browser.close()`)
+- [X] T001 Ghi mốc trước khi sửa vào `specs/009-unslop-ui/baseline.md`: số test đạt của `npm --prefix launcher test`, số lỗi của `npm --prefix launcher run check`, kích thước bộ cài 007 (5,42 MiB) và RAM 007 (9,2 MB)
+- [X] T002 [P] Chạy `node <skill>/scripts/detect.js launcher/src --json`, lưu kết quả vào `<scratch>/detect-before.json`, so với research R8 và ghi lệch (nếu có) vào `specs/009-unslop-ui/baseline.md`
+- [X] T003 [P] Cài `playwright-core` trong `<scratch>` và viết `<scratch>/cdp.mjs`: nối `connectOverCDP("http://127.0.0.1:9222")`, hàm `emit(event, payload)` theo [contracts/screen-states.md](contracts/screen-states.md), hàm chụp ảnh, hàm chạy `<skill>/scripts/dom-probe.js`, thoát bằng `process.exit` (không `browser.close()`)
 
 ---
 
@@ -32,9 +32,9 @@ description: "Task list for 009-unslop-ui"
 
 **Purpose**: Bản dev chạy được và dựng được từng màn. Chặn US1, US3, US4.
 
-- [ ] T004 Thoát Polym đã cài, chạy `npm --prefix launcher run helper`, rồi chạy nền `tauri dev` với `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222"` theo quickstart §1
-- [ ] T005 Kiểm research R3 bằng `<scratch>/cdp.mjs`: phát `state-changed` với Snapshot gốc của [contracts/screen-states.md](contracts/screen-states.md) và xem màn có đổi không. Ghi kết quả (đạt, hoặc lỗi quyền emit và fallback) vào mục R3 của `specs/009-unslop-ui/research.md`
-- [ ] T006 Chụp ảnh "trước" cho 7 màn và màn Error theo bảng biến thể của [contracts/screen-states.md](contracts/screen-states.md), ở 960×640 và 800×560, sáng và tối, lưu vào `<scratch>/before/<màn>-<rộng>-<sáng|tối>.png`
+- [X] T004 Thoát Polym đã cài, chạy `npm --prefix launcher run helper`, rồi chạy nền `tauri dev` với `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222"` theo quickstart §1
+- [X] T005 Kiểm research R3 bằng `<scratch>/cdp.mjs`: phát `state-changed` với Snapshot gốc của [contracts/screen-states.md](contracts/screen-states.md) và xem màn có đổi không. Ghi kết quả (đạt, hoặc lỗi quyền emit và fallback) vào mục R3 của `specs/009-unslop-ui/research.md`
+- [X] T006 Chụp ảnh "trước" cho 7 màn và màn Error theo bảng biến thể của [contracts/screen-states.md](contracts/screen-states.md), ở 960×640 và 800×560, sáng và tối, lưu vào `<scratch>/before/<màn>-<rộng>-<sáng|tối>.png`
 
 **Checkpoint**: Có ảnh "trước" cho mọi màn dựng được; màn không dựng được đã ghi.
 
@@ -46,7 +46,7 @@ description: "Task list for 009-unslop-ui"
 
 **Independent Test**: Chart đủ các trường `data-model.md` Chart, dưới một trang, khớp `launcher/src/app.css` và `App.svelte`.
 
-- [ ] T007 [US2] Viết `.unslop-anything/chart.md` từ mã theo `data-model.md` Chart.Stack, Chart.Platforms (phạm vi thu hẹp của research R1), Chart.Visits, Chart.Top tasks, Chart.Users and context, Chart.Brand (research R4: `--accent` do `launcher.toml` đặt), Chart.Off limits
+- [X] T007 [US2] Viết `.unslop-anything/chart.md` từ mã theo `data-model.md` Chart.Stack, Chart.Platforms (phạm vi thu hẹp của research R1), Chart.Visits, Chart.Top tasks, Chart.Users and context, Chart.Brand (research R4: `--accent` do `launcher.toml` đặt), Chart.Off limits
 - [ ] T008 [US2] Hỏi chủ dự án tối đa 4 câu mã không trả lời được (việc chính, phần nào là thương hiệu, vùng không đụng), cập nhật `.unslop-anything/chart.md`; ghi các bề rộng 375/768/1280/1920 vào Chart.Accepted kèm lý do và ngày
 - [ ] T009 [US2] Tạo `.unslop-anything/config.json` theo `data-model.md` Config.ignoreRules, chỉ với rule đã có ở Chart.Accepted; commit `.unslop-anything/`
 
@@ -60,12 +60,12 @@ description: "Task list for 009-unslop-ui"
 
 **Independent Test**: Visit có 7 màn, 6 chiều có lý do, mọi phát hiện có `file:line`, mục Not checked (spec SC-001).
 
-- [ ] T010 [P] [US1] Đọc luồng lần đầu theo ba kiểu người dùng (lần đầu; quay lại vội, chỉ bàn phím; chữ lớn và trình đọc màn hình) trên `launcher/src/screens/Checking.svelte`, `Welcome.svelte`, `Register.svelte`, `LoggingIn.svelte`, `Connecting.svelte`, `Pending.svelte` và ảnh T006; ghi nháp vào `<scratch>/review-notes.md`
-- [ ] T011 [P] [US1] Như T010 cho `launcher/src/screens/Home.svelte`, `launcher/src/components/StatusBar.svelte`, `ErrorPanel.svelte`, `PendingCard.svelte`, `PolicyList.svelte`, `NewPasswordForm.svelte`
-- [ ] T012 [US1] Đối chiếu từng kết quả detector của research R8 trong ngữ cảnh (`StatusBar.svelte:50`, `:56`, `Home.svelte:325`); `PeerList.svelte:135` để đợt 2. Ghi kết luận phát hiện hoặc bỏ qua kèm lý do vào `<scratch>/review-notes.md`
-- [ ] T013 [US1] Chạy `dom-probe.js` qua `<scratch>/cdp.mjs` trên từng màn dựng được (sáng và tối): tên control, kích thước đích, tương phản, chữ bị cắt, tràn ngang, nghĩa chỉ bằng màu, tooltip; ghi vào `<scratch>/review-notes.md`
-- [ ] T014 [US1] Tab qua từng màn dựng được, ghi thứ tự focus và chỗ không thấy focus vào `<scratch>/review-notes.md`
-- [ ] T015 [US1] Viết visit `.unslop-anything/visits/<YYYY-MM-DD-HHmm>-first-run-home.md` theo `data-model.md` Visit (tên, không ghi đè) và `data-model.md` Phát hiện (Vị trí, Mức, Mô tả, Cách sửa); chấm 6 chiều, dấu `~` cho màn chỉ kiểm từ mã; Performance "Not profiled."; Ask first gồm câu hỏi nhãn "Đây là tôi" và contract `specs/002-register-and-approve/contracts/` (research R5)
+- [X] T010 [P] [US1] Đọc luồng lần đầu theo ba kiểu người dùng (lần đầu; quay lại vội, chỉ bàn phím; chữ lớn và trình đọc màn hình) trên `launcher/src/screens/Checking.svelte`, `Welcome.svelte`, `Register.svelte`, `LoggingIn.svelte`, `Connecting.svelte`, `Pending.svelte` và ảnh T006; ghi nháp vào `<scratch>/review-notes.md`
+- [X] T011 [P] [US1] Như T010 cho `launcher/src/screens/Home.svelte`, `launcher/src/components/StatusBar.svelte`, `ErrorPanel.svelte`, `PendingCard.svelte`, `PolicyList.svelte`, `NewPasswordForm.svelte`
+- [X] T012 [US1] Đối chiếu từng kết quả detector của research R8 trong ngữ cảnh (`StatusBar.svelte:50`, `:56`, `Home.svelte:325`); `PeerList.svelte:135` để đợt 2. Ghi kết luận phát hiện hoặc bỏ qua kèm lý do vào `<scratch>/review-notes.md`
+- [X] T013 [US1] Chạy `dom-probe.js` qua `<scratch>/cdp.mjs` trên từng màn dựng được (sáng và tối): tên control, kích thước đích, tương phản, chữ bị cắt, tràn ngang, nghĩa chỉ bằng màu, tooltip; ghi vào `<scratch>/review-notes.md`
+- [X] T014 [US1] Tab qua từng màn dựng được, ghi thứ tự focus và chỗ không thấy focus vào `<scratch>/review-notes.md`
+- [X] T015 [US1] Viết visit `.unslop-anything/visits/<YYYY-MM-DD-HHmm>-first-run-home.md` theo `data-model.md` Visit (tên, không ghi đè) và `data-model.md` Phát hiện (Vị trí, Mức, Mô tả, Cách sửa); chấm 6 chiều, dấu `~` cho màn chỉ kiểm từ mã; Performance "Not profiled."; Ask first gồm câu hỏi nhãn "Đây là tôi" và contract `specs/002-register-and-approve/contracts/` (research R5)
 - [ ] T016 [US1] Commit visit; trình chủ dự án bản chẩn đoán và danh sách Ask first
 
 **Checkpoint**: MVP xong. Dừng ở đây được: chủ dự án có chẩn đoán và điểm.

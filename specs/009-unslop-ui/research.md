@@ -28,8 +28,8 @@
   `launcher/src/lib/ipc.ts`; mẫu cho từng màn ở [contracts/screen-states.md](contracts/screen-states.md). Supervisor
   thật có thể phát đè trạng thái thật: chụp ngay sau khi phát, hoặc phát lại trước mỗi ảnh.
 - **Rationale**: `App.svelte` chọn màn chỉ theo `snapshot.state`; không cần sửa Rust hay thêm chế độ mock.
-- **Chưa xác minh**: quyền `core:event:allow-emit` có trong `capabilities/main.json` qua `core:default` không, và
-  sự kiện phát từ webview có tới listener của chính webview đó không. Kiểm ở task đầu của phần verify.
+- **Đã xác minh (T005, 2026-12-15)**: `plugin:event|emit` từ trang chạy được với `capabilities/main.json` hiện có;
+  màn đổi từ Welcome sang Connecting ngay và giữ sau 3 s (supervisor không phát đè khi trạng thái thật không đổi).
 - **Fallback**: Màn không dựng được thì review từ mã, đánh dấu `~` ở Native fit, States, Access và ghi "Not
   checked".
 - **Alternatives**: Thêm feature flag mock trong Rust (đổi logic, vi phạm FR-007); đổi trạng thái NetBird thật
