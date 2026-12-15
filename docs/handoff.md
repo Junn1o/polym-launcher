@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-15 (001–008 đã merge, nhánh 009-unslop-ui chưa push)
+# Bàn giao phiên làm việc — 2026-12-15 tối (001–008 đã merge, 009-unslop-ui ở PR #13, đã push `bc8f48c`)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -25,7 +25,18 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước). `gh` trên
   server bản cũ: `gh run list` không có `-s`, lọc bằng `--json conclusion -q`.
-- Thư mục `.claude/skills/no-comment/` chưa track (của người dùng, đừng commit).
+- Skill `no-comment` đã xoá; quy tắc comment gộp vào `~/.claude/CLAUDE.md` mục `# Code comments` (người dùng chọn).
+- `README.md` ở gốc repo: hướng dẫn setup server, build, client, phát hành, xử lý sự cố. `.gitignore` bỏ qua
+  mọi `README.md` trừ `/README.md` (README trong `crates/polym-core/tests/fixtures/` chỉ có trên máy dev).
+- **Sự cố 2026-12-15**: image `netbirdio/netbird-server:latest` tự lên **0.85.1** (23:07Z ngày 14), PAT của
+  gateway bị từ chối (`token invalid`) nên mọi lời gọi gateway trả `503 UPSTREAM_UNAVAILABLE`, ổ mạng báo
+  `SMB_AUTH`. Người dùng đã tạo PAT mới (`/etc/polym/pat`, 22:26 +07) và restart gateway; `/me`, `/peers` trả 200.
+  `server/install.sh` giờ dừng ở preflight vì 0.85.1 chưa có trong `SUPPORTED_NETBIRD_VERSIONS`
+  (`server/lib/preflight.sh:4`): cần chạy lại spike cho 0.85.1 rồi thêm vào danh sách (hỏi người dùng). Nên ghim
+  tag image thay vì `:latest`.
+- Graphify: skill đã cài cho Claude Code (`graphify install --platform claude`, `~/.claude/skills/graphify/`).
+  `graphify update .` (chỉ code) không thấy thay đổi. `/graphify --update` dừng trước bước semantic: cache
+  semantic trượt cả 132 file tài liệu/ảnh (~21 subagent), đang chờ người dùng chọn chỉ README hay trích lại hết.
 
 ## 4e. 007-rename-device: đã làm và việc còn lại
 
@@ -86,7 +97,7 @@ Việc còn lại: hỏi người dùng sửa log `old=` rỗng hay để sau.
 
 ## 4f. 009-unslop-ui: dọn giao diện bằng unslop-anything
 
-Nhánh `009-unslop-ui` (tạo từ `ui-unslop-copy`, gộp luôn phần dọn chữ và vạch màu mép), chưa push. Tài liệu:
+Nhánh `009-unslop-ui` (tạo từ `ui-unslop-copy`, gộp luôn phần dọn chữ và vạch màu mép), PR #13, đã push. Tài liệu:
 `specs/009-unslop-ui/` (spec, plan, research R1–R8, data-model, contracts/ 2 file, quickstart, tasks 44 task).
 Dữ liệu skill ở `.unslop-anything/` (chart, config, wiring, visits).
 
@@ -96,6 +107,25 @@ hiện như rỗng, lỗi Gửi file có Thử lại/Copy, tên dài xuống dò
 duyệt làm lại bố cục: nền phẳng, Trang chủ mở bằng khối trạng thái + chữ cái ổ P: R: T: (`--mono`, dấu riêng), công cụ
 dạng danh sách, màn lần đầu căn trái. Chart đã cập nhật (Signature, Layout). vitest 37/37, svelte-check 0, probe 0 lỗi
 tương phản. Bộ cài 5,42 MiB, RAM 8,5 MB (đo trước đợt 2, `docs/spikes.md`).
+
+Phiên tối 2026-12-15 (commit `de845a6..bc8f48c`, đã push vào PR #13, chưa xem CI):
+- `de845a6` sửa "Thử lại" ở khung lỗi Gửi file (`{@const e}` thành null sau khi xoá `error`).
+- `ddc5bbb` **style monochrome** (unslop-anything, chủ dự án duyệt, cho đổi bố cục): token trong `app.css` (nền
+  trắng/`#0a0a0a`, xám trung tính, `--hover`, `--radius` 6px, chữ 14px, `tabular-nums`, nút/ô 36px); thanh trạng
+  thái không tô xanh khi OK; điều hướng dày hơn; ổ ở Trang chủ thành dải kẻ; màn Ổ mạng mỗi ổ một hàng; icon tool
+  màu xám. Chart ghi `Style: monochrome`; visit `2026-12-15-2300-style-monochrome.md`.
+- `05d973a` chỉ `main` cuộn (`.panel` cao `100vh - 45px`), điều hướng và thanh trạng thái đứng yên.
+- `01e75b5`, `ad7083c` "Máy đang online" ở Trang chủ là nút mở danh sách máy (tên máy, người dùng, IP) từ danh
+  bạ gateway (`transfer_directory`), store dùng chung `launcher/src/lib/online.svelte.ts`, nạp lại 60 s. Thanh
+  trạng thái: Rust (`flow/state.rs`) chỉ còn "Đã kết nối · <tên>", UI ghép " · N máy online" từ danh bạ; không đọc
+  được danh bạ (Fedora, tắt gửi file, gateway lỗi) thì dùng số `peers_connected` của NetBird. **Chưa xem trên
+  app** (phiên bị ngắt lúc app dev build lại); svelte-check, vitest 37/37, fmt, test `supervisor` xanh. Danh sách có
+  máy chưa kiểm (không có đồng nghiệp online).
+- Review Trang chủ 19/24 (visit `2026-12-15-2330-home.md`), chưa sửa:
+  - `crates/polym-core/src/drives/worker.rs:275`: không lấy được credential nhưng còn `old_ip` thì vẫn gắn ổ và
+    báo `SMB_AUTH`; nên dừng và báo lỗi gateway (`UPSTREAM_UNAVAILABLE`).
+  - `Home.svelte` nút điều hướng thiếu `aria-current="page"`.
+  - Hỏi trước: bấm chữ cái ổ ở Trang chủ mở thẳng Explorer khi ổ đã kết nối (hiện sang màn Ổ mạng).
 
 Việc còn lại:
 1. PR #13 `009-unslop-ui` -> `master` đã mở, chờ CI và review.
@@ -107,6 +137,10 @@ Ghi chú:
 - Chạy bản dev: thoát bản Polym đã cài trước (single-instance), `npm --prefix launcher run helper`, rồi
   `npm --prefix launcher run tauri dev`.
 - Log vite lặp cảnh báo Svelte `assignment_value_stale` ở `src/lib/transfers.svelte.ts:4` (có từ trước, chưa xem).
+- Chụp màn hình bản dev: chạy `tauri dev` với `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`.
+  Đổi kích thước bằng CDP `Emulation.setDeviceMetricsOverride` và **luôn** gọi
+  `Emulation.clearDeviceMetricsOverride` sau đó (`page.setViewportSize(null)` không trả lại, cửa sổ người dùng bị
+  ép kích thước). Script mẫu từng nằm ở scratchpad (`shot.mjs`, `home.mjs`), không giữ lại.
 
 `.gitattributes` có dòng `graphify-out/graph.json merge=graphify` (người dùng chọn giữ, commit `809d18f` trong PR #12).
 Commit trên máy dev chạy hook graphify dựng lại đồ thị ở nền (log `%USERPROFILE%\.cache\graphify-rebuild.log`).
