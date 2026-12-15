@@ -302,7 +302,7 @@
   .panel {
     display: grid;
     grid-template-columns: minmax(150px, min(184px, 30%)) minmax(0, 1fr);
-    min-height: calc(100vh - 45px);
+    height: calc(100vh - 45px);
   }
   nav {
     border-right: 1px solid var(--border);
@@ -329,8 +329,10 @@
     box-shadow: inset 2px 0 0 var(--accent);
   }
   main {
+    overflow-y: auto;
     padding: 24px 32px;
-    max-width: 760px;
+    /* content stays 696px wide while the scrollbar sits at the window edge */
+    padding-right: max(32px, calc(100% - 728px));
   }
   .status h1 {
     margin: 0 0 12px;
