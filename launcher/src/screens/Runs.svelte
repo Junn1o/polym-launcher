@@ -63,6 +63,8 @@
     {#each tabs as t (t.id)}
       <div class="tab" class:active={t.id === run?.id} class:live={isLive(t)} class:bad={t.state === "failed" || t.state === "start_failed"}>
         <button role="tab" aria-selected={t.id === run?.id} onclick={() => ((selected = t.id), (copied = null))}>
+          {#if isLive(t)}<span class="mark" aria-hidden="true">●</span><span class="sr-only">Đang chạy:</span>
+          {:else if t.state === "failed" || t.state === "start_failed"}<span class="mark" aria-hidden="true">✕</span><span class="sr-only">Lỗi:</span>{/if}
           {t.tool_name}
         </button>
         {#if !isLive(t)}
@@ -97,7 +99,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    height: calc(100vh - 49px - 48px);
+    height: calc(100vh - 45px - 48px);
   }
   .tabs {
     display: flex;
@@ -122,17 +124,21 @@
     background: none;
     padding: 4px 10px;
   }
-  .tab.live button[role="tab"]::before {
-    content: "● ";
+  .mark {
+    margin-right: 4px;
+  }
+  .tab.live .mark {
     color: var(--ok);
   }
-  .tab.bad button[role="tab"]::before {
-    content: "● ";
+  .tab.bad .mark {
     color: var(--err);
+    font-weight: 700;
   }
   .tab .x {
-    padding: 4px 6px 4px 0;
+    padding: 4px 8px;
+    min-width: 28px;
     display: inline-flex;
+    justify-content: center;
   }
   .log {
     flex: 1;

@@ -14,7 +14,7 @@
   <section class="card">
     <h1>{UPDATE_TEXT.required}</h1>
     {#if view && available}
-      <p>Phiên bản hiện tại {view.current} → phiên bản mới {available.version}</p>
+      <p>Cập nhật từ {view.current} lên {available.version}</p>
       <div class="notes">{notesText(available.notes)}</div>
     {/if}
     {#if update.busy && view?.phase === "downloading" && view.progress}
@@ -47,7 +47,7 @@
     overflow-y: auto;
     padding: 12px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius);
   }
   .actions {
     margin-top: 16px;

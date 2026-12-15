@@ -63,7 +63,8 @@
 <style>
   .grid {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 640px;
   }
 </style>

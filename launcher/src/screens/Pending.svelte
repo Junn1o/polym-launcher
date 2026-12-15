@@ -75,19 +75,17 @@
     <h1>Duyệt tài khoản</h1>
     <button disabled={loading} onclick={load}>{loading ? "Đang tải…" : "Làm mới"}</button>
   </header>
-  <p class="muted">Tìm thẻ có email của bạn rồi bấm "Đây là tôi – Duyệt".</p>
   {#if info}<p class="notice">{info}</p>{/if}
   {#if error}
     <ErrorPanel code={error} onretry={() => ((error = null), load())} />
   {/if}
   {#if list === null}
-    <p class="muted">Đang tải danh sách…</p>
+    {#if !error}<p class="muted">Đang tải danh sách…</p>{/if}
   {:else if list.length === 0}
     <div class="empty">
       <p>Chưa thấy tài khoản của bạn. Hãy đăng nhập trước</p>
       <div class="actions">
         <button class="primary" onclick={() => ipc.loginStart()}>Đăng nhập lại</button>
-        <button disabled={loading} onclick={load}>Làm mới</button>
       </div>
     </div>
   {:else}
@@ -130,6 +128,6 @@
   .empty {
     padding: 20px;
     border: 1px dashed var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius);
   }
 </style>

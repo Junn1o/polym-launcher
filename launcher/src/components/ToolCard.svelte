@@ -10,55 +10,65 @@
     onrun,
   }: { tool: ToolCard; running: boolean; disabled: boolean; onrun: () => void } = $props();
 
-  const tip = $derived(tool.description ? `${tool.name}\n${tool.description}` : tool.name);
 </script>
 
-<button class="tool" class:disabled {disabled} title={tip} onclick={onrun}>
+<button class="tool" class:disabled {disabled} onclick={onrun}>
+  <ToolIcon {tool} size={28} />
+  <span class="text">
+    <span class="name">{tool.name}</span>
+    {#if tool.description}<span class="desc">{tool.description}</span>{/if}
+  </span>
   {#if running}
-    <span class="spin" aria-label="Đang chạy"><LoaderCircle size={16} /></span>
+    <span class="spin" aria-hidden="true"><LoaderCircle size={16} /></span>
+    <span class="sr-only">Đang chạy</span>
   {/if}
-  <ToolIcon {tool} />
-  <span class="name">{tool.name}</span>
 </button>
 
 <style>
   .tool {
-    position: relative;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    width: 120px;
-    min-height: 104px;
-    padding: 12px 8px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--panel);
+    gap: 14px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: var(--radius);
+    background: none;
     color: var(--text);
+    text-align: left;
     cursor: pointer;
   }
   .tool:hover:not(:disabled) {
-    border-color: var(--accent);
+    background: var(--neutral-bg);
   }
   .tool.disabled {
-    opacity: 0.45;
+    opacity: 0.55;
     cursor: default;
   }
+  .text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
   .name {
-    width: 100%;
-    font-size: 14px;
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .desc {
+    color: var(--muted);
+    font-size: 13px;
   }
   .spin {
-    position: absolute;
-    top: 6px;
-    right: 6px;
+    margin-left: 4px;
     color: var(--accent);
     display: inline-flex;
     animation: spin 1s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spin {
+      animation: none;
+    }
   }
   @keyframes spin {
     to {

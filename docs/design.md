@@ -180,7 +180,7 @@ START
 ### 3.5 Duyệt tài khoản pending (D8)
 - Server: bật *Require user approval* trong Settings của NetBird.
 - Launcher ở `S_PENDING` (hoặc khi user mở mục "Duyệt tài khoản"): gọi `GET /polym/onboard/pending`. Gateway gọi `GET /api/users` và lọc `pending_approval == true`, trả về `id, name, email, idp (google/local), registered_at_estimate` (lấy `last_login`, không có thì thời điểm gateway thấy pending lần đầu), mới nhất trước.
-- UI: danh sách thẻ, mỗi thẻ có nút **"Đây là tôi – Duyệt"**. Bấm thì hiện hộp xác nhận: "Duyệt tài khoản a@gmail.com? Chỉ bấm nếu đây đúng là bạn."
+- UI: danh sách thẻ, mỗi thẻ có nút **"Đây là tôi"**. Bấm thì hiện hộp xác nhận: "Duyệt tài khoản a@gmail.com? Chỉ bấm nếu đây đúng là bạn."
 - Xác nhận thì gọi `POST /polym/onboard/approve {user_id}`. Gateway gọi `POST /api/users/{id}/approve`, rồi launcher tự chạy lại 3.2.
 - Nếu danh sách trống, hiện "Chưa thấy tài khoản của bạn. Hãy đăng nhập trước", kèm nút "Đăng nhập lại" và "Làm mới".
 - **Spike S2: đã đủ điều kiện.** Management 0.84.0 và dashboard v2.100.0 (yêu cầu ≥ v0.80.0 và ≥ v2.93.0). `user_approval_required` đã bật. User Google SSO trên server này cũng vào trạng thái pending (đã thấy trong log). User pending có `pending_approval = true` và `blocked = true`.
@@ -368,7 +368,7 @@ endpoint trả 403 `UNKNOWN_PEER`.
 | **Gửi file** | Trái: danh bạ online (avatar chữ cái, tên, chấm xanh nếu đang nhận). Phải: vùng kéo-thả, danh sách file, nút Gửi. Bên dưới là tab lịch sử |
 | **Ổ mạng** | Trạng thái 3 ổ, nút "Mở", "Kết nối lại", đổi ký tự ổ |
 | **Tài khoản** | Email, loại tài khoản (Local/Google), nút "Đổi/Đặt lại mật khẩu", "Đăng xuất", "Đăng nhập lại", phiên bản và "Kiểm tra cập nhật" (không có màn Cài đặt: công tắc nằm ở mục liên quan) |
-| **Duyệt TK** | Danh sách pending dạng thẻ (tên, email, icon Google/Local, "tạo 3 phút trước") và nút "Đây là tôi – Duyệt" |
+| **Duyệt TK** | Danh sách pending dạng thẻ (tên, email, icon Google/Local, "tạo 3 phút trước") và nút "Đây là tôi" |
 | **Đổi tên** | Thẻ 1 "Tên trong mạng" (đổi ngay). Thẻ 2 "Tên máy Windows" (cảnh báo cần khởi động lại, có biểu tượng khiên UAC) |
 | **Popup nhận file** | "An muốn gửi bạn 3 file (120 MB)", danh sách tên file, nút Chấp nhận / Từ chối, đếm ngược 60 giây |
 

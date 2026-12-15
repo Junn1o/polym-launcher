@@ -8,7 +8,7 @@
 <section>
   <div class="head">
     <h1>Ổ mạng</h1>
-    <button class="primary" disabled={!online || drives.busy} onclick={() => ipc.drivesReconnect(null)}>
+    <button disabled={!online || drives.busy} onclick={() => ipc.drivesReconnect(null)}>
       Kết nối lại tất cả
     </button>
   </div>
@@ -22,7 +22,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    max-width: 520px;
+    max-width: 680px;
     margin-bottom: 16px;
   }
 </style>

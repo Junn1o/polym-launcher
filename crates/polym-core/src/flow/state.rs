@@ -133,10 +133,11 @@ impl Snapshot {
                     name: c.name.clone(),
                     peers_online: c.peers_online,
                 });
+                // The UI appends the online count from the gateway directory.
                 let text = if c.name.is_empty() {
-                    format!("Đã kết nối · {} máy online", c.peers_online)
+                    "Đã kết nối".to_string()
                 } else {
-                    format!("Đã kết nối · {} · {} máy online", c.name, c.peers_online)
+                    format!("Đã kết nối · {}", c.name)
                 };
                 s.status_bar = StatusBar { tone: Tone::Ok, text };
             }

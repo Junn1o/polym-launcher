@@ -4,6 +4,7 @@
   import OfferDialog from "./components/OfferDialog.svelte";
   import StatusBar from "./components/StatusBar.svelte";
   import UpdateDialog from "./components/UpdateDialog.svelte";
+  import { onAccent } from "./lib/color";
   import { driveSummary } from "./lib/drives";
   import { watchRuns } from "./lib/runs.svelte";
   import { transfers, watchTransfers } from "./lib/transfers.svelte";
@@ -22,6 +23,7 @@
   import ResetPassword from "./screens/ResetPassword.svelte";
   import UpdateRequired from "./screens/UpdateRequired.svelte";
   import Welcome from "./screens/Welcome.svelte";
+  import { online } from "./lib/online.svelte";
 
   let snapshot = $state<Snapshot | null>(null);
   let drives = $state<DrivesSnapshot | null>(null);
@@ -29,7 +31,9 @@
 
   // Accent colour from launcher.toml (spec FR-010); the parser already replaced an invalid one by the default.
   $effect(() => {
-    if (tools) document.documentElement.style.setProperty("--accent", tools.ui.accent);
+    if (!tools) return;
+    document.documentElement.style.setProperty("--accent", tools.ui.accent);
+    document.documentElement.style.setProperty("--on-accent", onAccent(tools.ui.accent));
   });
 
   const required = $derived(!!update.view?.available?.required);
@@ -69,7 +73,9 @@
 {:else if snapshot}
   <StatusBar
     tone={snapshot.status_bar.tone}
-    text={snapshot.status_bar.text}
+    text={snapshot.connected
+      ? `${snapshot.status_bar.text} · ${online.peers?.length ?? snapshot.connected.peers_online} máy online`
+      : snapshot.status_bar.text}
     drives={snapshot.state === "Connected" ? driveSummary(drives) : null}
     title={tools?.ui.title}
     version={update.view?.current}
@@ -131,7 +137,7 @@
     bottom: 16px;
     background: var(--ok-bg);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 10px 14px;
   }
 </style>

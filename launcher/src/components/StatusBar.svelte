@@ -41,25 +41,22 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 16px;
-    min-height: 48px;
+    padding: 6px 16px;
+    min-height: 44px;
     border-bottom: 1px solid var(--border);
-    background: var(--neutral-bg);
+    background: var(--bg);
   }
   .brand {
     text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.08em;
     margin-right: 8px;
   }
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--muted);
-  }
-  .ok {
-    background: var(--ok-bg);
   }
   .ok .dot {
     background: var(--ok);
@@ -93,6 +90,6 @@
     margin-left: 8px;
   }
   .version {
-    font-size: 12px;
+    font-size: 13px;
   }
 </style>

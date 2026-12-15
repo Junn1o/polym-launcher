@@ -10,8 +10,9 @@
   import ErrorPanel from "../components/ErrorPanel.svelte";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
-  import { driveSummary } from "../lib/drives";
+  import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
+  import { loadOnline, online } from "../lib/online.svelte";
   import { markSeen, runs } from "../lib/runs.svelte";
   import { transfers } from "../lib/transfers.svelte";
   import { UPDATE_TEXT } from "../lib/update";
@@ -60,8 +61,23 @@
       console.warn(errorCode(e));
     }
   }
-  const summary = $derived(driveSummary(drives));
   let background = $state(true);
+  let showOnline = $state(false);
+
+  function toggleOnline() {
+    showOnline = !showOnline;
+    if (showOnline) loadOnline();
+  }
+
+  $effect(() => {
+    if (!canSend) {
+      online.peers = null;
+      return;
+    }
+    loadOnline();
+    const timer = setInterval(loadOnline, 60_000);
+    return () => clearInterval(timer);
+  });
   let receiveError = $state("");
 
   async function setReceive(on: boolean) {
@@ -105,41 +121,41 @@
 <div class="panel">
   <nav>
     <button class:active={page === "home"} onclick={() => (page = "home")}>
-      <House size={18} /> Trang chủ
+      <House size={16} /> Trang chủ
     </button>
     {#if tools?.supported}
       <button class:active={page === "tools"} onclick={() => (page = "tools")}>
-        <Wrench size={18} /> Công cụ
+        <Wrench size={16} /> Công cụ
       </button>
     {/if}
     {#if tools?.supported && hasTabs}
       <button class:active={page === "runs"} onclick={() => (page = "runs")}>
-        <SquareTerminal size={18} /> Đang chạy
+        <SquareTerminal size={16} /> Đang chạy
       </button>
     {/if}
     {#if canSend}
       <button class:active={page === "transfer"} onclick={() => (page = "transfer")}>
-        <Send size={18} /> Gửi file
-        {#if attention}<span class="badge" aria-label="Có việc cần xem"></span>{/if}
+        <Send size={16} /> Gửi file
+        {#if attention}<span class="badge" aria-hidden="true"></span><span class="sr-only">Có việc cần xem</span>{/if}
       </button>
     {/if}
     {#if snapshot.approve_menu}
       <button class:active={page === "approve"} onclick={() => (page = "approve")}>
-        <BadgeCheck size={18} /> Duyệt TK
+        <BadgeCheck size={16} /> Duyệt TK
       </button>
     {/if}
     {#if drives}
       <button class:active={page === "drives"} onclick={() => (page = "drives")}>
-        <HardDrive size={18} /> Ổ mạng
+        <HardDrive size={16} /> Ổ mạng
       </button>
     {/if}
     {#if tools?.features.rename_desktop ?? true}
       <button class:active={page === "rename"} onclick={() => (page = "rename")}>
-        <PenLine size={18} /> Đổi tên
+        <PenLine size={16} /> Đổi tên
       </button>
     {/if}
     <button class:active={page === "account"} onclick={() => (page = "account")}>
-      <UserRound size={18} /> Tài khoản
+      <UserRound size={16} /> Tài khoản
     </button>
   </nav>
   <main>
@@ -171,10 +187,10 @@
     {:else if page === "drives" && drives}
       <Drives {drives} online={snapshot.state === "Connected"} />
     {:else if page === "account"}
-      <section class="card">
+      <section class="account">
         <h1>Tài khoản</h1>
         {#if !snapshot.account}
-          <p class="muted">Đang tải thông tin tài khoản…</p>
+          <p class="muted">Chưa đọc được thông tin tài khoản. Launcher sẽ thử lại ở lần kết nối sau.</p>
         {:else}
           <p>Email: <strong>{snapshot.account.email}</strong></p>
           <p>
@@ -206,26 +222,56 @@
         </div>
       </section>
     {:else if snapshot.connected}
-      {#if tools?.supported && tools.ui.announcement}
-        <section class="card announcement" role="status">{tools.ui.announcement}</section>
-      {/if}
-      {#if tools?.supported && tools.pinned.length > 0}
-        <section class="card">
-          <h2>Công cụ ghim</h2>
-          <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
-        </section>
-      {/if}
-      {#if tools && !tools.supported}
-        <p class="muted">Công cụ chưa hỗ trợ trên Fedora</p>
-      {/if}
-      <section class="card">
+      <section class="status">
         <h1>Đã kết nối mạng công ty</h1>
-        <p>Tên máy: <strong>{snapshot.connected.name || "không rõ"}</strong></p>
-        <p>Địa chỉ trong mạng: <strong>{snapshot.connected.ip || "không rõ"}</strong></p>
-        <p class="muted">{snapshot.connected.peers_online} máy đang online</p>
+        <dl class="facts">
+          <div><dt>Tên máy</dt><dd>{snapshot.connected.name || "không rõ"}</dd></div>
+          <div><dt>Địa chỉ trong mạng</dt><dd>{snapshot.connected.ip || "không rõ"}</dd></div>
+          <div>
+            <dt>Máy đang online</dt>
+            <dd>
+              {#if online.peers}
+                <button class="count" aria-expanded={showOnline} aria-controls="online-list" onclick={toggleOnline}>
+                  {online.peers.length}
+                </button>
+              {:else}
+                {snapshot.connected.peers_online}
+              {/if}
+            </dd>
+          </div>
+        </dl>
+        {#if online.peers && showOnline}
+          <ul id="online-list" class="online">
+            {#each online.peers as p (p.peer_id)}
+              <li>
+                <span class="peer-name">{p.peer_name}</span>
+                <span class="muted">{p.user_name}</span>
+                <span class="muted ip">{p.ip}</span>
+              </li>
+            {:else}
+              <li class="muted">Chưa có máy đồng nghiệp nào online</li>
+            {/each}
+          </ul>
+        {/if}
+        {#if drives}
+          <ul class="drives">
+            {#each drives.drives as d (d.kind)}
+              <li>
+                <button class="drive {d.state}" onclick={() => (page = "drives")}>
+                  <span class="letter">{d.letter}:</span>
+                  <span class="drive-name">{DRIVE_NAMES[d.kind].name}</span>
+                  <span class="drive-state">{STATE_TEXT[d.state]}</span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </section>
+      {#if tools?.supported && tools.ui.announcement}
+        <section class="block announcement" role="status">{tools.ui.announcement}</section>
+      {/if}
       {#if canSend && transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0}
-        <section class="card inbox" role="status">
+        <section class="block inbox" role="status">
           {#each transfers.view.inbox.by_sender as s (s.name)}
             <div class="inbox-row">
               <span>Bạn có {s.files} file từ {s.name}</span>
@@ -235,35 +281,41 @@
           <button class="link" onclick={() => ipc.inboxSkip()}>Bỏ qua</button>
         </section>
       {/if}
-      {#if drives}
-        <button class="card drives-card" onclick={() => (page = "drives")}>
-          <HardDrive size={18} />
-          <span>Ổ mạng: {summary?.text ?? "Chờ kết nối mạng"}</span>
-        </button>
+      {#if tools?.supported && tools.pinned.length > 0}
+        <section class="block">
+          <h2>Công cụ ghim</h2>
+          {#if !tools.drive_ready}<p class="muted">Ổ công cụ chưa sẵn sàng</p>{/if}
+          <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
+        </section>
+      {/if}
+      {#if tools && !tools.supported}
+        <p class="muted">Công cụ chưa hỗ trợ trên Fedora</p>
       {/if}
     {/if}
     {#if page === "home"}
-      <label class="toggle">
-        <input type="checkbox" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
-        <span>
-          Chạy nền khi đóng cửa sổ
-          <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
-        </span>
-      </label>
-      {#if canSend && transfers.view}
+      <div class="block">
         <label class="toggle">
-          <input
-            type="checkbox"
-            checked={transfers.view.receiving}
-            onchange={(e) => setReceive(e.currentTarget.checked)}
-          />
+          <input type="checkbox" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
           <span>
-            Nhận file
-            <small class="muted">Đồng nghiệp gửi file trực tiếp cho bạn</small>
+            Chạy nền khi đóng cửa sổ
+            <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
           </span>
         </label>
-        {#if receiveError}<p class="receive-error" role="alert">{receiveError}</p>{/if}
-      {/if}
+        {#if canSend && transfers.view}
+          <label class="toggle">
+            <input
+              type="checkbox"
+              checked={transfers.view.receiving}
+              onchange={(e) => setReceive(e.currentTarget.checked)}
+            />
+            <span>
+              Nhận file
+              <small class="muted">Đồng nghiệp gửi file trực tiếp cho bạn</small>
+            </span>
+          </label>
+          {#if receiveError}<p class="receive-error" role="alert">{receiveError}</p>{/if}
+        {/if}
+      </div>
     {/if}
   </main>
 </div>
@@ -277,50 +329,147 @@
     background: var(--panel);
     border: 1px solid var(--border);
     font-family: Consolas, "Cascadia Mono", monospace;
-    font-size: 12px;
+    font-size: 13px;
     white-space: pre-wrap;
   }
   .announcement {
-    border-left: 4px solid var(--accent);
     white-space: pre-line;
   }
   h2 {
-    font-size: 15px;
+    font-size: 14px;
+    font-weight: 600;
     margin: 0 0 12px;
   }
   .panel {
     display: grid;
-    grid-template-columns: 200px 1fr;
-    min-height: calc(100vh - 49px);
+    grid-template-columns: minmax(150px, min(184px, 30%)) minmax(0, 1fr);
+    height: calc(100vh - 45px);
   }
   nav {
     border-right: 1px solid var(--border);
-    padding: 12px 8px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
   }
   nav button {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    min-height: 34px;
+    padding: 4px 10px;
     border: none;
     background: none;
+    color: var(--muted);
     text-align: left;
   }
   nav button.active {
-    background: var(--neutral-bg);
     font-weight: 600;
+    color: var(--text);
+    background: var(--hover);
+    box-shadow: inset 2px 0 0 var(--accent);
   }
   main {
-    padding: 24px;
+    overflow-y: auto;
+    padding: 24px 32px;
+    /* content stays 696px wide while the scrollbar sits at the window edge */
+    padding-right: max(32px, calc(100% - 728px));
   }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px 24px;
+  .status h1 {
+    margin: 0 0 12px;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 32px;
+    margin: 0;
+  }
+  .facts dt {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .count {
+    min-height: 0;
+    padding: 0 6px;
+    margin-left: -6px;
+    border: none;
+    background: none;
+    font-weight: 600;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+  .online {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
     max-width: 520px;
+  }
+  .online li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid var(--border);
+    overflow-wrap: anywhere;
+  }
+  .online li:only-child.muted {
+    display: block;
+  }
+  .ip {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .drives {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    margin: 20px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  .drives li + li {
+    border-left: 1px solid var(--border);
+  }
+  .drive {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: center;
+    min-width: 168px;
+    padding: 12px 20px 12px 12px;
+    border: none;
+    border-radius: 0;
+    background: none;
+    text-align: left;
+  }
+  .letter {
+    grid-row: span 2;
+    font-family: var(--mono);
+    font-size: 34px;
+    letter-spacing: -0.12em;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .drive.connected .letter {
+    color: var(--ok);
+  }
+  .drive-state {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .drive.error .letter,
+  .drive.error .drive-state {
+    color: var(--err);
+    font-weight: 600;
+  }
+  .block {
+    border-top: 1px solid var(--border);
+    margin-top: 24px;
+    padding-top: 16px;
   }
   .badge {
     width: 8px;
@@ -336,7 +485,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    border-left: 4px solid var(--accent);
   }
   .inbox-row {
     display: flex;
@@ -344,32 +492,23 @@
     gap: 12px;
     justify-content: space-between;
   }
-  .drives-card {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    margin-top: 12px;
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
-  }
   .toggle {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 40px;
-    margin-top: 16px;
+    min-height: 36px;
+    margin-top: 12px;
     max-width: 520px;
     cursor: pointer;
   }
   .toggle input {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
   }
   .toggle small {
     display: block;
-    font-size: 14px;
+    font-size: 13px;
   }
   .version-block {
     margin-top: 24px;

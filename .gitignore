@@ -1,4 +1,5 @@
 README.md
+!/README.md
 docs\netbird-docs
 target/
 *.rs.bk

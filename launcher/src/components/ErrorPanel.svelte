@@ -45,17 +45,17 @@
     <p class="text">{text ?? msg.text}</p>
     <div class="actions">
       {#if msg.primary === "login" && onlogin}
-        <button class="primary" onclick={onlogin}>Đăng nhập</button>
-        <button onclick={onretry}>Thử lại</button>
-        <button class="link" onclick={copy}>Copy thông tin gửi admin</button>
+        <button type="button" class="primary" onclick={onlogin}>Đăng nhập</button>
+        <button type="button" onclick={onretry}>Thử lại</button>
+        <button type="button" class="link" onclick={copy}>Copy thông tin gửi admin</button>
       {:else if msg.primary === "copy"}
-        <button class="primary" onclick={copy}>Copy thông tin gửi admin</button>
-        <button onclick={onretry}>Thử lại</button>
+        <button type="button" class="primary" onclick={copy}>Copy thông tin gửi admin</button>
+        <button type="button" onclick={onretry}>Thử lại</button>
       {:else}
-        <button class="primary" onclick={onretry}>Thử lại</button>
-        <button class="link" onclick={copy}>Copy thông tin gửi admin</button>
+        <button type="button" class="primary" onclick={onretry}>Thử lại</button>
+        <button type="button" class="link" onclick={copy}>Copy thông tin gửi admin</button>
       {/if}
-      {#if extra}<button onclick={extra.onclick}>{extra.label}</button>{/if}
+      {#if extra}<button type="button" onclick={extra.onclick}>{extra.label}</button>{/if}
       {#if copied}<span class="muted">Đã copy</span>{/if}
     </div>
   </div>
@@ -66,7 +66,7 @@
     border-left: 4px solid var(--err);
     background: var(--err-bg);
     padding: 12px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     margin: 12px 0;
   }
   .text {

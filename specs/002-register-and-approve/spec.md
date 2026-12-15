@@ -44,7 +44,7 @@ Admin gửi cho người mới một link mời qua chat hoặc email. Người 
 
 ### User Story 2 - Tự duyệt tài khoản Google đang chờ (Priority: P1)
 
-Người dùng đăng nhập bằng Google lần đầu. Mạng công ty giữ tài khoản ở trạng thái chờ duyệt nên không kết nối được. Launcher nhận ra trạng thái này và mở màn "Duyệt tài khoản": một danh sách thẻ, mỗi thẻ có tên, email, biểu tượng nguồn (Google hoặc Email), và "tạo X phút trước", tài khoản mới nhất ở trên cùng. Người dùng tìm thẻ của mình, bấm "Đây là tôi – Duyệt", xác nhận trong hộp thoại, và launcher tự kết nối lại.
+Người dùng đăng nhập bằng Google lần đầu. Mạng công ty giữ tài khoản ở trạng thái chờ duyệt nên không kết nối được. Launcher nhận ra trạng thái này và mở màn "Duyệt tài khoản": một danh sách thẻ, mỗi thẻ có tên, email, biểu tượng nguồn (Google hoặc Email), và "tạo X phút trước", tài khoản mới nhất ở trên cùng. Người dùng tìm thẻ của mình, bấm "Đây là tôi", xác nhận trong hộp thoại, và launcher tự kết nối lại.
 
 **Why this priority**: Mọi người dùng Google mới đều đi qua bước này (user approval đang bật trên server). Nếu không có, họ bị kẹt cho tới khi admin duyệt tay.
 
@@ -54,7 +54,7 @@ Người dùng đăng nhập bằng Google lần đầu. Mạng công ty giữ t
 
 1. **Given** người dùng vừa đăng nhập Google và tài khoản đang chờ duyệt, **When** launcher phát hiện trạng thái chờ duyệt, **Then** launcher tự chuyển sang màn "Duyệt tài khoản" và thanh trạng thái hiện màu vàng "Chờ duyệt".
 2. **Given** có 3 tài khoản đang chờ, **When** màn duyệt mở, **Then** hiện 3 thẻ, mỗi thẻ có tên, email, biểu tượng Google hoặc Email, và thời gian tạo dạng tương đối ("tạo 3 phút trước"), sắp xếp mới nhất trước.
-3. **Given** người dùng bấm "Đây là tôi – Duyệt" trên thẻ của a@gmail.com, **When** hộp thoại hiện, **Then** nội dung là "Duyệt tài khoản a@gmail.com? Chỉ bấm nếu đây đúng là bạn." với hai nút "Duyệt" và "Huỷ".
+3. **Given** người dùng bấm "Đây là tôi" trên thẻ của a@gmail.com, **When** hộp thoại hiện, **Then** nội dung là "Duyệt tài khoản a@gmail.com? Chỉ bấm nếu đây đúng là bạn." với hai nút "Duyệt" và "Huỷ".
 4. **Given** người dùng bấm "Duyệt" trong hộp thoại, **When** việc duyệt thành công, **Then** launcher hiện "Đã duyệt", tự kết nối lại mạng, và chuyển sang panel chính khi kết nối xong.
 5. **Given** người dùng bấm "Huỷ", **When** hộp thoại đóng, **Then** không có gì thay đổi.
 6. **Given** đang ở màn duyệt, **When** người dùng bấm "Làm mới", **Then** danh sách được tải lại và thời gian tương đối được cập nhật.
@@ -114,7 +114,7 @@ Người dùng đã kết nối (hoặc chưa) có thể mở mục "Duyệt TK"
 
 - **FR-020**: Launcher MUST tự chuyển sang màn "Duyệt tài khoản" khi phát hiện tài khoản đang chờ duyệt, theo quy tắc nhận diện trong `docs/design.md` 3.2 (thông báo lỗi kết nối có "pending approval"; hoặc vẫn chưa đăng nhập được ngay sau khi đăng nhập trình duyệt mà danh sách chờ duyệt không rỗng). Trường hợp tín hiệu không rõ mà danh sách rỗng, launcher MUST về màn chào với thông báo "Đăng nhập chưa xong. Hãy thử lại". Không lọc theo thời điểm đăng ký.
 - **FR-021**: Launcher MUST lấy danh sách tài khoản đang chờ từ gateway qua đường công khai (máy chưa vào VPN) và hiện mỗi tài khoản thành một thẻ: tên, email đầy đủ, biểu tượng nguồn (Google/Email), thời gian tạo dạng tương đối; sắp xếp mới nhất trước.
-- **FR-022**: Mỗi thẻ MUST có nút "Đây là tôi – Duyệt". Bấm nút MUST mở hộp xác nhận "Duyệt tài khoản <email>? Chỉ bấm nếu đây đúng là bạn." với "Duyệt" và "Huỷ".
+- **FR-022**: Mỗi thẻ MUST có nút "Đây là tôi". Bấm nút MUST mở hộp xác nhận "Duyệt tài khoản <email>? Chỉ bấm nếu đây đúng là bạn." với "Duyệt" và "Huỷ".
 - **FR-023**: Khi xác nhận, launcher MUST gửi yêu cầu duyệt đúng tài khoản đó tới gateway và khoá các nút duyệt trong lúc chờ.
 - **FR-024**: Sau khi duyệt thành công từ luồng tự động, launcher MUST tự chạy lại luồng kết nối mạng; nếu vẫn báo chờ duyệt thì thử lại trong tối đa 30 giây trước khi báo lỗi.
 - **FR-025**: Màn duyệt MUST có nút "Làm mới"; danh sách cũng tự làm mới mỗi 15 giây khi màn đang mở.

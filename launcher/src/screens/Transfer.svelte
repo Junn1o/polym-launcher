@@ -2,6 +2,7 @@
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import X from "@lucide/svelte/icons/x";
   import { onMount } from "svelte";
+  import ErrorPanel from "../components/ErrorPanel.svelte";
   import PeerList from "../components/PeerList.svelte";
   import TransferCard from "../components/TransferCard.svelte";
   import { errorCode, ipc, type DirectoryView, type ErrorCode, type HistoryEntry, type TransfersView } from "../lib/ipc";
@@ -14,10 +15,11 @@
   const FOLDER_TEXT = "Hãy nén thư mục thành file .zip rồi gửi";
   let directory = $state<DirectoryView>({ peers: [], others: [], share_ready: false });
   let loading = $state(false);
+  let dirFailed = $state(false);
   let target = $state<Target | null>(null);
   let files = $state<{ path: string; name: string; size: number }[]>([]);
   let note = $state("");
-  let error = $state<{ code: ErrorCode; text: string } | null>(null);
+  let error = $state<{ code: ErrorCode; text: string; retry: () => void } | null>(null);
   let busy = $state(false);
   let dragging = $state(false);
   let tab = $state<"active" | "history">("active");
@@ -37,7 +39,7 @@
       await ipc.revealPath(path);
     } catch (err) {
       gone = e.id;
-      show(errorCode(err));
+      show(errorCode(err), () => reveal(e));
     }
   }
 
@@ -50,20 +52,22 @@
     loading = true;
     try {
       directory = await ipc.transferDirectory();
+      dirFailed = false;
       if (target?.kind === "peer") {
         const id = target.peer.peer_id;
         const fresh = directory.peers.find((p) => p.peer_id === id);
         if (fresh) target = { kind: "peer", peer: fresh };
       }
     } catch (e) {
+      dirFailed = true;
       show(errorCode(e));
     } finally {
       loading = false;
     }
   }
 
-  function show(code: ErrorCode) {
-    error = { code, text: messageFor(code, undefined, undefined, { name })?.text ?? "" };
+  function show(code: ErrorCode, retry: () => void = load) {
+    error = { code, text: messageFor(code, undefined, undefined, { name })?.text ?? "", retry };
   }
 
   function add(picked: { files: { path: string; name: string; size: number }[]; folders: string[] }) {
@@ -80,7 +84,7 @@
       await ipc.transferSend(target.peer.peer_id, files.map((f) => f.path));
       files = [];
     } catch (e) {
-      show(errorCode(e));
+      show(errorCode(e), send);
     } finally {
       busy = false;
     }
@@ -94,7 +98,7 @@
       await ipc.transferSendInbox(mailTo, files.map((f) => f.path));
       files = [];
     } catch (e) {
-      show(errorCode(e));
+      show(errorCode(e), sendInbox);
     } finally {
       busy = false;
     }
@@ -105,7 +109,7 @@
     try {
       await ipc.transferToInbox(id);
     } catch (e) {
-      show(errorCode(e));
+      show(errorCode(e), () => toInbox(id));
     }
   }
 
@@ -114,7 +118,7 @@
     try {
       await ipc.receiveSet(on);
     } catch (e) {
-      show(errorCode(e));
+      show(errorCode(e), () => toggle(on));
     }
   }
 
@@ -158,11 +162,20 @@
       <span>Nhận file</span>
     </label>
     <span class="muted dir" title={view.receive_dir}>Lưu vào: {view.receive_dir}</span>
-    <button onclick={changeDir}>Đổi…</button>
+    <button onclick={changeDir}>Đổi thư mục</button>
   </div>
 
   {#if error}
-    <p class="err" role="alert">{error.text}</p>
+    {@const e = error}
+    <ErrorPanel
+      code={e.code}
+      text={e.text || undefined}
+      onretry={() => {
+        const retry = e.retry;
+        error = null;
+        retry();
+      }}
+    />
   {/if}
 
   <PeerList
@@ -170,6 +183,7 @@
     others={directory.others}
     selected={target}
     {loading}
+    failed={dirFailed}
     onselect={(t) => {
       target = t;
       error = null;
@@ -181,7 +195,7 @@
     <div class="card drop" class:dragging>
       <p>Kéo-thả file vào đây hoặc</p>
       <button onclick={async () => add(await ipc.filesPick())}>Chọn file</button>
-      {#if note}<p class="warn">{note}</p>{/if}
+      {#if note}<p class="notice">{note}</p>{/if}
       {#if files.length > 0}
         <ul>
           {#each files as f (f.path)}
@@ -265,7 +279,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border-left: 4px solid var(--accent);
   }
   .invite span {
     flex: 1;
@@ -277,9 +290,17 @@
   }
   .dir {
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .toggle input {
+    width: 20px;
+    height: 20px;
   }
   .drop {
     border: 2px dashed var(--border);
@@ -307,15 +328,10 @@
   }
   .name {
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .err {
     color: var(--err);
-  }
-  .warn {
-    color: var(--warn);
   }
   .tabs {
     display: flex;
@@ -346,9 +362,7 @@
   }
   .history .files {
     flex: 1 1 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font-size: 13px;
   }
 </style>

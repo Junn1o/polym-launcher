@@ -56,7 +56,7 @@
       <li>
         <span class="name">{f.name}</span>
         {#if f.state === "Transferring"}
-          <progress max="100" value={pct(f.done, f.size)}></progress>
+          <progress max="100" value={pct(f.done, f.size)} aria-label={f.name}></progress>
         {:else if f.state === "Done"}
           <span class="ok">Xong</span>
         {:else if f.state === "Failed"}
@@ -99,8 +99,9 @@
     flex-direction: column;
     gap: 6px;
   }
-  .card.failed {
-    border-left: 4px solid var(--err);
+  .failed .status {
+    color: var(--err);
+    font-weight: 600;
   }
   header {
     display: flex;
@@ -136,9 +137,7 @@
   }
   .name {
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .ok {
     color: var(--ok);
@@ -147,7 +146,7 @@
     color: var(--err);
   }
   .small {
-    font-size: 12px;
+    font-size: 13px;
     margin: 0;
   }
 </style>

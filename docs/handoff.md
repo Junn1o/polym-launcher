@@ -1,13 +1,11 @@
-# Bàn giao phiên làm việc — 2026-12-14 (007 đang làm trên nhánh `007-rename-device`)
+# Bàn giao phiên làm việc — 2026-12-15 tối (001–008 đã merge, 009-unslop-ui ở PR #13, đã push)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- 001–006 và 008 đã merge vào `master` (008: PR #10, `4c5e054`, 2026-12-14). `master` không bật branch protection.
-  Nhánh hiện tại `007-rename-device`. Feature kế tiếp tạo nhánh mới từ `master`.
-- CI `master` ở `4c5e054`: `gateway` xanh, `launcher` đỏ ở job Fedora (test resume 006 chập chờn, xem mục 4e). Bản
-  sửa: PR #11 `fix/transfer-stalled-put` → `master` (`c07664f`), CI nhánh xanh cả hai job, **chờ người dùng merge**.
+- 001–008 đã merge vào `master` (`be1d40f`, 2026-12-14, CI xanh). `master` không bật branch protection.
+  Nhánh hiện tại `009-unslop-ui` (mục 4f). Feature kế tiếp tạo nhánh mới từ `master`.
 - 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
   kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận).
 - Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
@@ -27,11 +25,22 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước). `gh` trên
   server bản cũ: `gh run list` không có `-s`, lọc bằng `--json conclusion -q`.
-- Thư mục `.claude/skills/no-comment/` chưa track (của người dùng, đừng commit).
+- Skill `no-comment` đã xoá; quy tắc comment gộp vào `~/.claude/CLAUDE.md` mục `# Code comments` (người dùng chọn).
+- `README.md` ở gốc repo: hướng dẫn setup server, build, client, phát hành, xử lý sự cố. `.gitignore` bỏ qua
+  mọi `README.md` trừ `/README.md` (README trong `crates/polym-core/tests/fixtures/` chỉ có trên máy dev).
+- **Sự cố 2026-12-15**: image `netbirdio/netbird-server:latest` tự lên **0.85.1** (23:07Z ngày 14), PAT của
+  gateway bị từ chối (`token invalid`) nên mọi lời gọi gateway trả `503 UPSTREAM_UNAVAILABLE`, ổ mạng báo
+  `SMB_AUTH`. Người dùng đã tạo PAT mới (`/etc/polym/pat`, 22:26 +07) và restart gateway; `/me`, `/peers` trả 200.
+  `server/install.sh` giờ dừng ở preflight vì 0.85.1 chưa có trong `SUPPORTED_NETBIRD_VERSIONS`
+  (`server/lib/preflight.sh:4`): cần chạy lại spike cho 0.85.1 rồi thêm vào danh sách (hỏi người dùng). Nên ghim
+  tag image thay vì `:latest`.
+- Graphify: skill đã cài cho Claude Code (`graphify install --platform claude`, `~/.claude/skills/graphify/`).
+  `graphify update .` (chỉ code) không thấy thay đổi. `/graphify --update` dừng trước bước semantic: cache
+  semantic trượt cả 132 file tài liệu/ảnh (~21 subagent), đang chờ người dùng chọn chỉ README hay trích lại hết.
 
 ## 4e. 007-rename-device: đã làm và việc còn lại
 
-Nhánh `007-rename-device`, PR vào `master` đã mở (chờ người dùng merge). Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
+PR #12 đã merge vào `master`. Tài liệu: `specs/007-rename-device/` (plan, research R1–R11, data-model,
 contracts/ 4 file, quickstart 16 kịch bản, tasks 37 task). `.specify/feature.json` trỏ 007.
 
 Quyết định: dựng `polym-helper.exe` (người dùng chọn, đúng hiến chương II), chỉ lệnh `rename-computer`. Gateway không
@@ -70,10 +79,9 @@ Ghi chú từ E2E:
   `rename_network(p, None, …)`). Sửa thì phải đổi chữ ký `rename_host` và 8 lệnh gọi trong `tests/rename.rs`; hỏi người dùng.
 - Đổi tên Windows trong lúc UAC chưa bấm, hộp UAC tự đóng sau một lúc thì kết quả là "không được cấp quyền".
 
-Trạng thái tên máy dev sau E2E: Windows đã trả về `Junnio-PC` (đã khởi động lại). Tên trong mạng vẫn `ketoan-test`:
-đồng bộ thành `junnio-pc` bị `NAME_TAKEN` vì peer `100.89.243.251` (FQDN `junnio-pc-243-251`, offline) tên `Junnio-PC`,
-nhiều khả năng của profile NetBird `test`/`test1` trên máy dev. Người dùng xoá hoặc đổi tên peer đó trên dashboard rồi
-bấm "Thử lại" ở dải "Chưa đồng bộ được tên trong mạng".
+Trạng thái tên máy dev sau E2E: Windows `Junnio-PC`, tên trong mạng `junnio-pc` (FQDN `junnio-pc.netbird.selfhosted`).
+Lần đồng bộ đầu bị `NAME_TAKEN` vì peer offline `100.89.243.251` giữ tên `Junnio-PC`; người dùng đã xử lý peer đó trên
+dashboard, "Thử lại" đạt (2026-12-14 14:56Z).
 
 Bản sửa lỗi test resume (CI `master` đỏ): `c07664f` trên `fix/transfer-stalled-put` (PR #11), đã cherry-pick vào 007
 (`34a7f69`). Nguyên nhân: test gọi `send` trên runtime của test nên A1 không chết; bên nhận cho hai `PUT` cùng append
@@ -81,13 +89,61 @@ vào `.part`. Sửa bằng thế hệ người ghi (`Live.writer`), test mới `
 
 Task: 37/37 xong (T033 ghi "chưa kiểm" vì không có máy Fedora).
 
-Việc còn lại, theo thứ tự:
-1. Người dùng merge PR #11.
-2. Người dùng merge PR 007 (commit `34a7f69` trùng nội dung với PR #11).
-3. Hỏi người dùng: sửa log `old=` rỗng trong 007 hay để sau.
+PR #11 và #12 đã merge (`master` ở `be1d40f`, CI xanh cả hai job). Nhánh `fix/transfer-stalled-put`,
+`007-rename-device` đã xoá cả local và remote. Hai commit sau lúc mở PR #12 (`809d18f` graphify merge driver,
+`6c691a7` handoff) không vào PR, đã rebase sang nhánh `ui-unslop-copy`.
 
-`.gitattributes` đang có thay đổi chưa commit do `graphify hook install` (merge driver cho `graphify-out/graph.json`):
-hỏi người dùng có giữ không; đừng commit lẫn vào feature.
+Việc còn lại: hỏi người dùng sửa log `old=` rỗng hay để sau.
+
+## 4f. 009-unslop-ui: dọn giao diện bằng unslop-anything
+
+Nhánh `009-unslop-ui` (tạo từ `ui-unslop-copy`, gộp luôn phần dọn chữ và vạch màu mép), PR #13, đã push. Tài liệu:
+`specs/009-unslop-ui/` (spec, plan, research R1–R8, data-model, contracts/ 2 file, quickstart, tasks 44 task).
+Dữ liệu skill ở `.unslop-anything/` (chart, config, wiring, visits).
+
+Đợt 1 (luồng lần đầu + Trang chủ): 13 -> 17 -> 19/24 (visit `2132`, `2144`, `2212`, `2218`). Đợt 2 (Công cụ, Đang
+chạy, Gửi file, Ổ mạng, Đổi tên, hộp thoại) review ở visit `2159-*` và đã sửa: `<dialog>` giữ focus + Esc, danh bạ lỗi không
+hiện như rỗng, lỗi Gửi file có Thử lại/Copy, tên dài xuống dòng, bỏ vạch mép. Sau đó chủ dự án thấy vẫn "slop" và
+duyệt làm lại bố cục: nền phẳng, Trang chủ mở bằng khối trạng thái + chữ cái ổ P: R: T: (`--mono`, dấu riêng), công cụ
+dạng danh sách, màn lần đầu căn trái. Chart đã cập nhật (Signature, Layout). vitest 37/37, svelte-check 0, probe 0 lỗi
+tương phản. Bộ cài 5,42 MiB, RAM 8,5 MB (đo trước đợt 2, `docs/spikes.md`).
+
+Phiên tối 2026-12-15 (commit `de845a6..bc8f48c`, đã push vào PR #13, chưa xem CI):
+- `de845a6` sửa "Thử lại" ở khung lỗi Gửi file (`{@const e}` thành null sau khi xoá `error`).
+- `ddc5bbb` **style monochrome** (unslop-anything, chủ dự án duyệt, cho đổi bố cục): token trong `app.css` (nền
+  trắng/`#0a0a0a`, xám trung tính, `--hover`, `--radius` 6px, chữ 14px, `tabular-nums`, nút/ô 36px); thanh trạng
+  thái không tô xanh khi OK; điều hướng dày hơn; ổ ở Trang chủ thành dải kẻ; màn Ổ mạng mỗi ổ một hàng; icon tool
+  màu xám. Chart ghi `Style: monochrome`; visit `2026-12-15-2300-style-monochrome.md`.
+- `05d973a` chỉ `main` cuộn (`.panel` cao `100vh - 45px`), điều hướng và thanh trạng thái đứng yên.
+- `01e75b5`, `ad7083c` "Máy đang online" ở Trang chủ là nút mở danh sách máy (tên máy, người dùng, IP) từ danh
+  bạ gateway (`transfer_directory`), store dùng chung `launcher/src/lib/online.svelte.ts`, nạp lại 60 s. Thanh
+  trạng thái: Rust (`flow/state.rs`) chỉ còn "Đã kết nối · <tên>", UI ghép " · N máy online" từ danh bạ; không đọc
+  được danh bạ (Fedora, tắt gửi file, gateway lỗi) thì dùng số `peers_connected` của NetBird. **Chưa xem trên
+  app** (phiên bị ngắt lúc app dev build lại); svelte-check, vitest 37/37, fmt, test `supervisor` xanh. Danh sách có
+  máy chưa kiểm (không có đồng nghiệp online).
+- Review Trang chủ 19/24 (visit `2026-12-15-2330-home.md`), chưa sửa:
+  - `crates/polym-core/src/drives/worker.rs:275`: không lấy được credential nhưng còn `old_ip` thì vẫn gắn ổ và
+    báo `SMB_AUTH`; nên dừng và báo lỗi gateway (`UPSTREAM_UNAVAILABLE`).
+  - `Home.svelte` nút điều hướng thiếu `aria-current="page"`.
+  - Hỏi trước: bấm chữ cái ổ ở Trang chủ mở thẳng Explorer khi ổ đã kết nối (hiện sang màn Ổ mạng).
+
+Việc còn lại:
+1. PR #13 `009-unslop-ui` -> `master` đã mở, chờ CI và review.
+2. Màn chào còn trống: cần tên/logo công ty từ `launcher.toml` (cơ chế chưa có), hỏi chủ dự án.
+3. Minor để sau: cột Pending 680px; email đậm cùng dòng nhãn ở Tài khoản; Blocked, NotInstalled, ResetPassword,
+   ErrorScreen chỉ đọc mã.
+
+Ghi chú:
+- Chạy bản dev: thoát bản Polym đã cài trước (single-instance), `npm --prefix launcher run helper`, rồi
+  `npm --prefix launcher run tauri dev`.
+- Log vite lặp cảnh báo Svelte `assignment_value_stale` ở `src/lib/transfers.svelte.ts:4` (có từ trước, chưa xem).
+- Chụp màn hình bản dev: chạy `tauri dev` với `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`.
+  Đổi kích thước bằng CDP `Emulation.setDeviceMetricsOverride` và **luôn** gọi
+  `Emulation.clearDeviceMetricsOverride` sau đó (`page.setViewportSize(null)` không trả lại, cửa sổ người dùng bị
+  ép kích thước). Script mẫu từng nằm ở scratchpad (`shot.mjs`, `home.mjs`), không giữ lại.
+
+`.gitattributes` có dòng `graphify-out/graph.json merge=graphify` (người dùng chọn giữ, commit `809d18f` trong PR #12).
+Commit trên máy dev chạy hook graphify dựng lại đồ thị ở nền (log `%USERPROFILE%\.cache\graphify-rebuild.log`).
 
 ## 4d. 008-launcher-self-update: đã làm và việc còn lại
 

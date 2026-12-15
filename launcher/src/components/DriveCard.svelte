@@ -2,7 +2,6 @@
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
   import ErrorPanel from "./ErrorPanel.svelte";
   import { errorCode, ipc, type DriveStatus, type ErrorCode } from "../lib/ipc";
-  import { messageFor } from "../lib/messages";
 
   let { drive, online, busy }: { drive: DriveStatus; online: boolean; busy: boolean } = $props();
 
@@ -12,6 +11,8 @@
   let changeError = $state<ErrorCode | null>(null);
 
   const info = $derived(DRIVE_NAMES[drive.kind]);
+  // The error panel already offers retry (and the letter change when the letter is taken).
+  const inPanel = $derived(drive.state === "error" && !!drive.error);
   const extra = $derived(
     drive.error?.code === "DRIVE_LETTER_TAKEN"
       ? { label: "Đổi ký tự ổ", onclick: startPick }
@@ -39,12 +40,25 @@
 </script>
 
 <article class="drive {drive.state}">
-  <header>
+  <div class="row">
     <strong class="letter">{drive.letter}:</strong>
-    <span class="name">{info.name}</span>
-    <span class="muted">{info.access}</span>
-  </header>
-  <p class="state">{STATE_TEXT[drive.state]}</p>
+    <div class="info">
+      <span class="name">{info.name}</span>
+      <span class="muted">{info.access}</span>
+      <p class="state">{STATE_TEXT[drive.state]}</p>
+    </div>
+    <div class="actions">
+      {#if drive.state === "connected"}
+        <button onclick={() => ipc.drivesOpen(drive.kind)}>Mở</button>
+      {/if}
+      {#if !inPanel}
+        <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}>Kết nối lại</button>
+      {/if}
+      {#if !(inPanel && drive.error?.code === "DRIVE_LETTER_TAKEN")}
+        <button class="link" disabled={busy} onclick={startPick}>Đổi ký tự ổ</button>
+      {/if}
+    </div>
+  </div>
   {#if drive.state === "error" && drive.error}
     <ErrorPanel
       code={drive.error.code}
@@ -54,13 +68,6 @@
       onretry={() => ipc.drivesReconnect(drive.kind)}
     />
   {/if}
-  <div class="actions">
-    {#if drive.state === "connected"}
-      <button onclick={() => ipc.drivesOpen(drive.kind)}>Mở</button>
-    {/if}
-    <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}>Kết nối lại</button>
-    <button class="link" disabled={busy} onclick={startPick}>Đổi ký tự ổ</button>
-  </div>
   {#if picking}
     <div class="pick">
       {#if free.length === 0}
@@ -78,7 +85,7 @@
       {/if}
       <button class="link" onclick={() => (picking = false)}>Huỷ</button>
       {#if changeError}
-        <p class="err">{messageFor(changeError, drive.letter)?.text}</p>
+        <ErrorPanel code={changeError} letter={drive.letter} drive={drive.kind} onretry={change} />
       {/if}
     </div>
   {/if}
@@ -86,33 +93,44 @@
 
 <style>
   .drive {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-left: 6px solid var(--muted);
-    border-radius: 12px;
-    padding: 16px 20px;
-    max-width: 520px;
-    margin-bottom: 12px;
+    border-top: 1px solid var(--border);
+    padding: 12px 0;
+    max-width: 680px;
   }
-  .drive.connected {
-    border-left-color: var(--ok);
+  .drive:last-of-type {
+    border-bottom: 1px solid var(--border);
   }
-  .drive.connecting {
-    border-left-color: var(--warn);
+  .row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
   }
-  .drive.error {
-    border-left-color: var(--err);
-  }
-  header {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
+  .drive.error .state {
+    color: var(--err);
+    font-weight: 600;
   }
   .letter {
-    font-size: 20px;
+    font-family: var(--mono);
+    font-size: 34px;
+    letter-spacing: -0.12em;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .drive.connected .letter {
+    color: var(--ok);
+  }
+  .drive.error .letter {
+    color: var(--err);
+  }
+  .name {
+    font-weight: 600;
+    margin-right: 6px;
   }
   .state {
-    margin: 6px 0 10px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
   }
   .actions,
   .pick {
@@ -121,11 +139,11 @@
     align-items: center;
     gap: 8px;
   }
-  .pick {
-    margin-top: 10px;
+  .actions {
+    justify-content: flex-end;
+    margin-top: 0;
   }
-  .err {
-    color: var(--err);
-    width: 100%;
+  .pick {
+    margin: 10px 0 0 68px;
   }
 </style>
