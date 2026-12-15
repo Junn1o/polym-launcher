@@ -80,13 +80,12 @@
     <ErrorPanel code={error} onretry={() => ((error = null), load())} />
   {/if}
   {#if list === null}
-    <p class="muted">Đang tải danh sách…</p>
+    {#if !error}<p class="muted">Đang tải danh sách…</p>{/if}
   {:else if list.length === 0}
     <div class="empty">
       <p>Chưa thấy tài khoản của bạn. Hãy đăng nhập trước</p>
       <div class="actions">
         <button class="primary" onclick={() => ipc.loginStart()}>Đăng nhập lại</button>
-        <button disabled={loading} onclick={load}>Làm mới</button>
       </div>
     </div>
   {:else}
