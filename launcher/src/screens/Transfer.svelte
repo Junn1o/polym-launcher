@@ -171,8 +171,9 @@
       code={e.code}
       text={e.text || undefined}
       onretry={() => {
+        const retry = e.retry;
         error = null;
-        e.retry();
+        retry();
       }}
     />
   {/if}
