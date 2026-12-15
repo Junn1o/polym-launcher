@@ -1,0 +1,153 @@
+name: release
+
+# Builds the installers on GitHub, signs the update package on the self-hosted runner with the key that only lives on
+# the server (/etc/polym/updater.key), then publishes to /disk/polym/release/launcher and tags the commit.
+on:
+  workflow_dispatch:
+    inputs:
+      min_supported:
+        description: "Lowest launcher version still allowed to run (x.y.z)"
+        required: true
+      notes:
+        description: "Release notes shown in the update dialog"
+        required: true
+      rpm:
+        description: "Also build and publish the Fedora RPM"
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  POLYM_DOMAIN: vpn.junnio.online
+  MAX_INSTALLER_BYTES: "15728640"
+
+jobs:
+  version:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          MIN: ${{ inputs.min_supported }}
+        run: |
+          v=$(awk '/^\[workspace\.package\]/{p=1;next} /^\[/{p=0} p && /^version/{gsub(/"/,"",$3); print $3; exit}' Cargo.toml)
+          [ -n "$v" ] || { echo "no workspace version in Cargo.toml"; exit 1; }
+          echo "$MIN" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "min_supported is not x.y.z"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+            echo "tag v$v already exists: bump the version in Cargo.toml first"; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - run: npm ci --prefix launcher
+      - run: npm --prefix launcher run helper
+      - run: npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher
+      - name: Check installer
+        shell: pwsh
+        run: |
+          $exe = "target/release-launcher/bundle/nsis/Polym_${{ needs.version.outputs.version }}_x64-setup.exe"
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          if ((Get-Item $exe).Length -gt [int64]$env:MAX_INSTALLER_BYTES) { throw "Installer is larger than 15 MB" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: target/release-launcher/bundle/nsis/Polym_${{ needs.version.outputs.version }}_x64-setup.exe
+          if-no-files-found: error
+
+  fedora:
+    needs: version
+    if: inputs.rpm
+    runs-on: [self-hosted, Linux, X64]
+    container: fedora:41
+    steps:
+      - name: Install build dependencies
+        run: >
+          dnf install -y gcc gcc-c++ git curl nodejs npm rpm-build file
+          webkit2gtk4.1-devel libsoup3-devel openssl-devel librsvg2-devel libappindicator-gtk3-devel
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci --prefix launcher
+      - run: npm --prefix launcher run tauri build -- --bundles rpm -- --profile release-launcher
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-fedora
+          path: target/release-launcher/bundle/rpm/*.rpm
+          if-no-files-found: error
+
+  publish:
+    needs: [version, windows, fedora]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.fedora.result != 'failure' }}
+    runs-on: [self-hosted, Linux, X64]
+    environment: release
+    permissions:
+      contents: write
+    container:
+      image: rust:1-bookworm
+      volumes:
+        - /etc/polym/updater.key:/signing/updater.key:ro
+        - /etc/polym/updater.pass:/signing/updater.pass:ro
+        - /disk/polym/release/launcher:/release
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      MIN: ${{ inputs.min_supported }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends nodejs npm >/dev/null
+      - run: npm ci --prefix launcher --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: out
+          merge-multiple: true
+      - name: Sign the update package
+        run: |
+          exe="out/Polym_${VERSION}_x64-setup.exe"
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat /signing/updater.pass)" \
+            npm --prefix launcher exec -- tauri signer sign -f /signing/updater.key "$PWD/$exe"
+          test -s "$exe.sig"
+      - name: Build and check manifest.json
+        run: |
+          printf '%s\n' "$NOTES" > out/notes.md
+          set -- --version "$VERSION" --min "$MIN" --notes out/notes.md \
+            --exe "out/Polym_${VERSION}_x64-setup.exe" --sig "out/Polym_${VERSION}_x64-setup.exe.sig" --out out/manifest.json
+          rpm=$(ls out/*.rpm 2>/dev/null | head -n1 || true)
+          if [ -n "$rpm" ]; then set -- "$@" --rpm-name "$(basename "$rpm")"; fi
+          cargo run -q -p polym-core --example release_manifest -- "$@"
+          cat out/manifest.json
+      - name: Publish to /disk/polym/release/launcher
+        run: |
+          stamp=$(date +%Y%m%d-%H%M%S)
+          if [ -f /release/manifest.json ]; then cp /release/manifest.json "/release/manifest.$stamp.json"; fi
+          for f in out/*.exe out/*.rpm; do
+            [ -f "$f" ] || continue
+            # Samba refuses to run an exe without the execute bit (R:\launcher recovery path).
+            install -m 755 "$f" "/release/$(basename "$f")"
+          done
+          install -m 644 out/manifest.json /release/.manifest.json.tmp
+          mv /release/.manifest.json.tmp /release/manifest.json
+          echo "Rollback: cp /disk/polym/release/launcher/manifest.$stamp.json /disk/polym/release/launcher/manifest.json"
+      - name: Tag the release
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git tag "v$VERSION" "$GITHUB_SHA"
+          git push origin "v$VERSION"

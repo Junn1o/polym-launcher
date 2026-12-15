@@ -276,8 +276,28 @@ cập nhật" ở mục Tài khoản.
 
 ## Phát hành bản mới
 
-Trên máy build Windows có khoá ký, sau khi tăng version workspace (`Cargo.toml`, rồi `cargo update -q --workspace`)
-và commit:
+Tăng version workspace (`Cargo.toml`, rồi `cargo update -q --workspace`), commit và merge vào `master`.
+
+### Qua GitHub Actions (workflow `release`)
+
+Khoá ký chỉ nằm trên server; GitHub build bộ cài, runner trên server ký và phát hành.
+
+Chuẩn bị một lần trên server (user chạy runner phải đọc được, `0600`; thiếu file thì Docker tạo thư mục rỗng cùng tên):
+
+```sh
+sudo install -m 600 -o junnio -g junnio updater.key /etc/polym/updater.key
+printf '%s' '<mật khẩu khoá>' | sudo install -m 600 -o junnio -g junnio /dev/stdin /etc/polym/updater.pass
+```
+
+Trên GitHub: Settings → Environments → tạo `release`, bật "Required reviewers" và giới hạn nhánh `master`.
+
+Phát hành: Actions → `release` → "Run workflow" trên `master`, nhập `min_supported` và ghi chú. Workflow từ chối nếu
+tag `v<version>` đã có. Xong thì có tag `v<version>`, bộ cài và `manifest.json` mới ở `/disk/polym/release/launcher/`;
+log bước "Publish" in lệnh rollback.
+
+### Từ máy dev
+
+Trên máy build Windows có khoá ký:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\release.ps1 `
