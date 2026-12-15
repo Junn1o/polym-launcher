@@ -1,0 +1,447 @@
+{
+  "version": 1,
+  "targets": [
+    "launcher/src/app.css",
+    "launcher/src/App.svelte",
+    "launcher/src/components/StatusBar.svelte",
+    "launcher/src/components/ErrorPanel.svelte",
+    "launcher/src/components/PendingCard.svelte",
+    "launcher/src/components/PolicyList.svelte",
+    "launcher/src/components/NewPasswordForm.svelte",
+    "launcher/src/screens/Checking.svelte",
+    "launcher/src/screens/Connecting.svelte",
+    "launcher/src/screens/Welcome.svelte",
+    "launcher/src/screens/Register.svelte",
+    "launcher/src/screens/LoggingIn.svelte",
+    "launcher/src/screens/Pending.svelte",
+    "launcher/src/screens/Home.svelte"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "launcher/src/app.css",
+      "file": "launcher/src/app.css",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/App.svelte",
+      "file": "launcher/src/App.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onupdate optional",
+      "line": 76,
+      "file": "launcher/src/App.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onconfirm confirmInstall",
+      "line": 119,
+      "file": "launcher/src/App.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "oncancel cancelInstall",
+      "line": 120,
+      "file": "launcher/src/App.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/components/StatusBar.svelte",
+      "file": "launcher/src/components/StatusBar.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onupdate null",
+      "line": 10,
+      "file": "launcher/src/components/StatusBar.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick onfix",
+      "line": 31,
+      "file": "launcher/src/components/StatusBar.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick onupdate",
+      "line": 34,
+      "file": "launcher/src/components/StatusBar.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/components/ErrorPanel.svelte",
+      "file": "launcher/src/components/ErrorPanel.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onclick onlogin",
+      "line": 48,
+      "file": "launcher/src/components/ErrorPanel.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick onretry",
+      "line": 49,
+      "file": "launcher/src/components/ErrorPanel.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick copy",
+      "line": 50,
+      "file": "launcher/src/components/ErrorPanel.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick copy",
+      "line": 52,
+      "file": "launcher/src/components/ErrorPanel.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick onretry",
+      "line": 53,
+      "file": "launcher/src/components/ErrorPanel.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick onretry",
+      "line": 55,
+      "file": "launcher/src/components/ErrorPanel.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick copy",
+      "line": 56,
+      "file": "launcher/src/components/ErrorPanel.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick extra.onclick",
+      "line": 58,
+      "file": "launcher/src/components/ErrorPanel.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/components/PendingCard.svelte",
+      "file": "launcher/src/components/PendingCard.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onclick onapprove",
+      "line": 32,
+      "file": "launcher/src/components/PendingCard.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/components/PolicyList.svelte",
+      "file": "launcher/src/components/PolicyList.svelte",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/components/NewPasswordForm.svelte",
+      "file": "launcher/src/components/NewPasswordForm.svelte",
+      "line": 1
+    },
+    {
+      "kind": "field",
+      "value": "password",
+      "line": 94,
+      "file": "launcher/src/components/NewPasswordForm.svelte"
+    },
+    {
+      "kind": "field",
+      "value": "confirm",
+      "line": 96,
+      "file": "launcher/src/components/NewPasswordForm.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onretry retry",
+      "line": 99,
+      "file": "launcher/src/components/NewPasswordForm.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick submit",
+      "line": 102,
+      "file": "launcher/src/components/NewPasswordForm.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick oncancel",
+      "line": 103,
+      "file": "launcher/src/components/NewPasswordForm.svelte"
+    },
+    {
+      "kind": "id",
+      "value": "new-pw",
+      "line": 94,
+      "file": "launcher/src/components/NewPasswordForm.svelte"
+    },
+    {
+      "kind": "id",
+      "value": "new-pw2",
+      "line": 96,
+      "file": "launcher/src/components/NewPasswordForm.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/screens/Checking.svelte",
+      "file": "launcher/src/screens/Checking.svelte",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/screens/Connecting.svelte",
+      "file": "launcher/src/screens/Connecting.svelte",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/screens/Welcome.svelte",
+      "file": "launcher/src/screens/Welcome.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.loginStart",
+      "line": 16,
+      "file": "launcher/src/screens/Welcome.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.registerOpen",
+      "line": 17,
+      "file": "launcher/src/screens/Welcome.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.resetOpen",
+      "line": 19,
+      "file": "launcher/src/screens/Welcome.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/screens/Register.svelte",
+      "file": "launcher/src/screens/Register.svelte",
+      "line": 1
+    },
+    {
+      "kind": "field",
+      "value": "input",
+      "line": 111,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "field",
+      "value": "password",
+      "line": 136,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "field",
+      "value": "confirm",
+      "line": 138,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onkeydown e.key",
+      "line": 114,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onretry retry",
+      "line": 117,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onlogin toLogin",
+      "line": 117,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick lookup",
+      "line": 120,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.registerCancel",
+      "line": 123,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onretry retry",
+      "line": 141,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onlogin toLogin",
+      "line": 141,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick submit",
+      "line": 144,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.registerCancel",
+      "line": 147,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "id",
+      "value": "invite",
+      "line": 109,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "id",
+      "value": "pw",
+      "line": 136,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "id",
+      "value": "pw2",
+      "line": 138,
+      "file": "launcher/src/screens/Register.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/screens/LoggingIn.svelte",
+      "file": "launcher/src/screens/LoggingIn.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.loginReopenBrowser",
+      "line": 25,
+      "file": "launcher/src/screens/LoggingIn.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.resetOpen",
+      "line": 27,
+      "file": "launcher/src/screens/LoggingIn.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/screens/Pending.svelte",
+      "file": "launcher/src/screens/Pending.svelte",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onclick load",
+      "line": 76,
+      "file": "launcher/src/screens/Pending.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.loginStart",
+      "line": 88,
+      "file": "launcher/src/screens/Pending.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick load",
+      "line": 89,
+      "file": "launcher/src/screens/Pending.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onconfirm approve",
+      "line": 105,
+      "file": "launcher/src/screens/Pending.svelte"
+    },
+    {
+      "kind": "file",
+      "value": "launcher/src/screens/Home.svelte",
+      "file": "launcher/src/screens/Home.svelte",
+      "line": 1
+    },
+    {
+      "kind": "field",
+      "value": "background",
+      "line": 247,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onretry rerun",
+      "line": 151,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onstarted started",
+      "line": 162,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "online snapshot.state",
+      "line": 172,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onsubmit ipc.passwordReset",
+      "line": 191,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick checkUpdate",
+      "line": 202,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onstarted started",
+      "line": 215,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.inboxSave",
+      "line": 232,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onclick ipc.inboxSkip",
+      "line": 235,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onchange ipc.backgroundSet",
+      "line": 247,
+      "file": "launcher/src/screens/Home.svelte"
+    },
+    {
+      "kind": "handler",
+      "value": "onchange setReceive",
+      "line": 258,
+      "file": "launcher/src/screens/Home.svelte"
+    }
+  ]
+}

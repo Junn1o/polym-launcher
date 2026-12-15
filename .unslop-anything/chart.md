@@ -16,11 +16,14 @@ Toàn bộ chữ tiếng Việt đời thường, không lộ tên lệnh kỹ t
 ## Brand
 - Color: `--accent` mặc định `#2f6fed` (`app.css`); admin đổi qua `[ui] accent` trong `launcher.toml`, `App.svelte` ghi đè lúc chạy. Không có bản tối riêng.
 - Type: Segoe UI, `system-ui` dự phòng; 15px, line-height 1.5.
-- Keep: tiêu đề cửa sổ theo `ui.title` của `launcher.toml`; màu trạng thái `--ok`, `--warn`, `--err`, `--neutral-bg`.
+- Keep: tiêu đề cửa sổ theo `ui.title` của `launcher.toml`, hiện chữ hoa giãn chữ ở thanh trạng thái như wordmark; màu trạng thái `--ok`, `--warn`, `--err`, `--neutral-bg`. Chữ trên nền `--accent` tự chọn trắng/đen theo độ sáng (chủ dự án chọn, 2026-12-15).
 - Style: none
 
 ## Accepted
 - Bề rộng 375/768/1280/1920 và zoom kiểu điện thoại: app desktop cố định 800–960 px, chỉ kiểm 960 và 800. Quyết định trong spec 009, 2026-12-15.
+- Bố cục thẻ trắng giữa nền xám ở các màn lần đầu (`app.css` `.screen`): giữ, feature 009 chỉ sửa tương phản, focus, trạng thái. Chủ dự án, 2026-12-15.
+- `tracked-caps-label` `StatusBar.svelte` `.brand`: tên app từ `launcher.toml` đóng vai wordmark. Chủ dự án, 2026-12-15.
+- `status-dot` `StatusBar.svelte` `.dot`: chấm luôn kèm chữ trạng thái, theo tone. 2026-12-15.
 
 ## Off limits
 - Logic chọn màn trong `launcher/src/App.svelte`, `launcher/src/lib/ipc.ts`, mọi thứ trong `launcher/src-tauri/`.
