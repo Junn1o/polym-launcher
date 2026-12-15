@@ -11,7 +11,7 @@
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
-  import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
+  import { errorCode, ipc, type DrivesSnapshot, type PeerEntry, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { markSeen, runs } from "../lib/runs.svelte";
   import { transfers } from "../lib/transfers.svelte";
   import { UPDATE_TEXT } from "../lib/update";
@@ -61,6 +61,27 @@
     }
   }
   let background = $state(true);
+  // Same source as the "Gửi file" directory, so the count and the list always agree.
+  let online = $state<PeerEntry[] | null>(null);
+  let showOnline = $state(false);
+
+  async function loadOnline() {
+    try {
+      online = (await ipc.transferDirectory()).peers;
+    } catch {
+      online = null;
+      showOnline = false;
+    }
+  }
+
+  function toggleOnline() {
+    showOnline = !showOnline;
+    if (showOnline) loadOnline();
+  }
+
+  $effect(() => {
+    if (canSend && page === "home") loadOnline();
+  });
   let receiveError = $state("");
 
   async function setReceive(on: boolean) {
@@ -210,8 +231,32 @@
         <dl class="facts">
           <div><dt>Tên máy</dt><dd>{snapshot.connected.name || "không rõ"}</dd></div>
           <div><dt>Địa chỉ trong mạng</dt><dd>{snapshot.connected.ip || "không rõ"}</dd></div>
-          <div><dt>Máy đang online</dt><dd>{snapshot.connected.peers_online}</dd></div>
+          <div>
+            <dt>Máy đang online</dt>
+            <dd>
+              {#if online}
+                <button class="count" aria-expanded={showOnline} aria-controls="online-list" onclick={toggleOnline}>
+                  {online.length}
+                </button>
+              {:else}
+                {snapshot.connected.peers_online}
+              {/if}
+            </dd>
+          </div>
         </dl>
+        {#if online && showOnline}
+          <ul id="online-list" class="online">
+            {#each online as p (p.peer_id)}
+              <li>
+                <span class="peer-name">{p.peer_name}</span>
+                <span class="muted">{p.user_name}</span>
+                <span class="muted ip">{p.ip}</span>
+              </li>
+            {:else}
+              <li class="muted">Chưa có máy đồng nghiệp nào online</li>
+            {/each}
+          </ul>
+        {/if}
         {#if drives}
           <ul class="drives">
             {#each drives.drives as d (d.kind)}
@@ -350,6 +395,37 @@
   .facts dd {
     margin: 0;
     font-weight: 600;
+  }
+  .count {
+    min-height: 0;
+    padding: 0 6px;
+    margin-left: -6px;
+    border: none;
+    background: none;
+    font-weight: 600;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+  .online {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    max-width: 520px;
+  }
+  .online li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid var(--border);
+    overflow-wrap: anywhere;
+  }
+  .online li:only-child.muted {
+    display: block;
+  }
+  .ip {
+    font-family: var(--mono);
+    font-size: 13px;
   }
   .drives {
     list-style: none;
