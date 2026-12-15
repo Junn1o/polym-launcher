@@ -173,7 +173,7 @@
       <section class="account">
         <h1>Tài khoản</h1>
         {#if !snapshot.account}
-          <p class="muted">Đang tải thông tin tài khoản…</p>
+          <p class="muted">Chưa đọc được thông tin tài khoản. Launcher sẽ thử lại ở lần kết nối sau.</p>
         {:else}
           <p>Email: <strong>{snapshot.account.email}</strong></p>
           <p>

@@ -35,7 +35,7 @@ Menu trái thêm "Tài khoản". Nội dung:
   nút phụ "Huỷ". Không có ô mật khẩu cũ.
 - `idp == google`: "Mật khẩu do Google quản lý", không có nút.
 - role owner/admin: câu quản trị, không có nút.
-- `account == null` (chưa đọc được `/me`): "Đang tải thông tin tài khoản…"; không có nút.
+- `account == null` (chưa đọc được `/me`): "Chưa đọc được thông tin tài khoản. Launcher sẽ thử lại ở lần kết nối sau." (lỗi `/me` chỉ ghi log, thử lại ở lần kết nối sau); không có nút.
 
 Câu quản trị: "Tài khoản quản trị không tự đặt lại qua launcher. Hãy đổi mật khẩu trên trang quản trị NetBird
 (mục Change Password), hoặc nhờ người quản trị server."
