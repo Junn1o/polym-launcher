@@ -492,4 +492,5 @@ export const ipc = {
   updateSeen: () => invoke<void>("update_seen"),
   updateBlockers: () => invoke<UpdateBlockers>("update_blockers"),
   updateOpenDownload: () => invoke<void>("update_open_download"),
+  downloadPageOpen: () => invoke<void>("download_page_open"),
 };

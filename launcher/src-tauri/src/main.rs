@@ -184,6 +184,7 @@ fn main() {
             commands::update_seen,
             commands::update_blockers,
             commands::update_open_download,
+            commands::download_page_open,
         ])
         .build(tauri::generate_context!())
         .expect("không khởi động được launcher")

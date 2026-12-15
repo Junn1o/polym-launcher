@@ -13,6 +13,7 @@ use crate::state::AppState;
 
 pub use peer_name::normalize_name;
 pub use release::valid_file_name;
+pub(crate) use release::{MANIFEST, serve};
 
 pub fn routes() -> Router<AppState> {
     Router::new()

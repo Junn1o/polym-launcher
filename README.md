@@ -260,8 +260,12 @@ npm --prefix launcher test
 
 ## Cài trên máy client
 
+Gửi người dùng link `https://<domain>/polym/download/` (công khai, không cần VPN) cùng link mời. Trang có link tải
+NetBird, bộ cài Polym mới nhất theo `manifest.json` (`/polym/download/windows`, `/polym/download/fedora`) và các bước dưới.
+
 1. Cài NetBird client bản chính thức cho Windows.
-2. Chạy `Polym_<version>_x64-setup.exe`. Không cần quyền admin.
+2. Chạy `Polym_<version>_x64-setup.exe`. Không cần quyền admin. Bộ cài chưa ký Authenticode: Windows báo
+   "Windows protected your PC" thì bấm "More info", rồi "Run anyway".
 3. Mở Polym:
    - Tài khoản local: chọn "Đăng ký", dán link mời từ `polym-admin invite`, đặt mật khẩu.
    - Tài khoản Google: bấm "Đăng nhập", xác thực trên trình duyệt, rồi bấm "Đây là tôi" ở danh sách chờ duyệt.

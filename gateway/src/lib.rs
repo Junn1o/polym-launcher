@@ -4,6 +4,7 @@ pub mod audit;
 pub mod clientip;
 pub mod config;
 pub mod db;
+pub mod download;
 pub mod error;
 pub mod identity;
 pub mod net;
