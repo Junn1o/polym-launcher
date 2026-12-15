@@ -107,8 +107,8 @@ description: "Task list for 009-unslop-ui"
 - [X] T032 [P] [US4] Zoom 200% từng màn đã sửa; không chữ hay nút bị cắt hoặc chồng (spec SC-006)
 - [X] T033 [P] [US4] `dom-probe.js` ở giao diện tối và sáng: tương phản ≥ 4.5:1 chữ thường, ≥ 3:1 chữ lớn và icon, với `--accent` mặc định `#2f6fed` (research R4)
 - [X] T034 [US4] Chạy lại `detect.js launcher/src --json`; so với `<scratch>/detect-before.json`, không có phát hiện mới ngoài Chart.Accepted
-- [ ] T035 [US4] Nhờ một sub-agent chỉ xem ảnh "sau" và mô tả một câu của sản phẩm, hỏi màn nào trông như của sản phẩm khác; sửa một lượt theo kết quả, chụp xác nhận một lần
-- [ ] T036 [US4] Viết visit follow-up `.unslop-anything/visits/<YYYY-MM-DD-HHmm>-first-run-home.md` theo `data-model.md` Visit: điểm trước → sau, Rewritten, Not checked (màn không dựng được, Fedora, hiệu năng); commit
+- [X] T035 [US4] Nhờ một sub-agent chỉ xem ảnh "sau" và mô tả một câu của sản phẩm, hỏi màn nào trông như của sản phẩm khác; sửa một lượt theo kết quả, chụp xác nhận một lần
+- [X] T036 [US4] Viết visit follow-up `.unslop-anything/visits/<YYYY-MM-DD-HHmm>-first-run-home.md` theo `data-model.md` Visit: điểm trước → sau, Rewritten, Not checked (màn không dựng được, Fedora, hiệu năng); commit
 
 **Checkpoint**: Đợt 1 xong; tổng tăng ≥ 4, không chiều nào giảm.
 
