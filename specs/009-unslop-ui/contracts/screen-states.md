@@ -47,3 +47,18 @@ chính nó chưa xác minh. Không được thì dùng fallback của R3.
 
 Chuỗi `status_bar.text` lấy đúng từ code Rust khi cần so chữ; bảng trên chỉ để dựng bố cục. Email và tên máy dùng
 miền `example.invalid`, không dùng email thật.
+
+## Biến thể cho đợt 2
+
+Bắt đầu từ Snapshot `Connected` (thêm `approve_menu: true` để có mục "Duyệt TK"), rồi bấm mục điều hướng. Mẫu đầy đủ
+đã dùng ở lần kiểm 2026-12-15 nằm trong các visit `*-tools-runs`, `*-transfer`, `*-drives-rename-update`.
+
+| Sự kiện | Payload (kiểu trong `lib/ipc.ts`) | Dùng cho |
+|---|---|---|
+| `tools-changed` | `ToolsView`: 2 danh mục, tên dài ≥ 25 ký tự, `config_error: { lines: [12] }`, `running: [id]`, `drive_ready: true` | Công cụ, thẻ ghim |
+| `tool-run` | `{ kind: "started", run }`, `{ kind: "lines", run_id, lines }`, `{ kind: "ended", run }` với `state: "failed"` | Đang chạy |
+| `transfers-changed` | `TransfersView`: `active` có một lần `Sending` (tên file dài) và một lần `Failed` `P2P_UNREACHABLE`; `offers: [OfferView]` để mở hộp lời mời | Gửi file, hộp lời mời |
+| `drives-changed` | `DrivesSnapshot`: một ổ `connected`, một `error` `DRIVE_LETTER_TAKEN`, một `connecting` | Ổ mạng |
+| `update-changed` | `UpdateView` có `available` không bắt buộc và `prompt: true`; phát lại `available: null` để đóng | Hộp Có bản mới |
+
+Danh bạ (`transfer_directory`) và Đổi tên (`rename_view`) gọi backend thật: lỗi hay dữ liệu thật đều được chấp nhận.
