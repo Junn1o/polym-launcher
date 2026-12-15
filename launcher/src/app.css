@@ -8,7 +8,7 @@
   --accent: #2f6fed;
   --on-accent: #ffffff;
   --link: color-mix(in srgb, var(--accent) 80%, black);
-  --ok: #1f8a4c;
+  --ok: #1a7a43;
   --warn: #b7791f;
   --warn-bg: #fff6e0;
   --err: #c53030;

@@ -15,10 +15,12 @@
 
 <button class="tool" class:disabled {disabled} title={tip} onclick={onrun}>
   {#if running}
-    <span class="spin" aria-label="Đang chạy"><LoaderCircle size={16} /></span>
+    <span class="spin" aria-hidden="true"><LoaderCircle size={16} /></span>
+    <span class="sr-only">Đang chạy</span>
   {/if}
   <ToolIcon {tool} />
   <span class="name">{tool.name}</span>
+  {#if tool.description}<span class="sr-only">{tool.description}</span>{/if}
 </button>
 
 <style>
@@ -48,9 +50,7 @@
     width: 100%;
     font-size: 14px;
     text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .spin {
     position: absolute;
@@ -59,6 +59,11 @@
     color: var(--accent);
     display: inline-flex;
     animation: spin 1s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spin {
+      animation: none;
+    }
   }
   @keyframes spin {
     to {

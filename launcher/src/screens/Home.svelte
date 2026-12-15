@@ -120,7 +120,7 @@
     {#if canSend}
       <button class:active={page === "transfer"} onclick={() => (page = "transfer")}>
         <Send size={18} /> Gửi file
-        {#if attention}<span class="badge"><span class="sr-only">Có việc cần xem</span></span>{/if}
+        {#if attention}<span class="badge" aria-hidden="true"></span><span class="sr-only">Có việc cần xem</span>{/if}
       </button>
     {/if}
     {#if snapshot.approve_menu}
@@ -213,6 +213,7 @@
       {#if tools?.supported && tools.pinned.length > 0}
         <section class="card">
           <h2>Công cụ ghim</h2>
+          {#if !tools.drive_ready}<p class="muted">Ổ công cụ chưa sẵn sàng</p>{/if}
           <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
         </section>
       {/if}
