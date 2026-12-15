@@ -4,6 +4,7 @@
   import OfferDialog from "./components/OfferDialog.svelte";
   import StatusBar from "./components/StatusBar.svelte";
   import UpdateDialog from "./components/UpdateDialog.svelte";
+  import { onAccent } from "./lib/color";
   import { driveSummary } from "./lib/drives";
   import { watchRuns } from "./lib/runs.svelte";
   import { transfers, watchTransfers } from "./lib/transfers.svelte";
@@ -29,7 +30,9 @@
 
   // Accent colour from launcher.toml (spec FR-010); the parser already replaced an invalid one by the default.
   $effect(() => {
-    if (tools) document.documentElement.style.setProperty("--accent", tools.ui.accent);
+    if (!tools) return;
+    document.documentElement.style.setProperty("--accent", tools.ui.accent);
+    document.documentElement.style.setProperty("--on-accent", onAccent(tools.ui.accent));
   });
 
   const required = $derived(!!update.view?.available?.required);
