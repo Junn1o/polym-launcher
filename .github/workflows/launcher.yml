@@ -2,9 +2,14 @@ name: launcher
 
 on:
   push:
-    paths: ["launcher/**", "crates/**", "helper/**", "Cargo.*", ".github/workflows/launcher.yml"]
+    branches: [master]
+    paths: ["launcher/**", "crates/**", "helper/**", "Cargo.*", ".github/workflows/launcher.yml", "!**/*.md"]
   pull_request:
-    paths: ["launcher/**", "crates/**", "helper/**", "Cargo.*", ".github/workflows/launcher.yml"]
+    paths: ["launcher/**", "crates/**", "helper/**", "Cargo.*", ".github/workflows/launcher.yml", "!**/*.md"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   POLYM_DOMAIN: vpn.junnio.online
@@ -12,7 +17,29 @@ env:
   MAX_INSTALLER_BYTES: "15728640"
 
 jobs:
+  # pull_request filters on the whole PR diff; skip pushes to the PR that touch no build input.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git diff --name-only "$BEFORE" "$HEAD_SHA" | grep -vE '\.md$' | grep -qE '^(launcher/|crates/|helper/|Cargo\.|\.github/workflows/launcher\.yml)' || code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   windows:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +73,8 @@ jobs:
           path: target/release-launcher/bundle/nsis/*.exe
 
   fedora:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     container: fedora:41
     steps:
