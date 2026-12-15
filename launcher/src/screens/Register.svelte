@@ -132,20 +132,22 @@
       <dt>Hạn dùng</dt>
       <dd>{formatLocal(invite.expires_at)}</dd>
     </dl>
-    <label for="pw">Mật khẩu</label>
-    <input id="pw" type="password" bind:this={passwordEl} bind:value={password} autocomplete="new-password" />
-    <label for="pw2">Nhập lại mật khẩu</label>
-    <input id="pw2" type="password" bind:value={confirm} autocomplete="new-password" />
-    <PolicyList {report} />
-    {#if error}
-      <ErrorPanel code={error} onretry={retry} onlogin={toLogin} />
-    {/if}
-    <div class="actions">
-      <button class="primary" disabled={!ready} onclick={submit}>
-        {submitting ? "Đang tạo tài khoản…" : "Tạo tài khoản"}
-      </button>
-      <button onclick={() => ipc.registerCancel()}>Quay lại</button>
-    </div>
+    <form onsubmit={(e) => (e.preventDefault(), submit())}>
+      <label for="pw">Mật khẩu</label>
+      <input id="pw" type="password" bind:this={passwordEl} bind:value={password} autocomplete="new-password" />
+      <label for="pw2">Nhập lại mật khẩu</label>
+      <input id="pw2" type="password" bind:value={confirm} autocomplete="new-password" />
+      <PolicyList {report} />
+      {#if error}
+        <ErrorPanel code={error} onretry={retry} onlogin={toLogin} />
+      {/if}
+      <div class="actions">
+        <button type="submit" class="primary" disabled={!ready}>
+          {submitting ? "Đang tạo tài khoản…" : "Tạo tài khoản"}
+        </button>
+        <button type="button" onclick={() => ipc.registerCancel()}>Quay lại</button>
+      </div>
+    </form>
   {/if}
 </section>
 
