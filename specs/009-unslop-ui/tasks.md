@@ -47,8 +47,8 @@ description: "Task list for 009-unslop-ui"
 **Independent Test**: Chart đủ các trường `data-model.md` Chart, dưới một trang, khớp `launcher/src/app.css` và `App.svelte`.
 
 - [X] T007 [US2] Viết `.unslop-anything/chart.md` từ mã theo `data-model.md` Chart.Stack, Chart.Platforms (phạm vi thu hẹp của research R1), Chart.Visits, Chart.Top tasks, Chart.Users and context, Chart.Brand (research R4: `--accent` do `launcher.toml` đặt), Chart.Off limits
-- [ ] T008 [US2] Hỏi chủ dự án tối đa 4 câu mã không trả lời được (việc chính, phần nào là thương hiệu, vùng không đụng), cập nhật `.unslop-anything/chart.md`; ghi các bề rộng 375/768/1280/1920 vào Chart.Accepted kèm lý do và ngày
-- [ ] T009 [US2] Tạo `.unslop-anything/config.json` theo `data-model.md` Config.ignoreRules, chỉ với rule đã có ở Chart.Accepted; commit `.unslop-anything/`
+- [X] T008 [US2] Hỏi chủ dự án tối đa 4 câu mã không trả lời được (việc chính, phần nào là thương hiệu, vùng không đụng), cập nhật `.unslop-anything/chart.md`; ghi các bề rộng 375/768/1280/1920 vào Chart.Accepted kèm lý do và ngày
+- [X] T009 [US2] Tạo `.unslop-anything/config.json` theo `data-model.md` Config.ignoreRules, chỉ với rule đã có ở Chart.Accepted; commit `.unslop-anything/`
 
 **Checkpoint**: Chart đã commit.
 
@@ -66,7 +66,7 @@ description: "Task list for 009-unslop-ui"
 - [X] T013 [US1] Chạy `dom-probe.js` qua `<scratch>/cdp.mjs` trên từng màn dựng được (sáng và tối): tên control, kích thước đích, tương phản, chữ bị cắt, tràn ngang, nghĩa chỉ bằng màu, tooltip; ghi vào `<scratch>/review-notes.md`
 - [X] T014 [US1] Tab qua từng màn dựng được, ghi thứ tự focus và chỗ không thấy focus vào `<scratch>/review-notes.md`
 - [X] T015 [US1] Viết visit `.unslop-anything/visits/<YYYY-MM-DD-HHmm>-first-run-home.md` theo `data-model.md` Visit (tên, không ghi đè) và `data-model.md` Phát hiện (Vị trí, Mức, Mô tả, Cách sửa); chấm 6 chiều, dấu `~` cho màn chỉ kiểm từ mã; Performance "Not profiled."; Ask first gồm câu hỏi nhãn "Đây là tôi" và contract `specs/002-register-and-approve/contracts/` (research R5)
-- [ ] T016 [US1] Commit visit; trình chủ dự án bản chẩn đoán và danh sách Ask first
+- [X] T016 [US1] Commit visit; trình chủ dự án bản chẩn đoán và danh sách Ask first
 
 **Checkpoint**: MVP xong. Dừng ở đây được: chủ dự án có chẩn đoán và điểm.
 
@@ -78,19 +78,19 @@ description: "Task list for 009-unslop-ui"
 
 **Independent Test**: `record.js --check` `exit 0` (hoặc mục thiếu đã vào Ask first); test và check bằng mốc T001 (spec SC-004, SC-007).
 
-- [ ] T017 [US3] Xếp ca (nặng, nhẹ, khoẻ) theo `<skill>/reference/treatment.md`; ca nặng viết hướng sửa 5 dòng (`data-model.md` Hướng sửa) vào cuối visit T015 và **chờ chủ dự án duyệt** trước T019; ca nhẹ ghi danh sách phát hiện sẽ sửa
-- [ ] T018 [US3] Chạy `node <skill>/scripts/record.js` cho mọi file trong phạm vi plan (Scale/Scope), tạo `.unslop-anything/wiring.json`; xử lý đường dẫn tuyệt đối theo research R6
-- [ ] T019 [US3] Lượt 1, biến dùng chung trong `launcher/src/app.css` (màu, khoảng cách, cỡ chữ, focus ring) theo hướng đã duyệt; không đổi `--accent` mặc định và font khi chưa hỏi. Bộ kiểm R7, commit
-- [ ] T020 [P] [US3] Lượt 2a, `launcher/src/components/StatusBar.svelte` (gồm kết luận T012 về chấm trạng thái và chữ hoa giãn chữ). Bộ kiểm R7, commit
-- [ ] T021 [P] [US3] Lượt 2b, `launcher/src/components/ErrorPanel.svelte`; giữ đủ câu giải thích, "Thử lại", "Copy thông tin gửi admin" (hiến chương VIII). Bộ kiểm R7, commit
-- [ ] T022 [P] [US3] Lượt 2c, `launcher/src/components/PendingCard.svelte`, `PolicyList.svelte`, `NewPasswordForm.svelte`. Bộ kiểm R7, commit
-- [ ] T023 [US3] Lượt 3a, `launcher/src/screens/Checking.svelte`, `LoggingIn.svelte`, `Connecting.svelte`. Bộ kiểm R7, commit
-- [ ] T024 [US3] Lượt 3b, `launcher/src/screens/Welcome.svelte`, `Register.svelte`. Bộ kiểm R7, commit
-- [ ] T025 [US3] Lượt 3c, `launcher/src/screens/Pending.svelte`. Bộ kiểm R7, commit
-- [ ] T026 [US3] Lượt 3d, `launcher/src/screens/Home.svelte` (gồm `Home.svelte:325`); không đổi thứ tự, tên mục điều hướng và công tắc. Bộ kiểm R7, commit
-- [ ] T027 [US3] Chuỗi lỗi đổi trong lượt nào thì sửa ở `launcher/src/lib/messages.ts` và cập nhật `launcher/tests/messages.test.ts` cùng commit; ghi mỗi chuỗi vào danh sách Rewritten (spec FR-010)
-- [ ] T028 [US3] Theo câu trả lời của chủ dự án ở T016: sửa `specs/002-register-and-approve/contracts/` theo nhãn "Đây là tôi", hoặc trả nhãn về "Đây là tôi – Duyệt" trong màn tương ứng
-- [ ] T029 [US3] Chạy `node <skill>/scripts/record.js --check`; mục thiếu thì khôi phục hoặc ghi vào Ask first kèm lý do
+- [X] T017 [US3] Xếp ca (nặng, nhẹ, khoẻ) theo `<skill>/reference/treatment.md`; ca nặng viết hướng sửa 5 dòng (`data-model.md` Hướng sửa) vào cuối visit T015 và **chờ chủ dự án duyệt** trước T019; ca nhẹ ghi danh sách phát hiện sẽ sửa
+- [X] T018 [US3] Chạy `node <skill>/scripts/record.js` cho mọi file trong phạm vi plan (Scale/Scope), tạo `.unslop-anything/wiring.json`; xử lý đường dẫn tuyệt đối theo research R6
+- [X] T019 [US3] Lượt 1, biến dùng chung trong `launcher/src/app.css` (màu, khoảng cách, cỡ chữ, focus ring) theo hướng đã duyệt; không đổi `--accent` mặc định và font khi chưa hỏi. Bộ kiểm R7, commit
+- [X] T020 [P] [US3] Lượt 2a, `launcher/src/components/StatusBar.svelte` (gồm kết luận T012 về chấm trạng thái và chữ hoa giãn chữ). Bộ kiểm R7, commit
+- [X] T021 [P] [US3] Lượt 2b, `launcher/src/components/ErrorPanel.svelte`; giữ đủ câu giải thích, "Thử lại", "Copy thông tin gửi admin" (hiến chương VIII). Bộ kiểm R7, commit
+- [X] T022 [P] [US3] Lượt 2c, `launcher/src/components/PendingCard.svelte`, `PolicyList.svelte`, `NewPasswordForm.svelte`. Bộ kiểm R7, commit
+- [X] T023 [US3] Lượt 3a, `launcher/src/screens/Checking.svelte`, `LoggingIn.svelte`, `Connecting.svelte`. Bộ kiểm R7, commit
+- [X] T024 [US3] Lượt 3b, `launcher/src/screens/Welcome.svelte`, `Register.svelte`. Bộ kiểm R7, commit
+- [X] T025 [US3] Lượt 3c, `launcher/src/screens/Pending.svelte`. Bộ kiểm R7, commit
+- [X] T026 [US3] Lượt 3d, `launcher/src/screens/Home.svelte` (gồm `Home.svelte:325`); không đổi thứ tự, tên mục điều hướng và công tắc. Bộ kiểm R7, commit
+- [X] T027 [US3] Chuỗi lỗi đổi trong lượt nào thì sửa ở `launcher/src/lib/messages.ts` và cập nhật `launcher/tests/messages.test.ts` cùng commit; ghi mỗi chuỗi vào danh sách Rewritten (spec FR-010)
+- [X] T028 [US3] Theo câu trả lời của chủ dự án ở T016: sửa `specs/002-register-and-approve/contracts/` theo nhãn "Đây là tôi", hoặc trả nhãn về "Đây là tôi – Duyệt" trong màn tương ứng
+- [X] T029 [US3] Chạy `node <skill>/scripts/record.js --check`; mục thiếu thì khôi phục hoặc ghi vào Ask first kèm lý do
 
 **Checkpoint**: Mọi lượt đã commit, wiring đạt.
 
@@ -102,11 +102,11 @@ description: "Task list for 009-unslop-ui"
 
 **Independent Test**: Visit follow-up có 6 dòng `<chiều> <trước> -> <sau>` (spec SC-002).
 
-- [ ] T030 [US4] Khởi động lại bản dev (T004), chụp ảnh "sau" cùng trạng thái, cùng kích thước, cùng chế độ như T006 vào `<scratch>/after/`
-- [ ] T031 [P] [US4] Tab, Enter, Space, Esc qua từng màn đã sửa ở 960 và 800 px; mọi điểm dừng có focus thấy được, theo thứ tự đọc (spec SC-005)
-- [ ] T032 [P] [US4] Zoom 200% từng màn đã sửa; không chữ hay nút bị cắt hoặc chồng (spec SC-006)
-- [ ] T033 [P] [US4] `dom-probe.js` ở giao diện tối và sáng: tương phản ≥ 4.5:1 chữ thường, ≥ 3:1 chữ lớn và icon, với `--accent` mặc định `#2f6fed` (research R4)
-- [ ] T034 [US4] Chạy lại `detect.js launcher/src --json`; so với `<scratch>/detect-before.json`, không có phát hiện mới ngoài Chart.Accepted
+- [X] T030 [US4] Khởi động lại bản dev (T004), chụp ảnh "sau" cùng trạng thái, cùng kích thước, cùng chế độ như T006 vào `<scratch>/after/`
+- [X] T031 [P] [US4] Tab, Enter, Space, Esc qua từng màn đã sửa ở 960 và 800 px; mọi điểm dừng có focus thấy được, theo thứ tự đọc (spec SC-005)
+- [X] T032 [P] [US4] Zoom 200% từng màn đã sửa; không chữ hay nút bị cắt hoặc chồng (spec SC-006)
+- [X] T033 [P] [US4] `dom-probe.js` ở giao diện tối và sáng: tương phản ≥ 4.5:1 chữ thường, ≥ 3:1 chữ lớn và icon, với `--accent` mặc định `#2f6fed` (research R4)
+- [X] T034 [US4] Chạy lại `detect.js launcher/src --json`; so với `<scratch>/detect-before.json`, không có phát hiện mới ngoài Chart.Accepted
 - [ ] T035 [US4] Nhờ một sub-agent chỉ xem ảnh "sau" và mô tả một câu của sản phẩm, hỏi màn nào trông như của sản phẩm khác; sửa một lượt theo kết quả, chụp xác nhận một lần
 - [ ] T036 [US4] Viết visit follow-up `.unslop-anything/visits/<YYYY-MM-DD-HHmm>-first-run-home.md` theo `data-model.md` Visit: điểm trước → sau, Rewritten, Not checked (màn không dựng được, Fedora, hiệu năng); commit
 
