@@ -5,63 +5,69 @@
 
   let { offers }: { offers: OfferView[] } = $props();
   let now = $state(Date.now() / 1000);
+  let dialog = $state<HTMLDialogElement | null>(null);
 
   onMount(() => {
     const t = setInterval(() => (now = Date.now() / 1000), 1000);
     return () => clearInterval(t);
   });
+
+  // Focus lands on the dialog itself, not on "Chấp nhận": accepting files takes a deliberate choice.
+  $effect(() => {
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.focus();
+    }
+  });
 </script>
 
 {#if offers.length > 0}
-  <div class="backdrop" role="presentation">
-    <div class="stack">
-      {#each offers as o (o.id)}
-        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="offer-{o.id}">
-          <p id="offer-{o.id}" class="title">
-            {#if o.resume}
-              {o.user_name} ({o.peer_name}) muốn gửi tiếp {o.files.length} file (còn {formatBytes(o.remaining)})
-            {:else}
-              {o.user_name} ({o.peer_name}) muốn gửi bạn {o.files.length} file ({formatBytes(o.total)})
-            {/if}
-          </p>
-          <ul>
-            {#each o.files as f, i (i)}
-              <li><span>{f.name}</span><span class="muted">{formatBytes(f.size)}</span></li>
-            {/each}
-          </ul>
-          <div class="actions">
-            <button class="primary" onclick={() => ipc.offerAnswer(o.id, true)}>Chấp nhận</button>
-            <button onclick={() => ipc.offerAnswer(o.id, false)}>Từ chối</button>
-            <span class="muted">Tự từ chối sau {Math.max(0, Math.round(o.deadline - now))} giây</span>
-          </div>
+  <dialog bind:this={dialog} tabindex="-1" aria-labelledby="offer-{offers[0].id}" oncancel={(e) => e.preventDefault()}>
+    {#each offers as o (o.id)}
+      <section class="offer">
+        <p id="offer-{o.id}" class="title">
+          {#if o.resume}
+            {o.user_name} ({o.peer_name}) muốn gửi tiếp {o.files.length} file (còn {formatBytes(o.remaining)})
+          {:else}
+            {o.user_name} ({o.peer_name}) muốn gửi bạn {o.files.length} file ({formatBytes(o.total)})
+          {/if}
+        </p>
+        <ul>
+          {#each o.files as f, i (i)}
+            <li><span>{f.name}</span><span class="muted">{formatBytes(f.size)}</span></li>
+          {/each}
+        </ul>
+        <div class="actions">
+          <button class="primary" onclick={() => ipc.offerAnswer(o.id, true)}>Chấp nhận</button>
+          <button onclick={() => ipc.offerAnswer(o.id, false)}>Từ chối</button>
+          <span class="muted">Tự từ chối sau {Math.max(0, Math.round(o.deadline - now))} giây</span>
         </div>
-      {/each}
-    </div>
-  </div>
+      </section>
+    {/each}
+  </dialog>
 {/if}
 
 <style>
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgb(0 0 0 / 40%);
-    display: grid;
-    place-items: center;
-    z-index: 10;
-  }
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+  dialog {
+    background: none;
+    border: none;
+    padding: 0;
     max-height: 90vh;
     overflow-y: auto;
+    width: min(460px, 90vw);
   }
-  .dialog {
+  dialog::backdrop {
+    background: rgb(0 0 0 / 40%);
+  }
+  .offer {
     background: var(--panel);
+    color: var(--text);
     border-radius: 12px;
     padding: 20px 24px;
-    width: min(460px, 90vw);
     border: 1px solid var(--border);
+  }
+  .offer + .offer {
+    margin-top: 12px;
   }
   .title {
     font-weight: 600;
@@ -82,8 +88,6 @@
     padding: 2px 0;
   }
   li span:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 </style>
