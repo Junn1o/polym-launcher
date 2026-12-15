@@ -75,7 +75,7 @@ jobs:
   fedora:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     container: fedora:41
     steps:
       - name: Install build dependencies

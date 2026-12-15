@@ -35,7 +35,7 @@ jobs:
   rust:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     # The server runs Debian 12 (glibc 2.36); building on ubuntu-latest links against glibc 2.39.
     container: rust:1-bookworm
     steps:
@@ -58,7 +58,7 @@ jobs:
   server-scripts:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     container: debian:12
     env:
       LANG: C.UTF-8
