@@ -11,7 +11,8 @@
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
-  import { errorCode, ipc, type DrivesSnapshot, type PeerEntry, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
+  import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
+  import { loadOnline, online } from "../lib/online.svelte";
   import { markSeen, runs } from "../lib/runs.svelte";
   import { transfers } from "../lib/transfers.svelte";
   import { UPDATE_TEXT } from "../lib/update";
@@ -61,18 +62,7 @@
     }
   }
   let background = $state(true);
-  // Same source as the "Gửi file" directory, so the count and the list always agree.
-  let online = $state<PeerEntry[] | null>(null);
   let showOnline = $state(false);
-
-  async function loadOnline() {
-    try {
-      online = (await ipc.transferDirectory()).peers;
-    } catch {
-      online = null;
-      showOnline = false;
-    }
-  }
 
   function toggleOnline() {
     showOnline = !showOnline;
@@ -80,7 +70,13 @@
   }
 
   $effect(() => {
-    if (canSend && page === "home") loadOnline();
+    if (!canSend) {
+      online.peers = null;
+      return;
+    }
+    loadOnline();
+    const timer = setInterval(loadOnline, 60_000);
+    return () => clearInterval(timer);
   });
   let receiveError = $state("");
 
@@ -234,9 +230,9 @@
           <div>
             <dt>Máy đang online</dt>
             <dd>
-              {#if online}
+              {#if online.peers}
                 <button class="count" aria-expanded={showOnline} aria-controls="online-list" onclick={toggleOnline}>
-                  {online.length}
+                  {online.peers.length}
                 </button>
               {:else}
                 {snapshot.connected.peers_online}
@@ -244,9 +240,9 @@
             </dd>
           </div>
         </dl>
-        {#if online && showOnline}
+        {#if online.peers && showOnline}
           <ul id="online-list" class="online">
-            {#each online as p (p.peer_id)}
+            {#each online.peers as p (p.peer_id)}
               <li>
                 <span class="peer-name">{p.peer_name}</span>
                 <span class="muted">{p.user_name}</span>

@@ -23,6 +23,7 @@
   import ResetPassword from "./screens/ResetPassword.svelte";
   import UpdateRequired from "./screens/UpdateRequired.svelte";
   import Welcome from "./screens/Welcome.svelte";
+  import { online } from "./lib/online.svelte";
 
   let snapshot = $state<Snapshot | null>(null);
   let drives = $state<DrivesSnapshot | null>(null);
@@ -72,7 +73,9 @@
 {:else if snapshot}
   <StatusBar
     tone={snapshot.status_bar.tone}
-    text={snapshot.status_bar.text}
+    text={snapshot.connected
+      ? `${snapshot.status_bar.text} · ${online.peers?.length ?? snapshot.connected.peers_online} máy online`
+      : snapshot.status_bar.text}
     drives={snapshot.state === "Connected" ? driveSummary(drives) : null}
     title={tools?.ui.title}
     version={update.view?.current}

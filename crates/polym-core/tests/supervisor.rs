@@ -44,7 +44,7 @@ async fn startup_connected() {
     let c = s.connected.unwrap();
     assert_eq!((c.ip.as_str(), c.name.as_str(), c.peers_online), ("100.89.12.34", "may-cua-an", 12));
     assert_eq!(s.status_bar.tone, Tone::Ok);
-    assert_eq!(s.status_bar.text, "Đã kết nối · may-cua-an · 12 máy online");
+    assert_eq!(s.status_bar.text, "Đã kết nối · may-cua-an");
 }
 
 #[tokio::test(start_paused = true)]
