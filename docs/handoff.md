@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-15 tối (001–008 đã merge, 009-unslop-ui ở PR #13, đã push `bc8f48c`)
+# Bàn giao phiên làm việc — 2026-12-15 tối (001–008 đã merge, 009-unslop-ui ở PR #13, đã push)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
