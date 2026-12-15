@@ -90,24 +90,18 @@ Nhánh `009-unslop-ui` (tạo từ `ui-unslop-copy`, gộp luôn phần dọn ch
 `specs/009-unslop-ui/` (spec, plan, research R1–R8, data-model, contracts/ 2 file, quickstart, tasks 44 task).
 Dữ liệu skill ở `.unslop-anything/` (chart, config, wiring, visits).
 
-Đợt 1 (luồng lần đầu + Trang chủ) xong: 13/24 -> 17/24 (visit `2026-12-15-2132` và `2026-12-15-2144`). Đã sửa: viền
-focus, token `--link`/`--on-accent`/`--ok`/`--err` bản tối, chữ trên màu nhấn tự chọn trắng/đen (`lib/color.ts`), Enter
-gửi form mật khẩu, `role="status"` màn chờ, Pending không còn "Đang tải" cùng lỗi, Home (heading, khoảng cách, thẻ ổ
-lỗi, cột điều hướng ở zoom). Contract 002 và `docs/design.md` đã theo nhãn "Đây là tôi". vitest 37/37, svelte-check 0.
+Đợt 1 (luồng lần đầu + Trang chủ): 13 -> 17 -> 19/24 (visit `2132`, `2144`, `2212`, `2218`). Đợt 2 (Công cụ, Đang
+chạy, Gửi file, Ổ mạng, Đổi tên, hộp thoại) review ở visit `2159-*` và đã sửa: `<dialog>` giữ focus + Esc, danh bạ lỗi không
+hiện như rỗng, lỗi Gửi file có Thử lại/Copy, tên dài xuống dòng, bỏ vạch mép. Sau đó chủ dự án thấy vẫn "slop" và
+duyệt làm lại bố cục: nền phẳng, Trang chủ mở bằng khối trạng thái + chữ cái ổ P: R: T: (`--mono`, dấu riêng), công cụ
+dạng danh sách, màn lần đầu căn trái. Chart đã cập nhật (Signature, Layout). vitest 37/37, svelte-check 0, probe 0 lỗi
+tương phản. Bộ cài 5,42 MiB, RAM 8,5 MB (đo trước đợt 2, `docs/spikes.md`).
 
-Quyết định của chủ dự án (2026-12-15): giữ bố cục thẻ trắng (chart Accepted); chữ hoa giãn chữ của tên app là wordmark.
-
-Cách kiểm trên bản chạy (không cần mạng): `tauri dev` với `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`,
-rồi từ trang gọi `window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "state-changed", payload })` để dựng
-màn (`specs/009-unslop-ui/contracts/screen-states.md`). Script mẫu từng dùng: `cdp.mjs`, `shots.mjs`, `zoom.mjs` trong
-scratchpad (không giữ lại; viết lại theo contract).
-
-Việc còn lại, theo thứ tự:
-1. T042: số đo bộ cài và RAM ghi ở `docs/spikes.md` "E2E của 009" (xem mục đó).
-2. Hỏi chủ dự án trước khi push và mở PR `009-unslop-ui` -> `master`.
-3. US5 (T037–T041): đợt 2 theo scope `tools-runs`, `transfer`, `drives-rename-update`; mỗi scope review rồi chờ duyệt.
-4. Minor để sau: cột Pending 680px so với 560px; email đậm cùng dòng nhãn ở Tài khoản; Blocked, NotInstalled,
-   ResetPassword, ErrorScreen chưa thuộc scope nào.
+Việc còn lại:
+1. PR `009-unslop-ui` -> `master` (xem cuối mục này), chờ CI và review.
+2. Màn chào còn trống: cần tên/logo công ty từ `launcher.toml` (cơ chế chưa có), hỏi chủ dự án.
+3. Minor để sau: cột Pending 680px; email đậm cùng dòng nhãn ở Tài khoản; Blocked, NotInstalled, ResetPassword,
+   ErrorScreen chỉ đọc mã.
 
 Ghi chú:
 - Chạy bản dev: thoát bản Polym đã cài trước (single-instance), `npm --prefix launcher run helper`, rồi

@@ -124,7 +124,7 @@ description: "Task list for 009-unslop-ui"
 - [X] T038 [P] [US5] Review scope `tools-runs`: `launcher/src/screens/Tools.svelte`, `Runs.svelte`, `launcher/src/components/ToolGrid.svelte`, `ToolCard.svelte`, `ToolIcon.svelte`; visit theo `data-model.md` Visit
 - [X] T039 [P] [US5] Review scope `transfer`: `launcher/src/screens/Transfer.svelte`, `launcher/src/components/PeerList.svelte` (gồm `PeerList.svelte:135`), `TransferCard.svelte`, `OfferDialog.svelte`
 - [X] T040 [P] [US5] Review scope `drives-rename-update`: `launcher/src/screens/Drives.svelte`, `Rename.svelte`, `UpdateRequired.svelte`, `launcher/src/components/DriveCard.svelte`, `RuleList.svelte`, `UpdateDialog.svelte`, `ConfirmDialog.svelte`
-- [ ] T041 [US5] Mỗi scope: lặp T017–T036 sau khi chủ dự án duyệt hướng sửa của scope đó
+- [X] T041 [US5] Mỗi scope: lặp T017–T036 sau khi chủ dự án duyệt hướng sửa của scope đó
 
 ---
 
