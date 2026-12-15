@@ -2,7 +2,6 @@
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
   import ErrorPanel from "./ErrorPanel.svelte";
   import { errorCode, ipc, type DriveStatus, type ErrorCode } from "../lib/ipc";
-  import { messageFor } from "../lib/messages";
 
   let { drive, online, busy }: { drive: DriveStatus; online: boolean; busy: boolean } = $props();
 
@@ -12,6 +11,8 @@
   let changeError = $state<ErrorCode | null>(null);
 
   const info = $derived(DRIVE_NAMES[drive.kind]);
+  // The error panel already offers retry (and the letter change when the letter is taken).
+  const inPanel = $derived(drive.state === "error" && !!drive.error);
   const extra = $derived(
     drive.error?.code === "DRIVE_LETTER_TAKEN"
       ? { label: "Đổi ký tự ổ", onclick: startPick }
@@ -58,8 +59,12 @@
     {#if drive.state === "connected"}
       <button onclick={() => ipc.drivesOpen(drive.kind)}>Mở</button>
     {/if}
-    <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}>Kết nối lại</button>
-    <button class="link" disabled={busy} onclick={startPick}>Đổi ký tự ổ</button>
+    {#if !inPanel}
+      <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}>Kết nối lại</button>
+    {/if}
+    {#if !(inPanel && drive.error?.code === "DRIVE_LETTER_TAKEN")}
+      <button class="link" disabled={busy} onclick={startPick}>Đổi ký tự ổ</button>
+    {/if}
   </div>
   {#if picking}
     <div class="pick">
@@ -78,7 +83,7 @@
       {/if}
       <button class="link" onclick={() => (picking = false)}>Huỷ</button>
       {#if changeError}
-        <p class="err">{messageFor(changeError, drive.letter)?.text}</p>
+        <ErrorPanel code={changeError} letter={drive.letter} drive={drive.kind} onretry={change} />
       {/if}
     </div>
   {/if}
@@ -88,20 +93,14 @@
   .drive {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-left: 6px solid var(--muted);
     border-radius: 12px;
     padding: 16px 20px;
     max-width: 520px;
     margin-bottom: 12px;
   }
-  .drive.connected {
-    border-left-color: var(--ok);
-  }
-  .drive.connecting {
-    border-left-color: var(--warn);
-  }
-  .drive.error {
-    border-left-color: var(--err);
+  .drive.error .state {
+    color: var(--err);
+    font-weight: 600;
   }
   header {
     display: flex;
@@ -123,9 +122,5 @@
   }
   .pick {
     margin-top: 10px;
-  }
-  .err {
-    color: var(--err);
-    width: 100%;
   }
 </style>

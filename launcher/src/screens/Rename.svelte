@@ -267,9 +267,6 @@
   .card {
     margin-bottom: 16px;
   }
-  .card.off {
-    opacity: 0.6;
-  }
   h2 {
     display: flex;
     align-items: center;
