@@ -290,7 +290,7 @@
   }
   .panel {
     display: grid;
-    grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
+    grid-template-columns: minmax(150px, min(200px, 30%)) minmax(0, 1fr);
     min-height: calc(100vh - 49px);
   }
   nav {
