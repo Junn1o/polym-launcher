@@ -39,7 +39,7 @@
     gap: 14px;
     padding: 14px 16px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: var(--panel);
   }
   .icon {

@@ -146,7 +146,7 @@
     color: var(--err);
   }
   .small {
-    font-size: 12px;
+    font-size: 13px;
     margin: 0;
   }
 </style>

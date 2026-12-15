@@ -1,10 +1,12 @@
 :root {
   color-scheme: light dark;
-  --bg: #f6f7f9;
+  --bg: #ffffff;
   --panel: #ffffff;
-  --text: #1c1f24;
-  --muted: #5f6672;
-  --border: #d9dde3;
+  --text: #0a0a0a;
+  --muted: #525252;
+  --border: #e5e5e5;
+  --hover: #f5f5f5;
+  --radius: 6px;
   --accent: #2f6fed;
   --on-accent: #ffffff;
   --link: color-mix(in srgb, var(--accent) 80%, black);
@@ -13,27 +15,29 @@
   --warn-bg: #fff6e0;
   --err: #c53030;
   --err-bg: #fdecec;
-  --neutral-bg: #eceef1;
+  --neutral-bg: #f5f5f5;
   --ok-bg: #e6f4ec;
   --mono: "Cascadia Mono", Consolas, monospace;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #15171b;
-    --panel: #1e2126;
-    --text: #e8eaed;
-    --muted: #a0a6b0;
-    --border: #353a42;
+    --bg: #0a0a0a;
+    --panel: #171717;
+    --text: #ededed;
+    --muted: #a3a3a3;
+    --border: #262626;
+    --hover: #1f1f1f;
     --link: color-mix(in srgb, var(--accent) 55%, white);
     --ok: #4cc38a;
     --err: #ff8a8a;
     --warn-bg: #3a2f14;
     --err-bg: #3d1d1d;
-    --neutral-bg: #2a2e34;
+    --neutral-bg: #1f1f1f;
     --ok-bg: #173126;
   }
 }
@@ -50,7 +54,7 @@ body {
 }
 
 h1 {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 600;
   margin: 0 0 12px;
 }
@@ -61,9 +65,9 @@ p {
 
 button {
   font: inherit;
-  min-height: 40px;
-  padding: 8px 18px;
-  border-radius: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
@@ -82,6 +86,10 @@ button.primary {
   outline-offset: 2px;
 }
 
+button:hover:not(:disabled):not(.primary):not(.link) {
+  background: var(--hover);
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -98,9 +106,9 @@ button.link {
 input {
   font: inherit;
   width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
-  border-radius: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
@@ -130,8 +138,8 @@ label {
 }
 
 .notice {
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
   background: var(--warn-bg);
   margin-bottom: 16px;
 }

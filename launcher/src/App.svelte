@@ -134,7 +134,7 @@
     bottom: 16px;
     background: var(--ok-bg);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 10px 14px;
   }
 </style>

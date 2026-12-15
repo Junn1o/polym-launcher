@@ -66,7 +66,7 @@
     border-left: 4px solid var(--err);
     background: var(--err-bg);
     padding: 12px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     margin: 12px 0;
   }
   .text {

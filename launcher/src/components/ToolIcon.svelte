@@ -46,7 +46,7 @@
   .icon {
     display: inline-grid;
     place-items: center;
-    color: var(--accent);
+    color: var(--muted);
     flex: none;
   }
   img {

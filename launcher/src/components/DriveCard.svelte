@@ -40,12 +40,25 @@
 </script>
 
 <article class="drive {drive.state}">
-  <header>
+  <div class="row">
     <strong class="letter">{drive.letter}:</strong>
-    <span class="name">{info.name}</span>
-    <span class="muted">{info.access}</span>
-  </header>
-  <p class="state">{STATE_TEXT[drive.state]}</p>
+    <div class="info">
+      <span class="name">{info.name}</span>
+      <span class="muted">{info.access}</span>
+      <p class="state">{STATE_TEXT[drive.state]}</p>
+    </div>
+    <div class="actions">
+      {#if drive.state === "connected"}
+        <button onclick={() => ipc.drivesOpen(drive.kind)}>Mở</button>
+      {/if}
+      {#if !inPanel}
+        <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}>Kết nối lại</button>
+      {/if}
+      {#if !(inPanel && drive.error?.code === "DRIVE_LETTER_TAKEN")}
+        <button class="link" disabled={busy} onclick={startPick}>Đổi ký tự ổ</button>
+      {/if}
+    </div>
+  </div>
   {#if drive.state === "error" && drive.error}
     <ErrorPanel
       code={drive.error.code}
@@ -55,17 +68,6 @@
       onretry={() => ipc.drivesReconnect(drive.kind)}
     />
   {/if}
-  <div class="actions">
-    {#if drive.state === "connected"}
-      <button onclick={() => ipc.drivesOpen(drive.kind)}>Mở</button>
-    {/if}
-    {#if !inPanel}
-      <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}>Kết nối lại</button>
-    {/if}
-    {#if !(inPanel && drive.error?.code === "DRIVE_LETTER_TAKEN")}
-      <button class="link" disabled={busy} onclick={startPick}>Đổi ký tự ổ</button>
-    {/if}
-  </div>
   {#if picking}
     <div class="pick">
       {#if free.length === 0}
@@ -92,17 +94,21 @@
 <style>
   .drive {
     border-top: 1px solid var(--border);
-    padding: 18px 0;
-    max-width: 640px;
+    padding: 12px 0;
+    max-width: 680px;
+  }
+  .drive:last-of-type {
+    border-bottom: 1px solid var(--border);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
   }
   .drive.error .state {
     color: var(--err);
     font-weight: 600;
-  }
-  header {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
   }
   .letter {
     font-family: var(--mono);
@@ -117,8 +123,14 @@
   .drive.error .letter {
     color: var(--err);
   }
+  .name {
+    font-weight: 600;
+    margin-right: 6px;
+  }
   .state {
-    margin: 6px 0 10px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
   }
   .actions,
   .pick {
@@ -127,7 +139,11 @@
     align-items: center;
     gap: 8px;
   }
+  .actions {
+    justify-content: flex-end;
+    margin-top: 0;
+  }
   .pick {
-    margin-top: 10px;
+    margin: 10px 0 0 68px;
   }
 </style>

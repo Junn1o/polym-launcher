@@ -128,6 +128,6 @@
   .empty {
     padding: 20px;
     border: 1px dashed var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius);
   }
 </style>

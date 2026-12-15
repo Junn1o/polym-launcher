@@ -267,6 +267,11 @@
   .card {
     margin-bottom: 16px;
   }
+  .card + .card {
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 24px;
+  }
   h2 {
     display: flex;
     align-items: center;

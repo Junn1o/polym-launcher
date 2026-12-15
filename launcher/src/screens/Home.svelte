@@ -104,41 +104,41 @@
 <div class="panel">
   <nav>
     <button class:active={page === "home"} onclick={() => (page = "home")}>
-      <House size={18} /> Trang chủ
+      <House size={16} /> Trang chủ
     </button>
     {#if tools?.supported}
       <button class:active={page === "tools"} onclick={() => (page = "tools")}>
-        <Wrench size={18} /> Công cụ
+        <Wrench size={16} /> Công cụ
       </button>
     {/if}
     {#if tools?.supported && hasTabs}
       <button class:active={page === "runs"} onclick={() => (page = "runs")}>
-        <SquareTerminal size={18} /> Đang chạy
+        <SquareTerminal size={16} /> Đang chạy
       </button>
     {/if}
     {#if canSend}
       <button class:active={page === "transfer"} onclick={() => (page = "transfer")}>
-        <Send size={18} /> Gửi file
+        <Send size={16} /> Gửi file
         {#if attention}<span class="badge" aria-hidden="true"></span><span class="sr-only">Có việc cần xem</span>{/if}
       </button>
     {/if}
     {#if snapshot.approve_menu}
       <button class:active={page === "approve"} onclick={() => (page = "approve")}>
-        <BadgeCheck size={18} /> Duyệt TK
+        <BadgeCheck size={16} /> Duyệt TK
       </button>
     {/if}
     {#if drives}
       <button class:active={page === "drives"} onclick={() => (page = "drives")}>
-        <HardDrive size={18} /> Ổ mạng
+        <HardDrive size={16} /> Ổ mạng
       </button>
     {/if}
     {#if tools?.features.rename_desktop ?? true}
       <button class:active={page === "rename"} onclick={() => (page = "rename")}>
-        <PenLine size={18} /> Đổi tên
+        <PenLine size={16} /> Đổi tên
       </button>
     {/if}
     <button class:active={page === "account"} onclick={() => (page = "account")}>
-      <UserRound size={18} /> Tài khoản
+      <UserRound size={16} /> Tài khoản
     </button>
   </nav>
   <main>
@@ -288,53 +288,57 @@
     background: var(--panel);
     border: 1px solid var(--border);
     font-family: Consolas, "Cascadia Mono", monospace;
-    font-size: 12px;
+    font-size: 13px;
     white-space: pre-wrap;
   }
   .announcement {
     white-space: pre-line;
   }
   h2 {
-    font-size: 15px;
+    font-size: 14px;
+    font-weight: 600;
     margin: 0 0 12px;
   }
   .panel {
     display: grid;
-    grid-template-columns: minmax(150px, min(200px, 30%)) minmax(0, 1fr);
-    min-height: calc(100vh - 49px);
+    grid-template-columns: minmax(150px, min(184px, 30%)) minmax(0, 1fr);
+    min-height: calc(100vh - 45px);
   }
   nav {
     border-right: 1px solid var(--border);
-    padding: 12px 8px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
   }
   nav button {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    min-height: 34px;
+    padding: 4px 10px;
     border: none;
     background: none;
+    color: var(--muted);
     text-align: left;
   }
   nav button.active {
-    font-weight: 700;
-    box-shadow: inset 3px 0 0 var(--accent);
-    border-radius: 0 8px 8px 0;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--hover);
+    box-shadow: inset 2px 0 0 var(--accent);
   }
   main {
-    padding: 32px 40px;
+    padding: 24px 32px;
     max-width: 760px;
   }
   .status h1 {
-    font-size: 28px;
-    margin: 0 0 16px;
+    margin: 0 0 12px;
   }
   .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 40px;
+    gap: 4px 32px;
     margin: 0;
   }
   .facts dt {
@@ -349,17 +353,23 @@
     list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin: 24px 0 0;
+    margin: 20px 0 0;
     padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  .drives li + li {
+    border-left: 1px solid var(--border);
   }
   .drive {
     display: grid;
     grid-template-columns: auto 1fr;
     column-gap: 14px;
     align-items: center;
-    min-width: 176px;
-    padding: 10px 18px 10px 14px;
+    min-width: 168px;
+    padding: 12px 20px 12px 12px;
+    border: none;
+    border-radius: 0;
+    background: none;
     text-align: left;
   }
   .letter {
@@ -377,9 +387,6 @@
     font-size: 13px;
     color: var(--muted);
   }
-  .drive.error {
-    border-color: var(--err);
-  }
   .drive.error .letter,
   .drive.error .drive-state {
     color: var(--err);
@@ -387,11 +394,8 @@
   }
   .block {
     border-top: 1px solid var(--border);
-    margin-top: 28px;
-    padding-top: 20px;
-  }
-  .account h1 {
-    font-size: 28px;
+    margin-top: 24px;
+    padding-top: 16px;
   }
   .badge {
     width: 8px;
@@ -418,18 +422,19 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 40px;
-    margin-top: 16px;
+    min-height: 36px;
+    margin-top: 12px;
     max-width: 520px;
     cursor: pointer;
   }
   .toggle input {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
   }
   .toggle small {
     display: block;
-    font-size: 14px;
+    font-size: 13px;
   }
   .version-block {
     margin-top: 24px;

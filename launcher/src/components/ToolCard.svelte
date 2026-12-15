@@ -30,10 +30,10 @@
     align-items: center;
     gap: 14px;
     width: 100%;
-    min-height: 52px;
-    padding: 8px 12px;
+    min-height: 44px;
+    padding: 6px 10px;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: none;
     color: var(--text);
     text-align: left;
