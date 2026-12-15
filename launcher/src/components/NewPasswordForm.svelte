@@ -90,16 +90,18 @@
 {#if done}
   <p class="notice" role="status">Đã đổi mật khẩu</p>
 {:else}
-  <label for="new-pw">Mật khẩu mới</label>
-  <input id="new-pw" type="password" bind:this={passwordEl} bind:value={password} autocomplete="new-password" />
-  <label for="new-pw2">Nhập lại mật khẩu mới</label>
-  <input id="new-pw2" type="password" bind:value={confirm} autocomplete="new-password" />
-  <PolicyList {report} />
-  {#if error}
-    <ErrorPanel code={error} onretry={retry} text={error === "WEAK_PASSWORD" ? WEAK_ON_SERVER_TEXT : undefined} />
-  {/if}
-  <div class="actions">
-    <button class="primary" disabled={!ready} onclick={submit}>{submitting ? busyLabel : submitLabel}</button>
-    <button onclick={oncancel}>{cancelLabel}</button>
-  </div>
+  <form onsubmit={(e) => (e.preventDefault(), submit())}>
+    <label for="new-pw">Mật khẩu mới</label>
+    <input id="new-pw" type="password" bind:this={passwordEl} bind:value={password} autocomplete="new-password" />
+    <label for="new-pw2">Nhập lại mật khẩu mới</label>
+    <input id="new-pw2" type="password" bind:value={confirm} autocomplete="new-password" />
+    <PolicyList {report} />
+    {#if error}
+      <ErrorPanel code={error} onretry={retry} text={error === "WEAK_PASSWORD" ? WEAK_ON_SERVER_TEXT : undefined} />
+    {/if}
+    <div class="actions">
+      <button type="submit" class="primary" disabled={!ready}>{submitting ? busyLabel : submitLabel}</button>
+      <button type="button" onclick={oncancel}>{cancelLabel}</button>
+    </div>
+  </form>
 {/if}
