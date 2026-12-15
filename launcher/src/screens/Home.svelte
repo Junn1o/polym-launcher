@@ -120,7 +120,7 @@
     {#if canSend}
       <button class:active={page === "transfer"} onclick={() => (page = "transfer")}>
         <Send size={18} /> Gửi file
-        {#if attention}<span class="badge" aria-label="Có việc cần xem"></span>{/if}
+        {#if attention}<span class="badge"><span class="sr-only">Có việc cần xem</span></span>{/if}
       </button>
     {/if}
     {#if snapshot.approve_menu}
@@ -206,6 +206,7 @@
         </div>
       </section>
     {:else if snapshot.connected}
+      <h1 class="sr-only">Trang chủ</h1>
       {#if tools?.supported && tools.ui.announcement}
         <section class="card announcement" role="status">{tools.ui.announcement}</section>
       {/if}
@@ -219,7 +220,7 @@
         <p class="muted">Công cụ chưa hỗ trợ trên Fedora</p>
       {/if}
       <section class="card">
-        <h1>Đã kết nối mạng công ty</h1>
+        <h2 class="status-title">Đã kết nối mạng công ty</h2>
         <p>Tên máy: <strong>{snapshot.connected.name || "không rõ"}</strong></p>
         <p>Địa chỉ trong mạng: <strong>{snapshot.connected.ip || "không rõ"}</strong></p>
         <p class="muted">{snapshot.connected.peers_online} máy đang online</p>
@@ -236,7 +237,7 @@
         </section>
       {/if}
       {#if drives}
-        <button class="card drives-card" onclick={() => (page = "drives")}>
+        <button class="card drives-card" class:drive-error={summary?.tone === "error"} onclick={() => (page = "drives")}>
           <HardDrive size={18} />
           <span>Ổ mạng: {summary?.text ?? "Chờ kết nối mạng"}</span>
         </button>
@@ -289,7 +290,7 @@
   }
   .panel {
     display: grid;
-    grid-template-columns: 200px 1fr;
+    grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
     min-height: calc(100vh - 49px);
   }
   nav {
@@ -321,12 +322,23 @@
     padding: 20px 24px;
     max-width: 520px;
   }
+  .card + .card {
+    margin-top: 12px;
+  }
+  .status-title {
+    font-size: 22px;
+    margin: 0 0 8px;
+  }
   .badge {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: var(--err);
     margin-left: 4px;
+  }
+  .drive-error {
+    border-color: var(--err);
+    color: var(--err);
   }
   .receive-error {
     color: var(--err);
@@ -347,7 +359,6 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    margin-top: 12px;
     text-align: left;
     font: inherit;
     cursor: pointer;
