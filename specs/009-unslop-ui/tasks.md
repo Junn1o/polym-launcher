@@ -130,8 +130,8 @@ description: "Task list for 009-unslop-ui"
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T042 Build bộ cài (`npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`), đo kích thước và RAM launcher idle, WebView2 theo `specs/002-register-and-approve/quickstart.md` mục 4; ghi vào `docs/spikes.md` mục "E2E của 009" (spec SC-008, hiến chương I)
-- [ ] T043 [P] Cập nhật `docs/handoff.md`: thay mục 4f bằng mục 009 (trạng thái, việc còn lại, đợt nào xong)
+- [X] T042 Build bộ cài (`npm --prefix launcher run tauri build -- --bundles nsis -- --profile release-launcher`), đo kích thước và RAM launcher idle, WebView2 theo `specs/002-register-and-approve/quickstart.md` mục 4; ghi vào `docs/spikes.md` mục "E2E của 009" (spec SC-008, hiến chương I)
+- [X] T043 [P] Cập nhật `docs/handoff.md`: thay mục 4f bằng mục 009 (trạng thái, việc còn lại, đợt nào xong)
 - [ ] T044 Đánh dấu task trong `specs/009-unslop-ui/tasks.md`; hỏi chủ dự án trước khi push nhánh và mở PR `009-unslop-ui` → `master`
 
 ---

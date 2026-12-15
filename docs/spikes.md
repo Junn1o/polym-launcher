@@ -479,6 +479,16 @@ của test nên A1 không chết khi tắt runtime riêng, vẫn `PUT` song song
 vào một `.part`, hash chỉ kiểm luồng của `PUT` mới. (2) cũng xảy ra được ngoài đời khi kết nối cũ treo nửa chừng. Sửa
 ở `fix/transfer-stalled-put` (thế hệ người ghi theo lần truyền), test mới `a_stalled_put_cannot_write_after_a_newer_one`.
 
+## E2E của 009-unslop-ui (2026-12-15, máy dev)
+
+- Kiểm giao diện trên `tauri dev` qua CDP, trạng thái dựng bằng sự kiện `state-changed` giả (không cần mạng):
+  11 trạng thái × 960/800 × sáng/tối. Probe `unslop-anything`: 0 lỗi tương phản sau sửa (trước: 4 chỗ, thấp nhất
+  2,55:1), 0 chữ bị cắt, 200% (mô phỏng 400×280) không tràn ngang. Chi tiết: `.unslop-anything/visits/`.
+- Bộ cài NSIS `release-launcher`: 5,42 MiB (007: 5,42 MiB).
+- RAM bản release chạy thẳng từ thư mục build, đo sau 90 s: `polym-launcher.exe` 8,5 MB private working set (cổng
+  80 MB); WebView2 con 161,8 MB private bytes.
+- Chưa kiểm: Narrator, High Contrast, Fedora, màu nhấn tuỳ chỉnh từ `launcher.toml` trên bản chạy.
+
 ## Việc còn mở
 
 | Việc | Làm ở feature |

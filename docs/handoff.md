@@ -1,11 +1,11 @@
-# Bàn giao phiên làm việc — 2026-12-15 (001–008 đã merge, nhánh ui-unslop-copy chưa push)
+# Bàn giao phiên làm việc — 2026-12-15 (001–008 đã merge, nhánh 009-unslop-ui chưa push)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
 - 001–008 đã merge vào `master` (`be1d40f`, 2026-12-14, CI xanh). `master` không bật branch protection.
-  Nhánh hiện tại `ui-unslop-copy` (mục 4f). Feature kế tiếp tạo nhánh mới từ `master`.
+  Nhánh hiện tại `009-unslop-ui` (mục 4f). Feature kế tiếp tạo nhánh mới từ `master`.
 - 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
   kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận).
 - Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
@@ -84,26 +84,34 @@ PR #11 và #12 đã merge (`master` ở `be1d40f`, CI xanh cả hai job). Nhánh
 
 Việc còn lại: hỏi người dùng sửa log `old=` rỗng hay để sau.
 
-## 4f. ui-unslop-copy: dọn chữ giao diện
+## 4f. 009-unslop-ui: dọn giao diện bằng unslop-anything
 
-Nhánh `ui-unslop-copy` (từ `master`), chưa push. Dùng skill `unslop-ui` trên `launcher/src/`: bỏ subtitle thừa ở
-Checking/Connecting, câu hướng dẫn ở Duyệt TK, vạch màu trang trí ở mép (thông báo, hộp thư, lời mời nhận file, dòng chờ
-khởi động lại), `⚠` trong tóm tắt ổ; nút "Đây là tôi – Duyệt" thành "Đây là tôi", "Đổi…" thành "Đổi thư mục".
-`specs/002-register-and-approve/contracts/` còn ghi nhãn nút cũ: hỏi người dùng.
+Nhánh `009-unslop-ui` (tạo từ `ui-unslop-copy`, gộp luôn phần dọn chữ và vạch màu mép), chưa push. Tài liệu:
+`specs/009-unslop-ui/` (spec, plan, research R1–R8, data-model, contracts/ 2 file, quickstart, tasks 44 task).
+Dữ liệu skill ở `.unslop-anything/` (chart, config, wiring, visits).
 
-Trạng thái (2026-12-15): vitest 34/34, `svelte-check` 0 lỗi. Đã mở bản dev (`tauri dev`) một lần, người dùng tự thoát;
-chưa xác nhận các màn đã sửa bằng mắt hoặc qua CDP.
+Đợt 1 (luồng lần đầu + Trang chủ) xong: 13/24 -> 17/24 (visit `2026-12-15-2132` và `2026-12-15-2144`). Đã sửa: viền
+focus, token `--link`/`--on-accent`/`--ok`/`--err` bản tối, chữ trên màu nhấn tự chọn trắng/đen (`lib/color.ts`), Enter
+gửi form mật khẩu, `role="status"` màn chờ, Pending không còn "Đang tải" cùng lỗi, Home (heading, khoảng cách, thẻ ổ
+lỗi, cột điều hướng ở zoom). Contract 002 và `docs/design.md` đã theo nhãn "Đây là tôi". vitest 37/37, svelte-check 0.
+
+Quyết định của chủ dự án (2026-12-15): giữ bố cục thẻ trắng (chart Accepted); chữ hoa giãn chữ của tên app là wordmark.
+
+Cách kiểm trên bản chạy (không cần mạng): `tauri dev` với `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`,
+rồi từ trang gọi `window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "state-changed", payload })` để dựng
+màn (`specs/009-unslop-ui/contracts/screen-states.md`). Script mẫu từng dùng: `cdp.mjs`, `shots.mjs`, `zoom.mjs` trong
+scratchpad (không giữ lại; viết lại theo contract).
 
 Việc còn lại, theo thứ tự:
-1. Xem lại các màn đã sửa trên bản dev (Checking, Connecting, Trang chủ, Gửi file, Đổi tên, StatusBar khi ổ lỗi).
-2. Hỏi người dùng: sửa contract 002 theo nhãn "Đây là tôi" hay trả nút về như cũ.
-3. Hỏi trước khi push và mở PR `ui-unslop-copy` → `master`.
-4. Muốn làm lại bố cục (không chỉ chữ) thì cần skill `frontend-design`; người dùng chưa chọn hướng.
+1. T042: số đo bộ cài và RAM ghi ở `docs/spikes.md` "E2E của 009" (xem mục đó).
+2. Hỏi chủ dự án trước khi push và mở PR `009-unslop-ui` -> `master`.
+3. US5 (T037–T041): đợt 2 theo scope `tools-runs`, `transfer`, `drives-rename-update`; mỗi scope review rồi chờ duyệt.
+4. Minor để sau: cột Pending 680px so với 560px; email đậm cùng dòng nhãn ở Tài khoản; Blocked, NotInstalled,
+   ResetPassword, ErrorScreen chưa thuộc scope nào.
 
 Ghi chú:
 - Chạy bản dev: thoát bản Polym đã cài trước (single-instance), `npm --prefix launcher run helper`, rồi
-  `npm --prefix launcher run tauri dev`. Chạy nền bật thì đóng cửa sổ không thoát hẳn, dùng "Thoát" trên khay.
-- Lúc kết thúc phiên không có `polym-launcher.exe` nào chạy: bản đã cài chưa mở lại, ổ mạng và nhận file đang tắt.
+  `npm --prefix launcher run tauri dev`.
 - Log vite lặp cảnh báo Svelte `assignment_value_stale` ở `src/lib/transfers.svelte.ts:4` (có từ trước, chưa xem).
 
 `.gitattributes` có dòng `graphify-out/graph.json merge=graphify` (người dùng chọn giữ, commit `809d18f` trong PR #12).
