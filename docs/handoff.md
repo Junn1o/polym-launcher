@@ -6,11 +6,10 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 - 001–008 đã merge vào `master` (`be1d40f`, 2026-12-14, CI xanh). Người dùng đã bật bảo vệ PR (duyệt PR từ ngoài)
   và runner tự host. Nhánh hiện tại `010-release-distribution` (mục 4g), tạo từ `009-unslop-ui` (mục 4f).
-- **Ổ C: gần đầy** (3,5 GB trống, 2026-12-16). Build/test/log tạm không ghi vào `%TEMP%`: đặt `TMP`/`TEMP` =
-  `G:/DATA/Project/ProjectCache/polym-launcher/tmp`, `TMPDIR` = `/g/DATA/Project/ProjectCache/polym-launcher/tmp`
-  (memory `temp-off-c-drive`). Đã đề xuất xoá trong `%TEMP%` (scratchpad Claude cũ ~1 GB, `Polym-0.2.3-updater-*`,
-  `Modrinth App-*-updater-*`, `*.tmp.*`), **người dùng chưa trả lời**. Không xoá `%TEMP%\claude\02d0dc2f8662e26c\fbd1699e-…`
-  (881 MB, có thể của phiên khác đang chạy).
+- Ổ C: đã dọn (`%TEMP%` < 0,3 GB, gỡ Path of Exile 2 53 GB): còn 76,6 GB trống (2026-12-16). Build/test/log tạm
+  vẫn đặt `TMP`/`TEMP` = `G:/DATA/Project/ProjectCache/polym-launcher/tmp`, `TMPDIR` =
+  `/g/DATA/Project/ProjectCache/polym-launcher/tmp` (memory `temp-off-c-drive`). Còn có thể dọn (chưa làm, người
+  dùng quyết): `hiberfil.sys` 12,8 GB, `WinSxS` 20 GB (DISM), `.gradle` 5,4 GB, bộ cài NVIDIA cũ ~9 GB.
 - `git push` bị auto mode chặn (memory `commit-and-branch` ghi "hỏi trước khi push", ngược với mục 2 ở đây). Đã đề
   xuất thêm `Bash(rtk git push:*)`, `Bash(git push:*)` vào `autoMode.allow` và sửa memory; người dùng chưa trả lời.
   Hiện mỗi lần push người dùng cấp quyền từng lệnh. `MEMORY.md` có 2 dòng đầu bị lỗi mã hoá (mojibake), chưa sửa.
