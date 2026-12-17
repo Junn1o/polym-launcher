@@ -18,7 +18,9 @@
   sổ) và "Trong suốt" (thấy màn hình phía sau qua lớp mờ của hệ điều hành; ở chế độ này kính chỉ mờ, không bẻ cong).
 - Q: Thanh điều hướng đặt thế nào? → A: Cột trái thu gọn: chỉ icon, rê chuột hoặc bấm thì mở rộng hiện tên.
 - Q: Thanh trạng thái ở đâu? → A: Trên cùng, như cũ.
-- Q: Trang chủ bố trí ra sao? → A: Claude vẽ 2–3 phương án mockup có kính thật để người dùng chọn (chờ chọn).
+- Q: Trang chủ bố trí ra sao? → A: Phương án A1 trong `mockup-home.html`: lưới ô kính (kết nối + nút máy online,
+  Hộp thư, Ổ mạng, Công cụ ghim, Thông báo, công tắc), cột trái rê chuột mở rộng kiểu icon trên chữ dưới, tài khoản
+  (avatar + tên) ở chân cột.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -152,11 +154,14 @@ hưởng.
 - **FR-015**: Màu nhấn tùy chỉnh từ cấu hình chung (nếu có) MUST tiếp tục áp dụng cho nút chính và chỗ đánh dấu.
 - **FR-016**: Mỗi vùng MUST có tối đa một nút mang màu nhấn.
 - **FR-017**: Giao diện MUST đọc được và không vỡ bố cục ở mức phóng to 200%.
-- **FR-018**: Thanh điều hướng MUST là cột trái thu gọn chỉ hiện icon; rê chuột, bấm nút mở rộng hoặc focus bằng bàn
-  phím thì mở rộng hiện tên mục. Mỗi icon MUST có tên đọc được cho trình đọc màn hình và tooltip khi thu gọn. Mục đang
+- **FR-018**: Thanh điều hướng MUST là cột trái thu gọn chỉ hiện icon; rê chuột hoặc focus bằng bàn phím thì mở rộng,
+  mỗi mục hiện icon ở trên và tên ở dưới, căn giữa; rời chuột/focus thì thu lại. Mục Tài khoản nằm ở chân cột, hiện
+  avatar (chữ viết tắt) và tên người dùng. Mỗi icon MUST có tên đọc được cho trình đọc màn hình và tooltip khi thu gọn. Mục đang
   mở và các chấm báo (hộp thư mới, lỗi tool chưa xem) MUST thấy được cả khi thu gọn.
 - **FR-019**: Thanh trạng thái MUST nằm trên cùng cửa sổ, đứng yên khi nội dung cuộn.
-- **FR-020**: Bố cục Trang chủ MUST theo phương án mockup người dùng chọn (ghi vào Clarifications khi chọn).
+- **FR-020**: Trang chủ MUST là lưới ô kính theo phương án A1 của `mockup-home.html`: ô kết nối (tên máy, IP, nút số
+  máy online mở danh sách), ô Hộp thư, ô Ổ mạng (chữ cái ổ + tên), ô Công cụ ghim, ô Thông báo, ô công tắc (Chạy nền,
+  Nhận file). Ô nào không có dữ liệu hoặc tính năng bị ẩn (Fedora, tắt gửi file) thì không hiện và lưới tự dồn lại.
 
 ### Key Entities
 
