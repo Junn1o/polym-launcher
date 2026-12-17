@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Polym 011: mockup Trang chủ kính lỏng</title>
+<title>Polym 011: mockup Trang chủ kính lỏng (A1, A2)</title>
 <style>/*
  * Liquid Glass: phần CSS. Nạp SAU CSS của app. Mọi luật nằm dưới :root[data-lg], tắt kính là app về y như cũ.
  * Đổi màu cho app khác: ghi đè nhóm "Nối với app" bên dưới, đừng sửa phần còn lại.
@@ -226,159 +226,101 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font: 14px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; min-height: 100vh; }
-  h1, h2, p, ul { margin: 0; } ul { padding: 0; list-style: none; }
-  h1 { font-size: 1.6rem; line-height: 1.2; } h2 { font-size: .95rem; font-weight: 600; }
+  h1, h2, p, ul { margin: 0; }
+  h1 { font-size: 1.5rem; line-height: 1.2; } h2 { font-size: .95rem; font-weight: 600; }
   .sub { color: var(--lg-muted); font-size: .86rem; }
   svg.i { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
-  .status { position: sticky; top: 10px; z-index: 14; margin: 10px 12px 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 18px; min-height: 48px; }
-  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f9e5b; flex: none; }
-  .status b { font-weight: 600; } .status .grow { flex: 1; } .status .ver { font-variant-numeric: tabular-nums; }
-
-  .shell { display: flex; align-items: flex-start; gap: 14px; padding: 0 14px 40px 12px; }
-  .side { position: sticky; top: 70px; z-index: 13; flex: none; width: 196px; height: calc(100vh - 82px); margin-top: 12px; padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-  .side a, .side button { display: flex; align-items: center; gap: 12px; white-space: nowrap; flex: none; position: relative; }
-  .side button { font: inherit; border: 0; background: none; cursor: pointer; margin-bottom: 6px; }
-  .side .end { margin-top: auto; }
-  .side .badge { position: absolute; left: 26px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; }
-  .shell.mini .side { width: 60px; } .shell.mini .side span { display: none; }
-  .main { flex: 1; min-width: 0; padding-top: 12px; }
-
-  .pane { padding: 16px 18px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f9e5b; flex: none; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .8rem; color: #fff; background: linear-gradient(135deg, #3b82f6, #8b5cf6); flex: none; }
   .row { display: flex; align-items: center; gap: 12px; }
-  .letters { display: flex; gap: 10px; }
+  .letters { display: flex; gap: 10px; flex-wrap: wrap; }
   .letter { display: grid; gap: 2px; padding: 10px 14px; min-width: 112px; }
   .letter strong { font: 600 1.5rem/1.1 "Cascadia Mono", Consolas, monospace; }
-  .letter.warn strong::after { content: " !"; color: #c2410c; }
   .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
   .tool { display: grid; justify-items: start; gap: 6px; padding: 10px 12px; font: inherit; color: inherit; border: 0; cursor: pointer; text-align: left; }
   .tool svg { width: 22px; height: 22px; }
-  .toggle { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+  .toggle { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
   .toggle input { width: 18px; height: 18px; accent-color: var(--lg-accent); }
-  .peers li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; padding: 6px 10px; }
-  .peers .ip { font-variant-numeric: tabular-nums; }
+  .grid6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .s2 { grid-column: span 2; } .s4 { grid-column: span 4; } .s6 { grid-column: span 6; }
+  .card { padding: 16px 18px; display: grid; gap: 10px; align-content: start; }
 
-  .v { display: none; } body[data-v="a"] .va, body[data-v="b"] .vb, body[data-v="c"] .vc { display: grid; }
-  .va { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
-  .va .s2 { grid-column: span 2; } .va .s3 { grid-column: span 3; } .va .s4 { grid-column: span 4; } .va .s6 { grid-column: span 6; }
-  .vb { gap: 14px; }
-  .vb .hero { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; padding: 22px 24px; }
-  .vc { gap: 18px; }
-  .vc .hello { padding: 26px 6px 6px; display: grid; gap: 6px; }
-  .vc .hello h1 { font-size: 2.1rem; }
-  .vc .strip { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: stretch; }
+  /* Mục điều hướng: icon trên, chữ dưới (như ảnh tham khảo) */
+  .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 4px; font-size: .78rem; text-align: center; white-space: nowrap; position: relative; }
+  .nav-item .badge { position: absolute; left: calc(50% + 6px); top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; }
+  .nav-user { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; font-size: .78rem; color: inherit; text-decoration: none; }
 
-  #pick { position: fixed; z-index: 30; right: 14px; bottom: 14px; display: grid; gap: 8px; padding: 12px 14px; width: 330px; }
+  .lay { display: none; } body[data-l="a1"] .a1, body[data-l="a2"] .a2 { display: block; }
+
+  /* A1: thanh trạng thái trên cùng + cột trái thu gọn, rê chuột mở rộng */
+  .a1 .status { position: sticky; top: 10px; z-index: 14; margin: 10px 12px 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 18px; min-height: 48px; }
+  .a1 .status .grow { flex: 1; }
+  .a1 .shell { display: flex; align-items: flex-start; gap: 14px; padding: 0 14px 40px 12px; }
+  .a1 .side { position: sticky; top: 70px; z-index: 13; flex: none; width: 64px; height: calc(100vh - 82px); margin-top: 12px; padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+  .a1 .side .nav-item span, .a1 .side .nav-user span { display: none; }
+  .a1 .shell.wide .side { width: 108px; }
+  .a1 .shell.wide .side .nav-item span, .a1 .shell.wide .side .nav-user span { display: block; }
+  .a1 .side .nav-user { margin-top: auto; }
+  .a1 .main { flex: 1; min-width: 0; padding-top: 12px; }
+
+  /* A2: cả cửa sổ là một tấm kính, chia cột bằng đường kẻ mảnh */
+  .a2 { padding: 22px; }
+  .a2 .win { display: grid; grid-template-rows: auto 1fr; height: calc(100vh - 44px); overflow: hidden; }
+  .a2 .head { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid color-mix(in srgb, var(--lg-text) 14%, transparent); }
+  .a2 .logo { font-weight: 800; letter-spacing: .06em; font-size: 1.05rem; }
+  .a2 .grow { flex: 1; }
+  .a2 .pill { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lg-text) 30%, transparent); }
+  .a2 .body { display: grid; grid-template-columns: 104px minmax(0, 1fr); min-height: 0; }
+  .a2 .rail { display: flex; flex-direction: column; gap: 4px; padding: 14px 8px; border-right: 1px solid color-mix(in srgb, var(--lg-text) 14%, transparent); }
+  .a2 .rail .nav-user { margin-top: auto; }
+  .a2 .content { padding: 18px 20px; overflow: auto; }
+  .a2 .content .grid6 > * { padding: 14px 16px; }
+
+  #pick { position: fixed; z-index: 30; right: 14px; bottom: 14px; display: grid; gap: 8px; padding: 12px 14px; width: 320px; }
   #pick .chips { display: flex; flex-wrap: wrap; gap: 6px; } #pick .lg-btn { padding: 5px 12px; font-size: .84rem; }
+  #pick.min > :not(h2) { display: none; } #pick h2 { cursor: pointer; }
 </style>
 </head>
-<body data-v="a">
+<body data-l="a1">
 <div class="lg-fade-top"></div>
 
-<header class="status" data-glass="bar">
-  <span class="dot" aria-hidden="true"></span>
-  <span><b>Đã kết nối</b> · junnio-pc · 4 máy online</span>
-  <span class="grow"></span>
-  <span class="sub ver">v0.2.5</span>
-</header>
+<div class="lay a1">
+  <header class="status" data-glass="bar">
+    <span class="dot" aria-hidden="true"></span>
+    <span><b>Đã kết nối</b> · junnio-pc · 4 máy online</span>
+    <span class="grow"></span>
+    <span class="sub">v0.2.5</span>
+  </header>
+  <div class="shell">
+    <nav class="side" data-glass="nav" aria-label="Điều hướng" data-nav></nav>
+    <main class="main">
+      <div class="grid6" data-home="pane"></div>
+    </main>
+  </div>
+</div>
 
-<div class="shell mini">
-  <nav class="side" data-glass="nav" aria-label="Điều hướng">
-    <button class="lg-item" id="fold" aria-label="Mở rộng menu" title="Mở rộng menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Polym</span></button>
-    <a class="lg-item" aria-current="page" href="#" title="Trang chủ"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Trang chủ</span></a>
-    <a class="lg-item" href="#" title="Công cụ"><svg class="i" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg><span>Công cụ</span></a>
-    <a class="lg-item" href="#" title="Đang chạy"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM7.5 10l2.5 2-2.5 2M12 15h4"/></svg><span>Đang chạy</span></a>
-    <a class="lg-item" href="#" title="Gửi file"><svg class="i" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg><span>Gửi file</span><i class="badge" aria-hidden="true"></i></a>
-    <a class="lg-item" href="#" title="Ổ mạng"><svg class="i" viewBox="0 0 24 24"><path d="M3 13h18v6H3zM5 13l3-8h8l3 8M7 16h.01M11 16h.01"/></svg><span>Ổ mạng</span></a>
-    <a class="lg-item" href="#" title="Đổi tên"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Đổi tên</span></a>
-    <a class="lg-item end" href="#" title="Tài khoản"><svg class="i" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>Tài khoản</span></a>
-  </nav>
-
-  <main class="main">
-    <!-- A: lưới ô kính -->
-    <div class="v va">
-      <section class="pane s4" data-glass="pane">
-        <div class="row"><div style="flex:1"><h1>Đã kết nối mạng công ty</h1><p class="sub">junnio-pc · 100.89.0.35</p></div><button class="lg-btn">4 máy online</button></div>
-      </section>
-      <section class="pane s2" data-glass="pane" style="display:grid;gap:8px">
-        <h2>Hộp thư</h2><p><strong>3 file mới</strong> từ minh-ketoan</p>
-        <div class="row"><button class="lg-btn primary">Mở</button><button class="lg-btn">Bỏ qua</button></div>
-      </section>
-      <section class="pane s6" data-glass="pane" style="display:grid;gap:10px">
-        <h2>Ổ mạng</h2>
-        <div class="letters">
-          <div class="letter lg-inner"><strong>P:</strong><span class="sub">Polym Share</span></div>
-          <div class="letter lg-inner"><strong>R:</strong><span class="sub">Polym Release</span></div>
-          <div class="letter lg-inner"><strong>T:</strong><span class="sub">Polym Tool</span></div>
-        </div>
-      </section>
-      <section class="pane s4" data-glass="pane" style="display:grid;gap:10px">
-        <h2>Công cụ ghim</h2>
-        <div class="tools" data-tools></div>
-      </section>
-      <section class="pane s2" data-glass="pane" style="display:grid;gap:4px">
-        <h2>Thông báo</h2><p class="sub">Thứ Sáu bảo trì máy chủ từ 18:00, ổ mạng ngắt khoảng 15 phút.</p>
-      </section>
-      <section class="pane s6" data-glass="pane" style="display:flex;gap:28px;flex-wrap:wrap">
-        <label class="toggle"><input type="checkbox" checked><span>Chạy nền khi đóng cửa sổ</span></label>
-        <label class="toggle"><input type="checkbox" checked><span>Nhận file</span></label>
-      </section>
+<div class="lay a2">
+  <div class="win" data-glass="pane">
+    <header class="head">
+      <svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z"/></svg>
+      <span class="logo">POLYM</span>
+      <span class="grow"></span>
+      <span class="pill"><span class="dot" aria-hidden="true"></span>Đã kết nối · junnio-pc · 4 máy online</span>
+      <span class="sub">v0.2.5</span>
+    </header>
+    <div class="body">
+      <nav class="rail" aria-label="Điều hướng" data-nav></nav>
+      <div class="content"><div class="grid6" data-home="inner"></div></div>
     </div>
-
-    <!-- B: khối trạng thái lớn + danh sách -->
-    <div class="v vb">
-      <section class="hero" data-glass="pane">
-        <div style="display:grid;gap:6px"><h1>Đã kết nối mạng công ty</h1><p class="sub">junnio-pc · 100.89.0.35 · <button class="lg-btn" style="padding:2px 10px">4 máy online</button></p></div>
-        <div class="letters">
-          <div class="letter lg-inner"><strong>P:</strong><span class="sub">Share</span></div>
-          <div class="letter lg-inner"><strong>R:</strong><span class="sub">Release</span></div>
-          <div class="letter lg-inner warn"><strong>T:</strong><span class="sub">Đang gắn lại</span></div>
-        </div>
-      </section>
-      <section class="pane" data-glass="pane">
-        <div class="row"><div style="flex:1"><h2>Hộp thư</h2><p><strong>3 file mới</strong> từ minh-ketoan</p></div><button class="lg-btn primary">Mở</button><button class="lg-btn">Bỏ qua</button></div>
-      </section>
-      <section class="pane" data-glass="pane" style="display:grid;gap:10px"><h2>Công cụ ghim</h2><div class="tools" data-tools></div></section>
-      <section class="pane" data-glass="pane" style="display:grid;gap:4px"><h2>Thông báo</h2><p class="sub">Thứ Sáu bảo trì máy chủ từ 18:00, ổ mạng ngắt khoảng 15 phút.</p></section>
-      <section class="pane" data-glass="pane">
-        <label class="toggle"><input type="checkbox" checked><span>Chạy nền khi đóng cửa sổ <span class="sub">· tắt thì đóng cửa sổ là thoát hẳn</span></span></label>
-        <label class="toggle"><input type="checkbox" checked><span>Nhận file <span class="sub">· đồng nghiệp gửi trực tiếp cho bạn</span></span></label>
-      </section>
-    </div>
-
-    <!-- C: chữ trên nền + ít kính -->
-    <div class="v vc">
-      <div class="hello lg-on-wall">
-        <p>Chào buổi chiều</p>
-        <h1>Đã kết nối mạng công ty</h1>
-        <p>junnio-pc · 4 máy online · 3 file mới trong hộp thư</p>
-      </div>
-      <div class="strip">
-        <section class="pane" data-glass="pane" style="display:grid;gap:10px">
-          <h2>Ổ mạng</h2>
-          <div class="letters">
-            <div class="letter lg-inner"><strong>P:</strong><span class="sub">Share</span></div>
-            <div class="letter lg-inner"><strong>R:</strong><span class="sub">Release</span></div>
-            <div class="letter lg-inner"><strong>T:</strong><span class="sub">Tool</span></div>
-          </div>
-        </section>
-        <section class="pane" data-glass="pane" style="display:grid;gap:10px"><h2>Công cụ ghim</h2><div class="tools" data-tools></div></section>
-      </div>
-      <section class="pane" data-glass="pane" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-        <p style="flex:1"><strong>3 file mới</strong> từ minh-ketoan</p><button class="lg-btn primary">Mở hộp thư</button>
-        <label class="toggle"><input type="checkbox" checked><span>Chạy nền</span></label>
-        <label class="toggle"><input type="checkbox" checked><span>Nhận file</span></label>
-      </section>
-    </div>
-  </main>
+  </div>
 </div>
 
 <aside id="pick" data-glass="pop" aria-label="Chọn phương án">
-  <h2>Phương án Trang chủ</h2>
-  <div class="chips" id="vs"></div>
+  <h2 title="Bấm để thu gọn">Phương án Trang chủ ▾</h2>
+  <div class="chips" id="ls"></div>
   <div class="chips" id="walls"></div>
   <div class="chips" id="modes"></div>
-  <p class="sub">Nền "Trong suốt" (Mica/Acrylic) chỉ có trong app, trình duyệt không mô phỏng được.</p>
+  <p class="sub" id="note"></p>
 </aside>
 
 <script>/*
@@ -1074,21 +1016,66 @@ void main(){
 </script>
 <script>
 const $ = (s) => document.querySelector(s), LG = window.LiquidGlass;
-const tool = (n, d) => `<button class="tool lg-inner"><svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg><span>${n}</span></button>`;
+const I = {
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  tools: 'M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z',
+  runs: 'M4 5h16v14H4zM7.5 10l2.5 2-2.5 2M12 15h4',
+  send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
+  drive: 'M3 13h18v6H3zM5 13l3-8h8l3 8M7 16h.01M11 16h.01',
+  rename: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+};
+const svg = (d) => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const NAV = [['home', 'Trang chủ', 1], ['tools', 'Công cụ'], ['runs', 'Đang chạy'], ['send', 'Gửi file', 0, 1], ['drive', 'Ổ mạng'], ['rename', 'Đổi tên']];
+const navHtml = NAV.map(([k, t, cur, badge]) => `<a class="lg-item nav-item" href="#" title="${t}" ${cur ? 'aria-current="page"' : ''}>${svg(I[k])}<span>${t}</span>${badge ? '<i class="badge" aria-hidden="true"></i>' : ''}</a>`).join('')
+  + `<a class="nav-user lg-item" href="#" title="Tài khoản"><span class="avatar" aria-hidden="true">JN</span><span>junnio</span></a>`;
+document.querySelectorAll('[data-nav]').forEach((n) => (n.innerHTML = navHtml));
+
 const TOOLS = [['Xuất hoá đơn', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7'], ['Đồng bộ kho', 'M4 12a8 8 0 0 1 14-5l2-2v6h-6l2-2a5 5 0 0 0-9 3M20 12a8 8 0 0 1-14 5l-2 2v-6h6l-2 2a5 5 0 0 0 9-3'], ['Báo cáo tuần', 'M5 20V11M12 20V4M19 20v-6'], ['In tem', 'M7 8V3h10v5M5 8h14v8H5zM8 14h8v7H8z']];
-document.querySelectorAll('[data-tools]').forEach((el) => (el.innerHTML = TOOLS.map(([n, d]) => tool(n, d)).join('')));
+const tools = TOOLS.map(([n, d]) => `<button class="tool lg-inner">${svg(d)}<span>${n}</span></button>`).join('');
+const letter = (l, n) => `<div class="letter lg-inner"><strong>${l}</strong><span class="sub">${n}</span></div>`;
+const CARDS = [
+  ['s4', `<div class="row"><div style="flex:1"><h1>Đã kết nối mạng công ty</h1><p class="sub">junnio-pc · 100.89.0.35</p></div><button class="lg-btn">4 máy online</button></div>`],
+  ['s2', `<h2>Hộp thư</h2><p><strong>3 file mới</strong> từ minh-ketoan</p><div class="row"><button class="lg-btn primary">Mở</button><button class="lg-btn">Bỏ qua</button></div>`],
+  ['s6', `<h2>Ổ mạng</h2><div class="letters">${letter('P:', 'Polym Share')}${letter('R:', 'Polym Release')}${letter('T:', 'Polym Tool')}</div>`],
+  ['s4', `<h2>Công cụ ghim</h2><div class="tools">${tools}</div>`],
+  ['s2', `<h2>Thông báo</h2><p class="sub">Thứ Sáu bảo trì máy chủ từ 18:00, ổ mạng ngắt khoảng 15 phút.</p>`],
+  ['s6', `<div class="row" style="gap:28px;flex-wrap:wrap"><label class="toggle"><input type="checkbox" checked><span>Chạy nền khi đóng cửa sổ</span></label><label class="toggle"><input type="checkbox" checked><span>Nhận file</span></label></div>`],
+];
+// A1: mỗi ô là một tấm kính. A2: đã nằm trong tấm kính lớn nên ô chỉ tô nhẹ, không chồng kính lên kính.
+$('[data-home="pane"]').innerHTML = CARDS.map(([s, h]) => `<section class="card ${s}" data-glass="pane">${h}</section>`).join('');
+$('[data-home="inner"]').innerHTML = CARDS.map(([s, h]) => `<section class="card lg-inner ${s}">${h}</section>`).join('');
 
 const glass = (window.glass = LG.create({ prefs: LG.PRESETS.chuan }));
+
+const shell = $('.a1 .shell'), side = $('.a1 .side'), main = $('.a1 .main');
+let wideWanted = false, sliding = false;
+function sync() {
+  if (sliding || wideWanted === shell.classList.contains('wide')) return;
+  sliding = true;
+  LG.slide({ nav: side, main, glass, change: () => shell.classList.toggle('wide', wideWanted) });
+  setTimeout(() => { sliding = false; sync(); }, 260);
+}
+side.addEventListener('mouseenter', () => { wideWanted = true; sync(); });
+side.addEventListener('mouseleave', () => { wideWanted = false; sync(); });
+side.addEventListener('focusin', () => { wideWanted = true; sync(); });
+side.addEventListener('focusout', (e) => { if (!side.contains(e.relatedTarget)) { wideWanted = false; sync(); } });
+
 let wall = 'nui';
-const VS = { a: 'A · Lưới ô', b: 'B · Khối lớn + danh sách', c: 'C · Chữ trên nền' };
+const LS = { a1: 'A1 · Lưới + cột hover', a2: 'A2 · Một tấm kính (kiểu Drag Box)' };
+const NOTES = {
+  a1: 'Rê chuột vào cột trái: mở rộng, icon trên chữ dưới, tài khoản ở chân cột.',
+  a2: 'Cả cửa sổ là một tấm kính. Trong app, nền "Trong suốt" sẽ cho thấy desktop phía sau như ảnh tham khảo.',
+};
 function draw() {
   const chip = (id, label, on) => `<button class="lg-btn ${on ? 'on' : ''}" data-v="${id}" aria-pressed="${!!on}">${label}</button>`;
-  $('#vs').innerHTML = Object.entries(VS).map(([k, t]) => chip(k, t, document.body.dataset.v === k)).join('');
+  const l = document.body.dataset.l;
+  $('#ls').innerHTML = Object.entries(LS).map(([k, t]) => chip(k, t, l === k)).join('');
   $('#walls').innerHTML = [...Object.entries(LG.SCENE_LABELS), ['tron', 'Không ảnh']].map(([k, t]) => chip(k, t, wall === k)).join('');
   const night = document.documentElement.dataset.theme === 'dark';
   $('#modes').innerHTML = chip('theme', night ? 'Tối' : 'Sáng', night) + chip('flat', 'Phẳng', glass.prefs.panes === 'solid');
+  $('#note').textContent = NOTES[l];
 }
-$('#vs').onclick = (e) => { const v = e.target.dataset.v; if (v) { document.body.dataset.v = v; window.scrollTo(0, 0); draw(); } };
+$('#ls').onclick = (e) => { const v = e.target.dataset.v; if (v) { document.body.dataset.l = v; window.scrollTo(0, 0); draw(); } };
 $('#walls').onclick = (e) => { const v = e.target.dataset.v; if (v) { wall = v; void glass.setWallpaper(v === 'tron' ? {} : LG.scene(v)); draw(); } };
 $('#modes').onclick = (e) => {
   const v = e.target.dataset.v, d = document.documentElement;
@@ -1096,7 +1083,7 @@ $('#modes').onclick = (e) => {
   if (v === 'flat') glass.set({ panes: glass.prefs.panes === 'solid' ? 'liquid' : 'solid' });
   draw();
 };
-$('#fold').onclick = () => LG.slide({ nav: $('.side'), main: $('.main'), glass, change: () => $('.shell').classList.toggle('mini') });
+$('#pick h2').onclick = () => $('#pick').classList.toggle('min');
 document.addEventListener('click', (e) => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
 void glass.setWallpaper(LG.scene(wall));
 draw();
