@@ -1,50 +1,64 @@
-# Bàn giao phiên làm việc — 2026-12-18 (001–010 đã merge; 0.2.4 đã phát hành; E2E 11 đang chờ)
+# Bàn giao phiên làm việc — 2026-12-18 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: spec xong)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- 001–008 đã merge vào `master` (`be1d40f`, 2026-12-14, CI xanh). Người dùng đã bật bảo vệ PR (duyệt PR từ ngoài)
-  và runner tự host. Nhánh hiện tại `010-release-distribution` (mục 4g), tạo từ `009-unslop-ui` (mục 4f).
-- Ổ C: đã dọn (`%TEMP%` < 0,3 GB, gỡ Path of Exile 2 53 GB): còn 76,6 GB trống (2026-12-16). Build/test/log tạm
-  vẫn đặt `TMP`/`TEMP` = `G:/DATA/Project/ProjectCache/polym-launcher/tmp`, `TMPDIR` =
-  `/g/DATA/Project/ProjectCache/polym-launcher/tmp` (memory `temp-off-c-drive`). Còn có thể dọn (chưa làm, người
-  dùng quyết): `hiberfil.sys` 12,8 GB, `WinSxS` 20 GB (DISM), `.gradle` 5,4 GB, bộ cài NVIDIA cũ ~9 GB.
-- `git push` bị auto mode chặn (memory `commit-and-branch` ghi "hỏi trước khi push", ngược với mục 2 ở đây). Đã đề
-  xuất thêm `Bash(rtk git push:*)`, `Bash(git push:*)` vào `autoMode.allow` và sửa memory; người dùng chưa trả lời.
-  Hiện mỗi lần push người dùng cấp quyền từng lệnh. `MEMORY.md` có 2 dòng đầu bị lỗi mã hoá (mojibake), chưa sửa.
-- Plugin `lot-map`: `terminalView = "picture"` trong `~/.claude/settings.json` (người dùng yêu cầu).
-- 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
-  kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận).
-- Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
-  `Polym_0.2.3_x64-setup.exe` (`755`), bản giữ `manifest.20261214-114936.json`. Bản chuẩn của manifest: `/tmp/manifest-023.good`
-  trên server. Bản 0.2.1 đã xoá.
-- Graphify CLI (`uv tool install --python 3.12 graphifyy`) + Obsidian đã cài; vault ở `graphify-out/obsidian/`
-  (thư mục `graphify-out/` nằm trong `.git/info/exclude`). Cập nhật: `graphify update .` rồi
-  `graphify export obsidian --dir graphify-out/obsidian`.
-- Repo trên server (`/disk/polym-launcher`) đang ở nhánh `006-p2p-file-transfer` (chuyển từ `fix/samba-bind-all`,
-  nhánh đó còn commit `e7249bc` chưa push, nội dung đã có ở `master`).
-- 006: E2E một máy (`docs/spikes.md` "E2E của 006"); kịch bản P2P hai máy để kiểm khi chạy production (người dùng
-  chọn). Gateway của 006 đã deploy (backup `/var/backups/polym/20261213-230027`).
-- Việc còn mở khác: 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007: xem mục 4e.
+- `master` ở `c6e2dae` (PR #13 009, PR #14 010 đã merge, CI xanh). Nhánh hiện tại `011-liquid-glass-ui` (mục 4h), tạo
+  từ `handoff-20261218` (2 commit handoff chưa vào `master`). Nhánh `009-unslop-ui`, `010-release-distribution` đã xoá
+  local + remote. Chưa push `handoff-20261218` và `011-liquid-glass-ui`.
+- **E2E 11 của 008 đang chạy**: launcher 0.2.3 mở lúc 00:56 +07 ngày 18 (lúc đó manifest tạm là 0.2.3), rồi manifest
+  trả về 0.2.4. Lần kiểm định kỳ ~06:56 phải hiện toast "Có bản mới" một lần, không popup. Hỏi người dùng có thấy
+  toast không, xem log `%LOCALAPPDATA%\Polym\logs\launcher.<ngày>.log` (dòng `đã kiểm tra bản cập nhật`), rồi ghi vào
+  `docs/spikes.md` "E2E của 008". E2E 9: bỏ (người dùng chọn).
+- Server: 0.2.4 đã phát hành (`Polym_0.2.4_x64-setup.exe`, manifest `min_supported` 0.2.2, bản cũ
+  `manifest.20261218-005409.json`, bản chuẩn `/tmp/manifest-024.good`). Gateway 010 đã deploy (mục 4g). Repo trên
+  server (`/disk/polym-launcher`) ở `master`, có `server/bin/` chưa track.
+- NetBird server 0.85.1 (image `:latest`, nên ghim tag), đã vào `SUPPORTED_NETBIRD_VERSIONS`. Client máy dev 0.85.1.
+- Push nhánh feature: được tự làm (người dùng cho phép, memory `commit-and-branch`). Mở PR, merge: người dùng đã cho
+  phép trong phiên 2026-12-17 cho PR #14; PR sau vẫn hỏi trước. `MEMORY.md` đã sửa lỗi mã hoá.
+- Repo GitHub public, Actions `allowed_actions: selected` (action GitHub + `dtolnay/rust-toolchain@*`,
+  `Swatinem/rust-cache@*`). Thêm action ngoài khác thì CI ra `startup_failure`: người dùng phải thêm vào danh sách.
+- Ổ C: còn ~76 GB trống. Build/test/log tạm vẫn đặt `TMP`/`TEMP` = `G:/DATA/Project/ProjectCache/polym-launcher/tmp`
+  (memory `temp-off-c-drive`).
+- 008: E2E đạt 1–8, 10; 11 đang chạy; 9 bỏ; 12 không đạt khi ngắt lúc đang chép (R7 đã chấp nhận).
+- Việc còn mở khác: 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007: mục 4e. 006: kịch bản P2P hai máy.
 - Thư mục build ở `G:\DATA\Project\ProjectCache\polym-launcher\target` (`.cargo/config.toml` chỉ có trên máy dev, bỏ
   qua qua `.git/info/exclude`). Bộ cài: `<target>\release-launcher\bundle\nsis\`.
-- Server NetBird 0.85.0; client máy dev tự lên 0.85.1. `launcher.toml` server vẫn bản E2E của 005 (21 tool).
+- `launcher.toml` server vẫn bản E2E của 005 (21 tool).
 - `gh` chỉ có trên server. Mở PR qua
   `ssh local 'cd /disk/polym-launcher && gh pr create … --body-file -' < body.md` (cần push nhánh trước). `gh` trên
-  server bản cũ: `gh run list` không có `-s`, lọc bằng `--json conclusion -q`.
-- Skill `no-comment` đã xoá; quy tắc comment gộp vào `~/.claude/CLAUDE.md` mục `# Code comments` (người dùng chọn).
-- `README.md` ở gốc repo: hướng dẫn setup server, build, client, phát hành, xử lý sự cố. `.gitignore` bỏ qua
-  mọi `README.md` trừ `/README.md` (README trong `crates/polym-core/tests/fixtures/` chỉ có trên máy dev).
-- **Sự cố 2026-12-15**: image `netbirdio/netbird-server:latest` tự lên **0.85.1** (23:07Z ngày 14), PAT của
-  gateway bị từ chối (`token invalid`) nên mọi lời gọi gateway trả `503 UPSTREAM_UNAVAILABLE`, ổ mạng báo
-  `SMB_AUTH`. Người dùng đã tạo PAT mới (`/etc/polym/pat`, 22:26 +07) và restart gateway; `/me`, `/peers` trả 200.
-  `server/install.sh` giờ dừng ở preflight vì 0.85.1 chưa có trong `SUPPORTED_NETBIRD_VERSIONS`
-  (`server/lib/preflight.sh:4`): cần chạy lại spike cho 0.85.1 rồi thêm vào danh sách (hỏi người dùng). Nên ghim
-  tag image thay vì `:latest`.
-- Graphify: skill đã cài cho Claude Code (`graphify install --platform claude`, `~/.claude/skills/graphify/`).
-  `graphify update .` (chỉ code) không thấy thay đổi. `/graphify --update` dừng trước bước semantic: cache
-  semantic trượt cả 132 file tài liệu/ảnh (~21 subagent), đang chờ người dùng chọn chỉ README hay trích lại hết.
+  server bản cũ: `gh run list` không có `-s`, lọc bằng `--json conclusion -q`. Run `startup_failure` không rerun được:
+  đóng rồi mở lại PR (`gh pr close N && gh pr reopen N`).
+- Quy tắc comment ở `~/.claude/CLAUDE.md` mục `# Code comments`. `README.md` ở gốc repo: setup server, build, client,
+  phát hành, xử lý sự cố.
+- Graphify CLI + Obsidian đã cài (`graphify-out/` trong `.git/info/exclude`); hook commit dựng lại đồ thị ở nền.
+  `/graphify --update` semantic đang chờ người dùng chọn (chỉ README hay trích lại hết). Phiên 2026-12-17/18 không
+  dùng graphify.
+- Plugin `lot-map`: `terminalView = "picture"` trong `~/.claude/settings.json` (người dùng yêu cầu).
+
+## 4h. 011-liquid-glass-ui: giao diện kính lỏng (2026-12-18)
+
+Nhánh `011-liquid-glass-ui`. Spec xong: `specs/011-liquid-glass-ui/spec.md` (Clarifications 5 câu, FR-001–FR-020,
+SC-001–SC-008), checklist đạt. Số 011 (bỏ qua 010 để khỏi trùng tên nhánh `010-release-distribution`).
+`.specify/feature.json` trỏ 011 (file bị gitignore).
+
+Quyết định:
+- Dùng skill `liquid-glass` (bộ web: `liquid-glass.js`, `liquid-glass.css`, `canh-nen.js` trong thư mục skill
+  `assets/`; chép vào dự án, không viết lại bộ vẽ). Thông số khởi đầu `PRESETS.chuan`.
+- Kính bật sẵn cho mọi người; tự về phẳng khi không có tăng tốc đồ họa, bộ vẽ lỗi, High Contrast, hệ điều hành giảm
+  trong suốt. Mục "Giao diện" ở màn Tài khoản (Phẳng/Kính, độ mờ, nền, Về mặc định), lưu theo máy.
+- Nền: 4 cảnh có sẵn (ngày/đêm), "Không ảnh" (dải chuyển màu trong cửa sổ), "Trong suốt" (Mica/Acrylic, kính chỉ mờ,
+  không bẻ cong; máy không hỗ trợ thì tắt lựa chọn).
+- Bố cục A1 (`specs/011-liquid-glass-ui/mockup-home.html`, mở bằng Edge): thanh trạng thái kính trên cùng; cột trái
+  thu gọn 64 px chỉ icon, rê chuột/focus mở 108 px với icon trên chữ dưới, tài khoản (avatar + tên) ở chân cột;
+  Trang chủ là lưới ô kính 6 cột. Các màn khác giữ bố cục 009, chỉ đổi chất liệu.
+- Nguồn mockup chưa gộp: scratchpad phiên cũ (`mock/home.html`), có thể mất; bản gộp trong repo là đủ. Gộp lại bằng
+  `python -I <skill>/scripts/gop_trang.py home.html out.html`.
+
+Việc tiếp theo: `/speckit-plan` cho 011 (đọc `references/ky-thuat.md` của skill trước khi nối vào app: trang cuộn
+trong khối riêng `main`, menu thu/mở dùng `LiquidGlass.slide`), rồi tasks, implement. Kiểm bằng mắt sáng/tối, 2 nền,
+cuộn 300 px, hộp thoại mở, không WebGL; độ mượt phải nhờ người dùng thử trên máy thật.
 
 ## 4e. 007-rename-device: đã làm và việc còn lại
 
@@ -158,7 +172,7 @@ Commit trên máy dev chạy hook graphify dựng lại đồ thị ở nền (l
 
 ## 4g. CI và 010-release-distribution (2026-12-16)
 
-Nhánh `010-release-distribution` (từ `009-unslop-ui`, nên mang theo commit của PR #13), **chưa push**, chưa có PR.
+Nhánh `010-release-distribution` (từ `009-unslop-ui`): PR #14 đã merge (`c6e2dae`), nhánh đã xoá.
 Commit: `0acb122` (trang tải công khai + nút "Tải NetBird"), `50f593d` (workflow `release`).
 
 CI (`gateway.yml`, `launcher.yml`):
