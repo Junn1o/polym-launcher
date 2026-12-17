@@ -36,7 +36,7 @@ Client Windows: NetBird client chính thức + Polym Launcher (Tauri 2) + polym-
 - Debian 12, x86_64, quyền root. Script từ chối bản Debian khác.
 - NetBird self-hosted chạy bằng Docker Compose: container `netbird-server` (management, signal, relay, Dex
   gộp chung), dashboard, và Traefik.
-  - Phiên bản đã kiểm chứng: **0.84.0, 0.85.0** (`server/lib/preflight.sh`). Nên ghim tag image, không dùng
+  - Phiên bản đã kiểm chứng: **0.84.0, 0.85.0, 0.85.1** (`server/lib/preflight.sh`). Nên ghim tag image, không dùng
     `:latest`, để NetBird không tự lên bản chưa kiểm.
   - Traefik có entryPoint `websecure`, certResolver `letsencrypt`, đọc file provider dynamic (mặc định
     `/home/junnio/netbird/traefik-dynamic.yaml`, bind-mount một file).
@@ -219,7 +219,7 @@ Thêm `--json` để lấy kết quả một dòng. Thêm admin vào group `poly
 
 **Nâng cấp NetBird:** chạy lại các spike trong [`docs/spikes.md`](docs/spikes.md) trên bản mới, rồi thêm
 version vào `SUPPORTED_NETBIRD_VERSIONS` trong `server/lib/preflight.sh`. Bỏ qua tạm thời (chưa kiểm chứng):
-`sudo SUPPORTED_NETBIRD_VERSIONS="0.84.0 0.85.0 <bản mới>" ./server/install.sh`.
+`sudo SUPPORTED_NETBIRD_VERSIONS="0.84.0 0.85.0 0.85.1 <bản mới>" ./server/install.sh`.
 
 ## Build launcher
 
@@ -260,8 +260,12 @@ npm --prefix launcher test
 
 ## Cài trên máy client
 
+Gửi người dùng link `https://<domain>/polym/download/` (công khai, không cần VPN) cùng link mời. Trang có link tải
+NetBird, bộ cài Polym mới nhất theo `manifest.json` (`/polym/download/windows`, `/polym/download/fedora`) và các bước dưới.
+
 1. Cài NetBird client bản chính thức cho Windows.
-2. Chạy `Polym_<version>_x64-setup.exe`. Không cần quyền admin.
+2. Chạy `Polym_<version>_x64-setup.exe`. Không cần quyền admin. Bộ cài chưa ký Authenticode: Windows báo
+   "Windows protected your PC" thì bấm "More info", rồi "Run anyway".
 3. Mở Polym:
    - Tài khoản local: chọn "Đăng ký", dán link mời từ `polym-admin invite`, đặt mật khẩu.
    - Tài khoản Google: bấm "Đăng nhập", xác thực trên trình duyệt, rồi bấm "Đây là tôi" ở danh sách chờ duyệt.
@@ -272,8 +276,28 @@ cập nhật" ở mục Tài khoản.
 
 ## Phát hành bản mới
 
-Trên máy build Windows có khoá ký, sau khi tăng version workspace (`Cargo.toml`, rồi `cargo update -q --workspace`)
-và commit:
+Tăng version workspace (`Cargo.toml`, rồi `cargo update -q --workspace`), commit và merge vào `master`.
+
+### Qua GitHub Actions (workflow `release`)
+
+Khoá ký chỉ nằm trên server; GitHub build bộ cài, runner trên server ký và phát hành.
+
+Chuẩn bị một lần trên server (user chạy runner phải đọc được, `0600`; thiếu file thì Docker tạo thư mục rỗng cùng tên):
+
+```sh
+sudo install -m 600 -o junnio -g junnio updater.key /etc/polym/updater.key
+printf '%s' '<mật khẩu khoá>' | sudo install -m 600 -o junnio -g junnio /dev/stdin /etc/polym/updater.pass
+```
+
+Trên GitHub: Settings → Environments → tạo `release`, bật "Required reviewers" và giới hạn nhánh `master`.
+
+Phát hành: Actions → `release` → "Run workflow" trên `master`, nhập `min_supported` và ghi chú. Workflow từ chối nếu
+tag `v<version>` đã có. Xong thì có tag `v<version>`, bộ cài và `manifest.json` mới ở `/disk/polym/release/launcher/`;
+log bước "Publish" in lệnh rollback.
+
+### Từ máy dev
+
+Trên máy build Windows có khoá ký:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\release.ps1 `

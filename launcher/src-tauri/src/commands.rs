@@ -836,6 +836,14 @@ pub fn update_blockers(ctx: State<'_, Ctx>) -> Blockers {
     Blockers { transfers, tools }
 }
 
+#[tauri::command]
+pub fn download_page_open(app: AppHandle, ctx: State<'_, Ctx>) {
+    let url = format!("https://{}/polym/download/", ctx.handle.deps().site.domain);
+    if let Err(e) = app.opener().open_url(url, None::<&str>) {
+        tracing::warn!(error = %e, "không mở được trình duyệt");
+    }
+}
+
 // specs/008 research R10: Fedora downloads the RPM in the browser.
 #[tauri::command]
 pub fn update_open_download(app: AppHandle, ctx: State<'_, Ctx>) -> Result<(), LauncherError> {

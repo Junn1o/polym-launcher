@@ -22,7 +22,7 @@ pub fn valid_file_name(name: &str) -> bool {
         && !Path::new(name).is_absolute()
 }
 
-async fn serve(dir: &Path, name: &str, req: Request) -> ApiResult<Response> {
+pub(crate) async fn serve(dir: &Path, name: &str, req: Request) -> ApiResult<Response> {
     let resp = ServeFile::new(dir.join(name)).oneshot(req).await.map_err(|_| ApiError::internal())?;
     if resp.status() == StatusCode::NOT_FOUND {
         return Err(ApiError::not_found("Không có file này"));

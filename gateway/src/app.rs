@@ -11,6 +11,7 @@ pub const PRIVATE_BODY_LIMIT: usize = 64 * 1024;
 pub fn onboard_router(state: AppState) -> Router {
     Router::new()
         .nest(ONBOARD_PREFIX, crate::onboard::routes())
+        .merge(crate::download::routes())
         .layer(DefaultBodyLimit::max(ONBOARD_BODY_LIMIT))
         .layer(TraceLayer::new_for_http())
         .with_state(state)

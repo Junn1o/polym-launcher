@@ -74,9 +74,20 @@ jobs:
 
   fedora:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    container: fedora:41
+    # Off for now: dnf install on the server takes ~50 min; turn back on with a prebuilt image.
+    if: false && needs.changes.outputs.code == 'true'
+    runs-on: [self-hosted, Linux, X64]
+    container:
+      image: fedora:41
+      volumes:
+        - /disk/project/docker/ci-cache/fedora41:/ci-cache
+      # The runner shares the server with NetBird, the gateway and Samba.
+      options: --cpus=4 --memory=8g
+    env:
+      CARGO_HOME: /ci-cache/cargo
+      RUSTUP_HOME: /ci-cache/rustup
+      CARGO_TARGET_DIR: /ci-cache/target
+      CARGO_BUILD_JOBS: "4"
     steps:
       - name: Install build dependencies
         run: >
@@ -85,15 +96,16 @@ jobs:
           dbus-daemon gnome-keyring
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
       - run: npm ci --prefix launcher
       - run: cargo test -p polym-pwpolicy -p polym-names -p polym-core
       - name: Secret Service round trip (recovery key store)
         run: >
           dbus-run-session -- sh -c 'printf ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null
           && cargo test -p polym-launcher keystore -- --ignored'
-      - run: npm --prefix launcher run tauri build -- --bundles rpm -- --profile release-launcher
-      - uses: actions/upload-artifact@v4
+      - if: github.event_name == 'push'
+        run: npm --prefix launcher run tauri build -- --bundles rpm -- --profile release-launcher
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
         with:
           name: polym-launcher-fedora
-          path: target/release-launcher/bundle/rpm/*.rpm
+          path: /ci-cache/target/release-launcher/bundle/rpm/*.rpm

@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Step 8: onboard route in the Traefik dynamic file (FR-053, research R11).
+# Step 8: onboard and download routes in the Traefik dynamic file (FR-053, research R11).
 
 TRAEFIK_BEGIN="# BEGIN polym"
 TRAEFIK_END="# END polym"
@@ -27,17 +27,18 @@ https_code() {
 }
 
 traefik_checks_pass() {
-    local health api dash
+    local health download api dash
     for _ in $(seq 1 15); do
         health="$(https_code /polym/onboard/health)"
+        download="$(https_code /polym/download/)"
         api="$(https_code /api/users)"
         dash="$(https_code /)"
-        if [ "$health" = 200 ] && [ "$api" = 401 ] && [ "$dash" = 200 ]; then
+        if [ "$health" = 200 ] && [ "$download" = 200 ] && [ "$api" = 401 ] && [ "$dash" = 200 ]; then
             return 0
         fi
         sleep 2
     done
-    warn "kiểm tra Traefik: health=$health /api/users=$api /=$dash (cần 200/401/200)"
+    warn "kiểm tra Traefik: health=$health download=$download /api/users=$api /=$dash (cần 200/200/401/200)"
     return 1
 }
 
@@ -93,5 +94,5 @@ step_traefik() {
         rm -f "$hashfile"
         fail "route mới không qua kiểm tra; đã khôi phục $file"
     fi
-    ok "Traefik: onboard 200, /api/users 401, dashboard 200"
+    ok "Traefik: onboard 200, download 200, /api/users 401, dashboard 200"
 }

@@ -18,7 +18,7 @@ thiểu 800×560, theme theo hệ thống.
 | Màn | Hành động chính | Nội dung |
 |---|---|---|
 | Đang kiểm tra | — | "Đang kiểm tra…" |
-| Chưa cài NetBird | "Copy thông tin gửi admin" | "Máy chưa cài NetBird. Hãy liên hệ admin"; nút phụ "Thử lại" |
+| Chưa cài NetBird | "Thử lại" | "Máy chưa cài NetBird. Hãy tải và cài NetBird rồi bấm Thử lại"; nút "Tải NetBird" mở `https://<domain>/polym/download/` |
 | Chào | "Đăng nhập" | Nút phụ "Đăng ký bằng link mời". `notice`: "Phiên đăng nhập đã hết. Hãy đăng nhập lại" / "Đăng nhập chưa xong. Hãy thử lại" |
 | Đăng ký – nhập mã | "Tiếp tục" | Ô "Dán link mời hoặc mã mời"; nút phụ "Quay lại" |
 | Đăng ký – đặt mật khẩu | "Tạo tài khoản" | Email, tên, "Người mời: …", "Hạn dùng: dd/MM/yyyy HH:mm"; hai ô "Mật khẩu", "Nhập lại mật khẩu"; danh sách điều kiện |
@@ -64,7 +64,7 @@ liên kết "Copy thông tin gửi admin". Cột "Nút chính" cho biết nút n
 | `NO_NETWORK` | "Không kết nối được tới máy chủ. Hãy kiểm tra mạng Internet" | "Thử lại" | Lặp lại thao tác lỗi |
 | `SERVER_ERROR` | "Máy chủ đang gặp lỗi. Hãy thử lại sau ít phút" | "Thử lại" | Lặp lại thao tác lỗi |
 | `UPSTREAM_UNAVAILABLE` | "Máy chủ đang bận. Hãy thử lại sau ít phút" | "Thử lại" | Lặp lại thao tác lỗi |
-| `NETBIRD_NOT_INSTALLED` | "Máy chưa cài NetBird. Hãy liên hệ admin" | "Copy thông tin gửi admin" | Kiểm tra lại từ đầu (`Starting`) |
+| `NETBIRD_NOT_INSTALLED` | "Máy chưa cài NetBird. Hãy tải và cài NetBird rồi bấm Thử lại" | "Thử lại" | Kiểm tra lại từ đầu (`Starting`) |
 | `NETBIRD_CLI_FAILED` | "Không chạy được NetBird trên máy này" | "Thử lại" | Kiểm tra lại từ đầu |
 | `LOGIN_TIMEOUT` | "Quá 5 phút mà chưa đăng nhập xong" | "Thử lại" | Chạy lại đăng nhập |
 | `LOGIN_FAILED` | "Đăng nhập không thành công. Hãy kiểm tra email và mật khẩu" | "Thử lại" | Chạy lại đăng nhập |

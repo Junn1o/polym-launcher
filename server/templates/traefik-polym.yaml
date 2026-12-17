@@ -8,6 +8,13 @@ http:
       tls:
         certResolver: letsencrypt
       priority: 200
+    polym-download:
+      rule: "Host(`__DOMAIN__`) && (Path(`/polym/download`) || PathPrefix(`/polym/download/`))"
+      entryPoints: [websecure]
+      service: polym-gateway
+      tls:
+        certResolver: letsencrypt
+      priority: 200
   services:
     polym-gateway:
       loadBalancer:

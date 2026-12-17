@@ -1,11 +1,19 @@
-# Bàn giao phiên làm việc — 2026-12-15 tối (001–008 đã merge, 009-unslop-ui ở PR #13, đã push)
+# Bàn giao phiên làm việc — 2026-12-16 (001–008 đã merge; 009 ở PR #13; 010-release-distribution chưa push)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- 001–008 đã merge vào `master` (`be1d40f`, 2026-12-14, CI xanh). `master` không bật branch protection.
-  Nhánh hiện tại `009-unslop-ui` (mục 4f). Feature kế tiếp tạo nhánh mới từ `master`.
+- 001–008 đã merge vào `master` (`be1d40f`, 2026-12-14, CI xanh). Người dùng đã bật bảo vệ PR (duyệt PR từ ngoài)
+  và runner tự host. Nhánh hiện tại `010-release-distribution` (mục 4g), tạo từ `009-unslop-ui` (mục 4f).
+- Ổ C: đã dọn (`%TEMP%` < 0,3 GB, gỡ Path of Exile 2 53 GB): còn 76,6 GB trống (2026-12-16). Build/test/log tạm
+  vẫn đặt `TMP`/`TEMP` = `G:/DATA/Project/ProjectCache/polym-launcher/tmp`, `TMPDIR` =
+  `/g/DATA/Project/ProjectCache/polym-launcher/tmp` (memory `temp-off-c-drive`). Còn có thể dọn (chưa làm, người
+  dùng quyết): `hiberfil.sys` 12,8 GB, `WinSxS` 20 GB (DISM), `.gradle` 5,4 GB, bộ cài NVIDIA cũ ~9 GB.
+- `git push` bị auto mode chặn (memory `commit-and-branch` ghi "hỏi trước khi push", ngược với mục 2 ở đây). Đã đề
+  xuất thêm `Bash(rtk git push:*)`, `Bash(git push:*)` vào `autoMode.allow` và sửa memory; người dùng chưa trả lời.
+  Hiện mỗi lần push người dùng cấp quyền từng lệnh. `MEMORY.md` có 2 dòng đầu bị lỗi mã hoá (mojibake), chưa sửa.
+- Plugin `lot-map`: `terminalView = "picture"` trong `~/.claude/settings.json` (người dùng yêu cầu).
 - 008: T001–T049 xong. E2E ở `docs/spikes.md` "E2E của 008": đạt 1–8, 10; 9 đã sửa nhưng chưa E2E lại; 11 chưa
   kiểm E2E; 12 không đạt khi ngắt lúc đang chép (rủi ro R7 đã chấp nhận).
 - Máy dev chạy launcher 0.2.3. Server: `/disk/polym/release/launcher/` có manifest 0.2.3 (`min_supported` 0.2.2),
@@ -127,6 +135,9 @@ Phiên tối 2026-12-15 (commit `de845a6..bc8f48c`, đã push vào PR #13, chưa
   - `Home.svelte` nút điều hướng thiếu `aria-current="page"`.
   - Hỏi trước: bấm chữ cái ổ ở Trang chủ mở thẳng Explorer khi ổ đã kết nối (hiện sang màn Ổ mạng).
 
+Phiên 2026-12-16: `a8ad8b7` (CI bỏ qua push chỉ sửa tài liệu) đã push vào PR #13. `2225875` (job Linux sang runner
+tự host) commit trên `009-unslop-ui` nhưng **chưa push**; nằm luôn trong `010-release-distribution`.
+
 Việc còn lại:
 1. PR #13 `009-unslop-ui` -> `master` đã mở, chờ CI và review.
 2. Màn chào còn trống: cần tên/logo công ty từ `launcher.toml` (cơ chế chưa có), hỏi chủ dự án.
@@ -144,6 +155,69 @@ Ghi chú:
 
 `.gitattributes` có dòng `graphify-out/graph.json merge=graphify` (người dùng chọn giữ, commit `809d18f` trong PR #12).
 Commit trên máy dev chạy hook graphify dựng lại đồ thị ở nền (log `%USERPROFILE%\.cache\graphify-rebuild.log`).
+
+## 4g. CI và 010-release-distribution (2026-12-16)
+
+Nhánh `010-release-distribution` (từ `009-unslop-ui`, nên mang theo commit của PR #13), **chưa push**, chưa có PR.
+Commit: `0acb122` (trang tải công khai + nút "Tải NetBird"), `50f593d` (workflow `release`).
+
+CI (`gateway.yml`, `launcher.yml`):
+- `push` chỉ chạy trên `master`; `paths` thêm `"!**/*.md"`; `concurrency` huỷ run cũ.
+- Job `changes` (`ubuntu-latest`) so `github.event.before` với head của PR; push vào PR không đụng file build thì
+  các job build bị bỏ qua. Lý do: `pull_request` lọc `paths` theo cả diff PR so với `master`. Để `changes` trên GitHub
+  vì job chạy thẳng trên host dùng chung `_work` với job container (file root) sẽ hỏng checkout.
+- Job Linux (`rust`, `server-scripts`, `fedora`) chạy `runs-on: [self-hosted, Linux, X64]`, vẫn trong container.
+  `windows` giữ `windows-latest` (test Win32, bộ cài).
+- Runner: `polym-launcher` trên server, service systemd `actions.runner.Junn1o-polym-launcher.polym-launcher`, thư mục
+  `/disk/project/actions-runner`, user `junnio` (group `docker`, `sudo`). Server có 3 runner khác cho repo khác. Server
+  không có `cargo`; gateway chạy thẳng bằng systemd (`/usr/local/bin/polym-gateway`), không qua Docker.
+- Giảm tải server (2026-12-17, chưa chạy thử trên runner): job trên runner bỏ `Swatinem/rust-cache`, mount
+  `/disk/project/docker/ci-cache/<image>` vào `/ci-cache` (`CARGO_HOME`, `CARGO_TARGET_DIR`, Fedora thêm `RUSTUP_HOME`);
+  `--cpus=4 --memory=8g`, `CARGO_BUILD_JOBS=4` (server 8 nhân, 31 GB, chung với NetBird/gateway/Samba). Build release
+  gateway và RPM chỉ chạy khi `push` lên `master`: artifact `polym-gateway-linux-x86_64` chỉ có ở run của `master`.
+  Workflow `release` dùng cache riêng `release-*` (job PR ghi vào cache CI, `publish` có khoá ký). `/disk/project/docker/ci-cache`
+  chủ `junnio`, `755`, đã bỏ ACL; thư mục con do Docker tạo (root). Cache không tự dọn: theo dõi dung lượng.
+- Job `fedora` của `launcher.yml` tắt (`if: false && …`) và `release` mặc định `rpm: false` (2026-12-18, người dùng
+  chọn): `dnf install` trên server mất ~49 phút. Bật lại khi có image dựng sẵn.
+- Đề xuất chưa làm: image Fedora dựng sẵn thư viện (bỏ `dnf install` mỗi lần), job `lint` nhanh, dọn Docker định kỳ.
+
+Trang tải (bước 1, 2):
+- `gateway/src/download.rs`, gắn vào `onboard_router` bằng `merge` (axum 0.8: `/` lồng trong `nest` không khớp
+  đường dẫn có `/` cuối). `/polym/download` và `/polym/download/`: HTML (link NetBird
+  `https://pkgs.netbird.io/windows/msi/x64`, docs Linux, bản mới nhất theo `manifest.json`, hướng dẫn "Run anyway",
+  link mời). `/polym/download/windows|fedora`: file manifest trỏ tới, `content-disposition: attachment`; tên qua
+  `valid_file_name`. Test `gateway/tests/contract_download.rs`.
+- Traefik: router `polym-download` trong `server/templates/traefik-polym.yaml`; `traefik_checks_pass` cần thêm
+  `/polym/download/` = 200.
+- Launcher: lệnh `download_page_open` mở `https://<domain>/polym/download/`; `NotInstalled.svelte` có nút "Tải NetBird";
+  `NETBIRD_NOT_INSTALLED` giờ "Máy chưa cài NetBird. Hãy tải và cài NetBird rồi bấm Thử lại", nút chính "Thử lại".
+  Spec 002 `contracts/ui-screens.md` đã sửa. Chưa xem nút trên app thật.
+- Kiểm: gateway clippy + 15 bộ test xanh; launcher clippy, svelte-check 0, vitest 37/37. Bats chạy local trên Git
+  Bash: 21 ok, ca 6 và 12 không đạt (ca 6 do `chmod` không có tác dụng trên NTFS; ca 12 chưa xem, chưa so với trước
+  thay đổi). Để CI Debian kiểm.
+- Deploy (người dùng, sudo): lấy artifact `polym-gateway-linux-x86_64` bằng `gh run download`, rồi
+  `sudo ./server/install.sh --bin-dir <dir>`. **Chặn**: preflight từ chối NetBird 0.85.1 (mục 1).
+
+Workflow `release` (bước 3, người dùng chọn cách B: khoá chỉ nằm trên server):
+- `workflow_dispatch` trên `master`, input `min_supported`, `notes`, `rpm`. `version` (đọc `Cargo.toml`, từ chối nếu
+  tag `v<version>` đã có) -> `windows` (build NSIS không ký) + `fedora` (RPM, runner) -> `publish` (runner, Environment
+  `release`, container `rust:1-bookworm` mount `/etc/polym/updater.key`, `/etc/polym/updater.pass` chỉ đọc và
+  `/disk/polym/release/launcher`): `tauri signer sign`, `release_manifest`, lưu manifest cũ, chép (`755`/`644`), đổi tên
+  manifest, gắn tag.
+- Người dùng cần làm: chép khoá + mật khẩu lên server (`0600`, chủ `junnio`; lệnh ở README), tạo Environment `release`
+  có Required reviewers + giới hạn `master`, giữ bản sao offline của khoá. Không bao giờ đọc file khoá riêng.
+- Chưa chạy thử (chỉ chạy được sau khi merge vào `master`); chưa thử `tauri signer sign` với Node 18 của Debian.
+- `scripts/release.ps1` giữ làm đường dự phòng. README mục "Phát hành bản mới" và "Cài trên máy client" đã sửa.
+
+Ký và build (2026-12-17, người dùng chọn): làm xong trên Windows trước, Linux sau. Máy dev dual boot Win 11 + Linux.
+Hướng đang bàn: CI build gói, máy dev chỉ tải artifact về và ký (khoá trên USB, không để trên server, bỏ job
+`publish`); chưa chốt. Build NSIS trên Linux cần sửa `launcher/scripts/helper.mjs` (thoát khi không phải win32, lấy
+triple của host) + mingw-w64, `nsis`, target `x86_64-pc-windows-gnu`; chưa làm.
+
+Việc tiếp theo:
+1. Push `009-unslop-ui` (`2225875`) và `010-release-distribution`; hỏi người dùng trước khi mở PR 010.
+2. Spike NetBird 0.85.1, thêm vào `SUPPORTED_NETBIRD_VERSIONS` (hỏi người dùng), rồi deploy gateway + Traefik.
+3. Sau merge: chạy thử workflow `release` cho 0.2.4 (kèm E2E kịch bản 9, 11 của 008).
 
 ## 4d. 008-launcher-self-update: đã làm và việc còn lại
 
@@ -418,7 +492,7 @@ Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.
   mọi tiến trình local khi chạy kiểu này: chỉ dùng lúc test.
 - Ép relay: người dùng chạy (admin) `netbird service reconfigure --service-env NB_FORCE_RELAY=true` / `=false`;
   sau đó daemon Idle, launcher về Welcome, bấm "Đăng nhập".
-- bats local: `npm i bats@1.11.0` vào scratchpad rồi `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối>`.
+- bats local (đặt `TMPDIR` trên G:, xem mục 1): `npm i bats@1.11.0` vào thư mục tạm rồi `bash <dir>/node_modules/bats/bin/bats <đường dẫn tuyệt đối>`.
 - Bit thực thi: `git update-index --chmod=+x <file>`.
 - Skill `netbird-docs` tra docs NetBird ở `../docs/netbird-docs` (không có `Claude.md` trong skill; đọc
   `CLAUDE.md` của repo docs rồi grep `src/pages/`). Server 0.85.0, client máy dev 0.85.0.

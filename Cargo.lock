@@ -3732,7 +3732,7 @@ dependencies = [
 
 [[package]]
 name = "polym-core"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3764,7 +3764,7 @@ dependencies = [
 
 [[package]]
 name = "polym-gateway"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "anyhow",
  "argon2",
@@ -3800,7 +3800,7 @@ dependencies = [
 
 [[package]]
 name = "polym-helper"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "embed-resource",
  "polym-names",
@@ -3809,7 +3809,7 @@ dependencies = [
 
 [[package]]
 name = "polym-launcher"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "async-trait",
  "keyring",
@@ -3838,21 +3838,21 @@ dependencies = [
 
 [[package]]
 name = "polym-names"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "polym-pwpolicy"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "polym-toolcfg"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "serde",
  "toml 0.9.12+spec-1.1.0",
