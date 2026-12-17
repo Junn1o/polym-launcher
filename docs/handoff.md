@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-18 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: spec xong)
+# Bàn giao phiên làm việc — 2026-12-18 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: đang implement, 20/41 task)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -39,26 +39,46 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 ## 4h. 011-liquid-glass-ui: giao diện kính lỏng (2026-12-18)
 
-Nhánh `011-liquid-glass-ui`. Spec xong: `specs/011-liquid-glass-ui/spec.md` (Clarifications 5 câu, FR-001–FR-020,
-SC-001–SC-008), checklist đạt. Số 011 (bỏ qua 010 để khỏi trùng tên nhánh `010-release-distribution`).
-`.specify/feature.json` trỏ 011 (file bị gitignore).
+Nhánh `011-liquid-glass-ui` (đã push). Spec, plan, tasks xong: `specs/011-liquid-glass-ui/` (`plan.md`, `research.md`
+R1–R10, `data-model.md`, `contracts/appearance-ipc.md`, `contracts/glass-layers.md`, `quickstart.md` 18 kịch bản,
+`tasks.md` 41 task). `.specify/feature.json` trỏ 011 (gitignore). Số 011 (bỏ 010 để khỏi trùng nhánh cũ).
 
-Quyết định:
-- Dùng skill `liquid-glass` (bộ web: `liquid-glass.js`, `liquid-glass.css`, `canh-nen.js` trong thư mục skill
-  `assets/`; chép vào dự án, không viết lại bộ vẽ). Thông số khởi đầu `PRESETS.chuan`.
-- Kính bật sẵn cho mọi người; tự về phẳng khi không có tăng tốc đồ họa, bộ vẽ lỗi, High Contrast, hệ điều hành giảm
-  trong suốt. Mục "Giao diện" ở màn Tài khoản (Phẳng/Kính, độ mờ, nền, Về mặc định), lưu theo máy.
-- Nền: 4 cảnh có sẵn (ngày/đêm), "Không ảnh" (dải chuyển màu trong cửa sổ), "Trong suốt" (Mica/Acrylic, kính chỉ mờ,
-  không bẻ cong; máy không hỗ trợ thì tắt lựa chọn).
-- Bố cục A1 (`specs/011-liquid-glass-ui/mockup-home.html`, mở bằng Edge): thanh trạng thái kính trên cùng; cột trái
-  thu gọn 64 px chỉ icon, rê chuột/focus mở 108 px với icon trên chữ dưới, tài khoản (avatar + tên) ở chân cột;
-  Trang chủ là lưới ô kính 6 cột. Các màn khác giữ bố cục 009, chỉ đổi chất liệu.
-- Nguồn mockup chưa gộp: scratchpad phiên cũ (`mock/home.html`), có thể mất; bản gộp trong repo là đủ. Gộp lại bằng
-  `python -I <skill>/scripts/gop_trang.py home.html out.html`.
+Quyết định (spec/plan):
+- Bộ web skill `liquid-glass` chép nguyên vào `launcher/src/vendor/liquid-glass/` (không sửa), thông số `PRESETS.chuan`.
+- Mặc định HTML phẳng; kính chỉ bật khi lựa chọn là Kính + WebGL2 có tăng tốc (`failIfMajorPerformanceCaveat`) + không
+  High Contrast + không giảm trong suốt (media query và registry `EnableTransparency`). Mất ngữ cảnh WebGL → phẳng tới
+  hết phiên.
+- Nền: 4 cảnh (`nui` mặc định), "Không ảnh" (`none`), "Trong suốt" (`transparent`: Mica qua `set_effects`, chỉ
+  Windows 11, kính chỉ CSS `noWebGL`, panes `solid` đặc 90 %, `clear` 0; test minFill chứng minh ≥ 4,5:1 trên desktop
+  trắng/đen).
+- Bố cục A1 (`mockup-home.html`): bar kính trên cùng; rail trái 64 px / 108 px khi hover/focus (icon trên chữ dưới,
+  tài khoản ở chân); Trang chủ lưới ô 6 cột. Màn khác giữ bố cục 009, chỉ đổi chất liệu.
 
-Việc tiếp theo: `/speckit-plan` cho 011 (đọc `references/ky-thuat.md` của skill trước khi nối vào app: trang cuộn
-trong khối riêng `main`, menu thu/mở dùng `LiquidGlass.slide`), rồi tasks, implement. Kiểm bằng mắt sáng/tối, 2 nền,
-cuộn 300 px, hộp thoại mở, không WebGL; độ mượt phải nhờ người dùng thử trên máy thật.
+Đã làm (commit `bfdb74c`, tasks đánh [X]: T001–T009, T021–T026, T029–T033):
+- Rust: `Appearance {mode, blur, wallpaper}` trong `settings.rs` (deserialize lỏng: hỏng thì chỉ appearance về mặc
+  định, test `appearance_defaults_cleans_and_round_trips`); `src/appearance.rs` (`caps()`, `apply_effects()`); lệnh
+  `appearance_get/set/caps`; áp Mica lúc khởi động và trong `show_main`. `tauri.windows.conf.json` thêm
+  `"transparent": true` (file này có sẵn `build`/`externalBin`, đã giữ nguyên). Clippy sạch.
+- Web: `lib/appearance.ts` (thuần: `decideMode`, `machineBlock`, `sanitize`, chữ giải thích, hằng nền Trong suốt),
+  `lib/appearance.svelte.ts` (store `look`, `startAppearance`, `setAppearance`, `resetAppearance`, `currentGlass`),
+  `tests/appearance.test.ts` (6 test). `App.svelte` gọi `startAppearance()` (host = `body`). `app.css` nối token +
+  kiểu phẳng cho `[data-glass]` + nền trong suốt + forced-colors.
+- Bẫy: Vite 8 (lightningcss) không minify được `::picker(select)::-webkit-scrollbar` của vendor → `main.ts` nạp CSS
+  vendor bằng `?raw` rồi chèn `<style>`. Không sửa vendor.
+
+Trạng thái hiện tại của giao diện: kính đã bật được nhưng CHƯA có màn nào gắn `data-glass`, nên chữ 009 nằm thẳng
+trên hình nền (chưa đạt tương phản). Chưa chạy `tauri dev` để nhìn.
+
+Việc tiếp theo (theo `tasks.md`):
+1. T010 khung `App.svelte`: main cuộn riêng, host = khối nội dung trong main (đổi `startAppearance(el)`), StatusBar bar
+   (T011).
+2. T012–T014 rail + `LiquidGlass.slide` (dùng `currentGlass()`, `flushSync`), lưới A1 Trang chủ.
+3. T015–T019 gán `data-glass` cho màn/thẻ/hộp thoại theo `contracts/glass-layers.md`. Gợi ý: nút/ô nhập dùng kiểu
+   chung trong `app.css` dưới `:root[data-lg]` thay vì thêm `lg-btn` từng file.
+4. T027–T028 giảm chuyển động, so focus; T034 mục "Giao diện" ở trang Tài khoản (dùng `look`, `BLOCK_TEXT`,
+   `TRANSPARENT_BLOCK_TEXT`, `LiquidGlass.SCENE_LABELS`); T035 kiểm lộ desktop do cửa sổ `transparent` (fallback R5).
+5. T020, T036–T041: chạy `npm --prefix launcher run tauri dev`, kiểm bằng mắt sáng/tối, 2 nền, cuộn 300 px, hộp thoại,
+   `--disable-gpu`; đo bộ cài/RAM ghi `docs/spikes.md`; người dùng thử độ mượt trên máy thật.
 
 ## 4e. 007-rename-device: đã làm và việc còn lại
 
