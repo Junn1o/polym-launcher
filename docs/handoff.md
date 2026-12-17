@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-16 (001–008 đã merge; 009 ở PR #13; 010-release-distribution chưa push)
+# Bàn giao phiên làm việc — 2026-12-18 (001–010 đã merge; 0.2.4 đã phát hành; E2E 11 đang chờ)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -214,10 +214,23 @@ Hướng đang bàn: CI build gói, máy dev chỉ tải artifact về và ký (
 `publish`); chưa chốt. Build NSIS trên Linux cần sửa `launcher/scripts/helper.mjs` (thoát khi không phải win32, lấy
 triple của host) + mingw-w64, `nsis`, target `x86_64-pc-windows-gnu`; chưa làm.
 
+Đã xong (2026-12-17/18):
+- PR #13, #14 merge (`master` `c6e2dae`, CI xanh; Actions repo: `allowed_actions: selected`, action GitHub +
+  `dtolnay/rust-toolchain@*`, `Swatinem/rust-cache@*`). Job `rust` trên runner ~5 phút.
+- NetBird 0.85.1 kiểm lại (`docs/spikes.md`), đã vào `SUPPORTED_NETBIRD_VERSIONS`.
+- Deploy gateway + Traefik (backup `/var/backups/polym/20261218-004244`, binary cũ `~/polym-backup/gateway-20261218/`).
+  `/polym/download/` 200, `/windows` trả `Polym_0.2.4_x64-setup.exe`, `/fedora` 404 `Chưa có bản phát hành`.
+  Repo trên server giờ ở `master`.
+- 0.2.4 phát hành bằng `release.ps1` (cách 1), khoá ở `F:\Data\Project\polym-launcher\updater.key` (`-Key`),
+  `min_supported` 0.2.2. Ghi chú: `G:\DATA\Project\ProjectCache\polym-launcher\release-notes-0.2.4.md`. Bản chuẩn
+  của manifest: `/tmp/manifest-024.good` trên server. Không có tag git.
+
 Việc tiếp theo:
-1. Push `009-unslop-ui` (`2225875`) và `010-release-distribution`; hỏi người dùng trước khi mở PR 010.
-2. Spike NetBird 0.85.1, thêm vào `SUPPORTED_NETBIRD_VERSIONS` (hỏi người dùng), rồi deploy gateway + Traefik.
-3. Sau merge: chạy thử workflow `release` cho 0.2.4 (kèm E2E kịch bản 9, 11 của 008).
+1. E2E 11 của 008 (đang chạy): 00:56 +07 ngày 18 mở launcher 0.2.3 khi manifest tạm là 0.2.3 (log `result` = mới
+   nhất), rồi trả manifest 0.2.4. Lần kiểm định kỳ ~06:56 phải hiện toast "Có bản mới" một lần, không popup. Không có
+   biến môi trường rút ngắn `period`.
+2. E2E 9 (ngắt VPN khi tải ~50%): cần file giả lớn và `netbird down`/`up` (người dùng chạy hoặc cho phép).
+3. Fedora: dựng image sẵn thư viện rồi bật lại job `fedora` và `rpm`. Linux build/ký: sau khi xây UI (người dùng).
 
 ## 4d. 008-launcher-self-update: đã làm và việc còn lại
 
