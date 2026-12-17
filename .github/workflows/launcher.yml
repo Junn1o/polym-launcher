@@ -79,7 +79,7 @@ jobs:
     container:
       image: fedora:41
       volumes:
-        - /disk/ci-cache/fedora41:/ci-cache
+        - /disk/project/docker/ci-cache/fedora41:/ci-cache
       # The runner shares the server with NetBird, the gateway and Samba.
       options: --cpus=4 --memory=8g
     env:

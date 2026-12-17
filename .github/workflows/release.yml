@@ -79,7 +79,7 @@ jobs:
     container:
       image: fedora:41
       volumes:
-        - /disk/ci-cache/release-fedora41:/ci-cache
+        - /disk/project/docker/ci-cache/release-fedora41:/ci-cache
       options: --cpus=4 --memory=8g
     env:
       CARGO_HOME: /ci-cache/cargo
@@ -114,7 +114,7 @@ jobs:
         - /etc/polym/updater.key:/signing/updater.key:ro
         - /etc/polym/updater.pass:/signing/updater.pass:ro
         - /disk/polym/release/launcher:/release
-        - /disk/ci-cache/release-bookworm:/ci-cache
+        - /disk/project/docker/ci-cache/release-bookworm:/ci-cache
       options: --cpus=4 --memory=8g
     env:
       VERSION: ${{ needs.version.outputs.version }}

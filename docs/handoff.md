@@ -172,10 +172,10 @@ CI (`gateway.yml`, `launcher.yml`):
   `/disk/project/actions-runner`, user `junnio` (group `docker`, `sudo`). Server có 3 runner khác cho repo khác. Server
   không có `cargo`; gateway chạy thẳng bằng systemd (`/usr/local/bin/polym-gateway`), không qua Docker.
 - Giảm tải server (2026-12-17, chưa chạy thử trên runner): job trên runner bỏ `Swatinem/rust-cache`, mount
-  `/disk/ci-cache/<image>` vào `/ci-cache` (`CARGO_HOME`, `CARGO_TARGET_DIR`, Fedora thêm `RUSTUP_HOME`);
+  `/disk/project/docker/ci-cache/<image>` vào `/ci-cache` (`CARGO_HOME`, `CARGO_TARGET_DIR`, Fedora thêm `RUSTUP_HOME`);
   `--cpus=4 --memory=8g`, `CARGO_BUILD_JOBS=4` (server 8 nhân, 31 GB, chung với NetBird/gateway/Samba). Build release
   gateway và RPM chỉ chạy khi `push` lên `master`: artifact `polym-gateway-linux-x86_64` chỉ có ở run của `master`.
-  Workflow `release` dùng cache riêng `release-*` (job PR ghi vào cache CI, `publish` có khoá ký). `/disk/ci-cache`
+  Workflow `release` dùng cache riêng `release-*` (job PR ghi vào cache CI, `publish` có khoá ký). `/disk/project/docker/ci-cache`
   chủ `junnio`, `755`, đã bỏ ACL; thư mục con do Docker tạo (root). Cache không tự dọn: theo dõi dung lượng.
 - Đề xuất chưa làm: image Fedora dựng sẵn thư viện (bỏ `dnf install` mỗi lần), job `lint` nhanh, dọn Docker định kỳ.
 
