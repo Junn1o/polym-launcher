@@ -177,6 +177,8 @@ CI (`gateway.yml`, `launcher.yml`):
   gateway và RPM chỉ chạy khi `push` lên `master`: artifact `polym-gateway-linux-x86_64` chỉ có ở run của `master`.
   Workflow `release` dùng cache riêng `release-*` (job PR ghi vào cache CI, `publish` có khoá ký). `/disk/project/docker/ci-cache`
   chủ `junnio`, `755`, đã bỏ ACL; thư mục con do Docker tạo (root). Cache không tự dọn: theo dõi dung lượng.
+- Job `fedora` của `launcher.yml` tắt (`if: false && …`) và `release` mặc định `rpm: false` (2026-12-18, người dùng
+  chọn): `dnf install` trên server mất ~49 phút. Bật lại khi có image dựng sẵn.
 - Đề xuất chưa làm: image Fedora dựng sẵn thư viện (bỏ `dnf install` mỗi lần), job `lint` nhanh, dọn Docker định kỳ.
 
 Trang tải (bước 1, 2):

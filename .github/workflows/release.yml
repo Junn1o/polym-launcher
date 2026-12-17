@@ -14,7 +14,7 @@ on:
       rpm:
         description: "Also build and publish the Fedora RPM"
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: release

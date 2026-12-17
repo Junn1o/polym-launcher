@@ -74,7 +74,8 @@ jobs:
 
   fedora:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Off for now: dnf install on the server takes ~50 min; turn back on with a prebuilt image.
+    if: false && needs.changes.outputs.code == 'true'
     runs-on: [self-hosted, Linux, X64]
     container:
       image: fedora:41
