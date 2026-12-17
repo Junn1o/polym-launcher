@@ -207,6 +207,11 @@ Workflow `release` (bước 3, người dùng chọn cách B: khoá chỉ nằm 
 - Chưa chạy thử (chỉ chạy được sau khi merge vào `master`); chưa thử `tauri signer sign` với Node 18 của Debian.
 - `scripts/release.ps1` giữ làm đường dự phòng. README mục "Phát hành bản mới" và "Cài trên máy client" đã sửa.
 
+Ký và build (2026-12-17, người dùng chọn): làm xong trên Windows trước, Linux sau. Máy dev dual boot Win 11 + Linux.
+Hướng đang bàn: CI build gói, máy dev chỉ tải artifact về và ký (khoá trên USB, không để trên server, bỏ job
+`publish`); chưa chốt. Build NSIS trên Linux cần sửa `launcher/scripts/helper.mjs` (thoát khi không phải win32, lấy
+triple của host) + mingw-w64, `nsis`, target `x86_64-pc-windows-gnu`; chưa làm.
+
 Việc tiếp theo:
 1. Push `009-unslop-ui` (`2225875`) và `010-release-distribution`; hỏi người dùng trước khi mở PR 010.
 2. Spike NetBird 0.85.1, thêm vào `SUPPORTED_NETBIRD_VERSIONS` (hỏi người dùng), rồi deploy gateway + Traefik.
