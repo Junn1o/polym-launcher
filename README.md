@@ -36,7 +36,7 @@ Client Windows: NetBird client chính thức + Polym Launcher (Tauri 2) + polym-
 - Debian 12, x86_64, quyền root. Script từ chối bản Debian khác.
 - NetBird self-hosted chạy bằng Docker Compose: container `netbird-server` (management, signal, relay, Dex
   gộp chung), dashboard, và Traefik.
-  - Phiên bản đã kiểm chứng: **0.84.0, 0.85.0** (`server/lib/preflight.sh`). Nên ghim tag image, không dùng
+  - Phiên bản đã kiểm chứng: **0.84.0, 0.85.0, 0.85.1** (`server/lib/preflight.sh`). Nên ghim tag image, không dùng
     `:latest`, để NetBird không tự lên bản chưa kiểm.
   - Traefik có entryPoint `websecure`, certResolver `letsencrypt`, đọc file provider dynamic (mặc định
     `/home/junnio/netbird/traefik-dynamic.yaml`, bind-mount một file).
@@ -219,7 +219,7 @@ Thêm `--json` để lấy kết quả một dòng. Thêm admin vào group `poly
 
 **Nâng cấp NetBird:** chạy lại các spike trong [`docs/spikes.md`](docs/spikes.md) trên bản mới, rồi thêm
 version vào `SUPPORTED_NETBIRD_VERSIONS` trong `server/lib/preflight.sh`. Bỏ qua tạm thời (chưa kiểm chứng):
-`sudo SUPPORTED_NETBIRD_VERSIONS="0.84.0 0.85.0 <bản mới>" ./server/install.sh`.
+`sudo SUPPORTED_NETBIRD_VERSIONS="0.84.0 0.85.0 0.85.1 <bản mới>" ./server/install.sh`.
 
 ## Build launcher
 

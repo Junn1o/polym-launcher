@@ -489,6 +489,22 @@ vào một `.part`, hash chỉ kiểm luồng của `PUT` mới. (2) cũng xảy
   80 MB); WebView2 con 161,8 MB private bytes.
 - Chưa kiểm: Narrator, High Contrast, Fedora, màu nhấn tuỳ chỉnh từ `launcher.toml` trên bản chạy.
 
+## Kiểm lại trên NetBird 0.85.1 (2026-12-17)
+
+Image `netbirdio/netbird-server:latest` tự lên 0.85.1 (`sha256:8d678300c3fc…`, build 2026-12-12). Release note
+0.85.1 không nhắc REST API user/invite/PAT, admin CLI, `netbird up`/`status --json` hay luồng đăng nhập; chỉ có IdP
+sync (Enterprise) từ chối endpoint nội bộ.
+
+- S1: `GET /api/users` không header → 401; `GET /api/users/invites/<token giả>` → 422 `invalid token length` /
+  `checksum does not match`; `POST …/accept` → 422 (kiểm mật khẩu trước token). Vẫn không cần PAT.
+- S2: đọc `store.db` chỉ đọc: `user_approval_required = 1`, `peer_approval_enabled = 0`.
+- S3: client máy dev 0.85.1 chạy launcher từ 2026-12-14 (E2E 006, 007, 009) không lỗi parse.
+- S4: `admin user change-password --help` giống 0.85.0. Chưa đổi mật khẩu thật trên 0.85.1.
+- S6: Traefik vẫn đưa `/polym/onboard/*` vào gateway (đường lạ trả 404 rỗng của gateway, không phải trang
+  dashboard). Gateway gọi API bằng PAT mới: `/me`, `/peers` trả 200
+  (sau sự cố PAT 2026-12-15).
+- Thêm 0.85.1 vào `SUPPORTED_NETBIRD_VERSIONS`.
+
 ## Việc còn mở
 
 | Việc | Làm ở feature |
