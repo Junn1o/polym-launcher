@@ -75,7 +75,17 @@ jobs:
     needs: version
     if: inputs.rpm
     runs-on: [self-hosted, Linux, X64]
-    container: fedora:41
+    # Release jobs keep their own cache: PR jobs write to the CI one and publish holds the signing key.
+    container:
+      image: fedora:41
+      volumes:
+        - /disk/ci-cache/release-fedora41:/ci-cache
+      options: --cpus=4 --memory=8g
+    env:
+      CARGO_HOME: /ci-cache/cargo
+      RUSTUP_HOME: /ci-cache/rustup
+      CARGO_TARGET_DIR: /ci-cache/target
+      CARGO_BUILD_JOBS: "4"
     steps:
       - name: Install build dependencies
         run: >
@@ -83,13 +93,12 @@ jobs:
           webkit2gtk4.1-devel libsoup3-devel openssl-devel librsvg2-devel libappindicator-gtk3-devel
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
       - run: npm ci --prefix launcher
       - run: npm --prefix launcher run tauri build -- --bundles rpm -- --profile release-launcher
       - uses: actions/upload-artifact@v4
         with:
           name: release-fedora
-          path: target/release-launcher/bundle/rpm/*.rpm
+          path: /ci-cache/target/release-launcher/bundle/rpm/*.rpm
           if-no-files-found: error
 
   publish:
@@ -105,13 +114,17 @@ jobs:
         - /etc/polym/updater.key:/signing/updater.key:ro
         - /etc/polym/updater.pass:/signing/updater.pass:ro
         - /disk/polym/release/launcher:/release
+        - /disk/ci-cache/release-bookworm:/ci-cache
+      options: --cpus=4 --memory=8g
     env:
       VERSION: ${{ needs.version.outputs.version }}
       MIN: ${{ inputs.min_supported }}
       NOTES: ${{ inputs.notes }}
+      CARGO_HOME: /ci-cache/cargo
+      CARGO_TARGET_DIR: /ci-cache/target
+      CARGO_BUILD_JOBS: "4"
     steps:
       - uses: actions/checkout@v4
-      - uses: Swatinem/rust-cache@v2
       - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends nodejs npm >/dev/null
       - run: npm ci --prefix launcher --ignore-scripts
       - uses: actions/download-artifact@v4
