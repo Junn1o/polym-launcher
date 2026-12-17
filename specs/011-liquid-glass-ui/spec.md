@@ -16,6 +16,9 @@
   phẳng).
 - Q: Nguồn hình nền? → A: Không bắt buộc có ảnh nền. Danh sách gồm các cảnh có sẵn, "Không ảnh" (dải màu trong cửa
   sổ) và "Trong suốt" (thấy màn hình phía sau qua lớp mờ của hệ điều hành; ở chế độ này kính chỉ mờ, không bẻ cong).
+- Q: Thanh điều hướng đặt thế nào? → A: Cột trái thu gọn: chỉ icon, rê chuột hoặc bấm thì mở rộng hiện tên.
+- Q: Thanh trạng thái ở đâu? → A: Trên cùng, như cũ.
+- Q: Trang chủ bố trí ra sao? → A: Claude vẽ 2–3 phương án mockup có kính thật để người dùng chọn (chờ chọn).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -149,6 +152,11 @@ hưởng.
 - **FR-015**: Màu nhấn tùy chỉnh từ cấu hình chung (nếu có) MUST tiếp tục áp dụng cho nút chính và chỗ đánh dấu.
 - **FR-016**: Mỗi vùng MUST có tối đa một nút mang màu nhấn.
 - **FR-017**: Giao diện MUST đọc được và không vỡ bố cục ở mức phóng to 200%.
+- **FR-018**: Thanh điều hướng MUST là cột trái thu gọn chỉ hiện icon; rê chuột, bấm nút mở rộng hoặc focus bằng bàn
+  phím thì mở rộng hiện tên mục. Mỗi icon MUST có tên đọc được cho trình đọc màn hình và tooltip khi thu gọn. Mục đang
+  mở và các chấm báo (hộp thư mới, lỗi tool chưa xem) MUST thấy được cả khi thu gọn.
+- **FR-019**: Thanh trạng thái MUST nằm trên cùng cửa sổ, đứng yên khi nội dung cuộn.
+- **FR-020**: Bố cục Trang chủ MUST theo phương án mockup người dùng chọn (ghi vào Clarifications khi chọn).
 
 ### Key Entities
 
@@ -177,8 +185,8 @@ hưởng.
 - Mục "Giao diện" đặt ở màn Tài khoản vì launcher không có màn Cài đặt (như quyết định ở 004, 006, 008).
 - Dùng bộ web của skill liquid-glass (bộ vẽ, CSS, cảnh nền) và bộ thông số đã được người dùng duyệt (`chuan`) làm
   điểm xuất phát; chỉ chỉnh tối đa 2–3 thông số cho launcher.
-- Bố cục của 009 (khối trạng thái + chữ cái ổ ở Trang chủ, công cụ dạng danh sách, màn lần đầu căn trái) giữ nguyên;
-  feature này thay chất liệu và màu (style monochrome), không làm lại bố cục.
+- Ngoài thanh điều hướng (FR-018) và Trang chủ (FR-020), các màn khác giữ bố cục của 009 (công cụ dạng danh sách, màn
+  lần đầu căn trái); chỉ thay chất liệu và màu.
 - "Không có tăng tốc đồ họa" được xác định khi khởi động launcher; không đo hiệu năng liên tục.
 - Fedora theo cùng quy tắc với Windows; không có kiểm thử riêng trên máy Fedora thật trong feature này (CI Fedora
   đang tắt).
