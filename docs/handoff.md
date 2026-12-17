@@ -229,7 +229,7 @@ Việc tiếp theo:
 1. E2E 11 của 008 (đang chạy): 00:56 +07 ngày 18 mở launcher 0.2.3 khi manifest tạm là 0.2.3 (log `result` = mới
    nhất), rồi trả manifest 0.2.4. Lần kiểm định kỳ ~06:56 phải hiện toast "Có bản mới" một lần, không popup. Không có
    biến môi trường rút ngắn `period`.
-2. E2E 9 (ngắt VPN khi tải ~50%): cần file giả lớn và `netbird down`/`up` (người dùng chạy hoặc cho phép).
+2. E2E 9 của 008: bỏ (người dùng chọn, 2026-12-18).
 3. Fedora: dựng image sẵn thư viện rồi bật lại job `fedora` và `rpm`. Linux build/ký: sau khi xây UI (người dùng).
 
 ## 4d. 008-launcher-self-update: đã làm và việc còn lại
