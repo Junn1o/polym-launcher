@@ -1,0 +1,218 @@
+/*
+ * Liquid Glass: phần CSS. Nạp SAU CSS của app. Mọi luật nằm dưới :root[data-lg], tắt kính là app về y như cũ.
+ * Đổi màu cho app khác: ghi đè nhóm "Nối với app" bên dưới, đừng sửa phần còn lại.
+ */
+@property --lg-glow { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+:root[data-lg] {
+  /* Nối với app */
+  --lg-surface: #fff;
+  --lg-text: #16202e;
+  --lg-muted: #5b6b82;
+  --lg-accent: #1f3a68;
+  --lg-on-accent: #fff;
+  --lg-nav-bg: #ffffff; /* phải là mã #hex: canvas đọc biến này */
+  --lg-nav-fg: #0d1522;
+  --lg-sky-1: #c8d8f0; --lg-sky-2: #e4ebf6; --lg-sky-3: #f0f3f9;
+  --lg-zoom: 1; /* app có html { zoom } thì đặt cùng số đó */
+  /* Hình dáng: bo đồng tâm, trong = ngoài - khoảng đệm */
+  --lg-r-nav: 24px; --lg-r-bar: 29px; --lg-r-pane: 20px; --lg-r-pop: 22px; --lg-r-dialog: 30px; --lg-r-field: 12px; --lg-r-item: 14px;
+  /* Chất kính CSS: --lg-clear 0..1 kéo cùng lúc độ đặc và độ mờ */
+  --lg-fill: calc(88% - 60% * var(--lg-clear, .6));
+  --lg-blur: calc(20px - 18px * var(--lg-clear, .6));
+  --lg-hi: rgb(255 255 255 / .95); --lg-lo: rgb(255 255 255 / .5); --lg-edge: rgb(22 32 46 / .16);
+  --lg-tint: var(--lg-surface);
+  --lg-rim: inset 0 1px 0 var(--lg-hi), inset 1px 0 0 var(--lg-lo), inset -1px 0 0 var(--lg-lo), inset 0 -1px 0 var(--lg-lo), 0 0 0 .5px var(--lg-edge);
+  --lg-drop: 0 1px 2px rgb(22 32 46 / .06), 0 10px 30px rgb(22 32 46 / .13);
+  /* Đồ nằm TRÊN kính chỉ tô nhẹ, không làm kính lần nữa */
+  --lg-btn: rgb(100 116 145 / .13); --lg-btn-hover: rgb(100 116 145 / .22);
+  --lg-field: color-mix(in srgb, var(--lg-surface) 52%, transparent); --lg-mark-fill: 58%;
+  --lg-ink-muted: color-mix(in srgb, var(--lg-muted) 22%, var(--lg-text));
+  --lg-spring: cubic-bezier(.3, 1.35, .5, 1);
+}
+/* Bản tối: theo data-theme='dark', hoặc theo máy khi chưa chọn. Hai khối phải giống nhau. */
+:root[data-lg][data-theme='dark'] {
+  --lg-surface: #151c2c; --lg-text: #eaf0f9; --lg-muted: #a3b1c6; --lg-accent: #9cbcf2; --lg-on-accent: #0c1526; --lg-nav-bg: #0a1120; --lg-nav-fg: #fff;
+  --lg-sky-1: #1a2a4a; --lg-sky-2: #0e1320; --lg-sky-3: #131a2c;
+  --lg-tint: color-mix(in srgb, var(--lg-surface) 88%, #fff);
+  --lg-hi: rgb(255 255 255 / .34); --lg-lo: rgb(255 255 255 / .1); --lg-edge: rgb(0 0 0 / .6);
+  --lg-drop: 0 1px 2px rgb(0 0 0 / .3), 0 12px 34px rgb(0 0 0 / .45);
+  --lg-btn: rgb(255 255 255 / .1); --lg-btn-hover: rgb(255 255 255 / .16); --lg-mark-fill: 20%;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-lg]:not([data-theme='light']) {
+    --lg-surface: #151c2c; --lg-text: #eaf0f9; --lg-muted: #a3b1c6; --lg-accent: #9cbcf2; --lg-on-accent: #0c1526; --lg-nav-bg: #0a1120; --lg-nav-fg: #fff;
+    --lg-sky-1: #1a2a4a; --lg-sky-2: #0e1320; --lg-sky-3: #131a2c;
+    --lg-tint: color-mix(in srgb, var(--lg-surface) 88%, #fff);
+    --lg-hi: rgb(255 255 255 / .34); --lg-lo: rgb(255 255 255 / .1); --lg-edge: rgb(0 0 0 / .6);
+    --lg-drop: 0 1px 2px rgb(0 0 0 / .3), 0 12px 34px rgb(0 0 0 / .45);
+    --lg-btn: rgb(255 255 255 / .1); --lg-btn-hover: rgb(255 255 255 / .16); --lg-mark-fill: 20%;
+  }
+}
+/* Có hình nền: kính CSS đặc hơn một nấc; bản tối còn đặc hơn nữa */
+:root[data-lg][data-lg-wall] { --lg-ink: var(--lg-text); --lg-fill: calc(90% - 40% * var(--lg-clear, .6)); }
+:root[data-lg][data-lg-wall][data-theme='dark'] { --lg-fill: calc(90% - 28% * var(--lg-clear, .6)); }
+@media (prefers-color-scheme: dark) { :root[data-lg][data-lg-wall]:not([data-theme='light']) { --lg-fill: calc(90% - 28% * var(--lg-clear, .6)); } }
+/* Nav tự lật kính sáng / tối theo phần hình đứng sau nó */
+:root[data-lg][data-lg-nav='light'] [data-glass='nav'] { --lg-nav-bg: #ffffff; --lg-nav-fg: #0d1522; --lg-hi: rgb(255 255 255 / .95); --lg-lo: rgb(255 255 255 / .5); }
+:root[data-lg][data-lg-nav='dark'] [data-glass='nav'] { --lg-nav-bg: #0a1120; --lg-nav-fg: #ffffff; --lg-hi: rgb(255 255 255 / .5); --lg-lo: rgb(255 255 255 / .18); }
+
+/* ---------- Các lớp do JS dựng ---------- */
+.lg-host { position: relative; }
+.lg-layer { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
+.lg-layer canvas { position: absolute; left: 0; top: 0; }
+.lg-view { position: fixed; inset: 0; bottom: auto; height: calc(100lvh / var(--lg-zoom, 1)); visibility: hidden; pointer-events: none; }
+.lg-defs { position: absolute; pointer-events: none; }
+.lg-nav { position: absolute; left: 0; top: 0; z-index: -2; pointer-events: none; visibility: hidden; }
+:root[data-lg] [data-lg-canvas] > .lg-nav { visibility: visible; }
+:root:not([data-lg]) .lg-layer, :root:not([data-lg-panes='liquid']) .lg-layer { display: none; }
+
+/* ---------- Hình nền: đứng yên khi cuộn ---------- */
+:root[data-lg] body { background: var(--lg-sky-2); color: var(--lg-text); }
+:root[data-lg] body::before {
+  content: ''; position: fixed; inset: 0; bottom: auto; height: calc(100lvh / var(--lg-zoom, 1)); z-index: -1; pointer-events: none;
+  background: linear-gradient(168deg, var(--lg-sky-1), var(--lg-sky-2) 46%, var(--lg-sky-3));
+}
+:root[data-lg][data-lg-wall] body::before {
+  inset: calc(var(--lg-wall-blur, 0px) * -2); bottom: auto; height: calc(100lvh / var(--lg-zoom, 1) + var(--lg-wall-blur, 0px) * 4);
+  background: var(--lg-wall) center / cover no-repeat; filter: blur(var(--lg-wall-blur, 0px));
+}
+/* Chữ nằm THẲNG trên hình đổi màu theo hình; chữ trên kính giữ màu của giao diện */
+:root[data-lg][data-lg-wall='light'] .lg-on-wall { --lg-text: #101826; --lg-muted: #1f2b3d; color: var(--lg-text); text-shadow: 0 0 10px rgb(255 255 255 / .75), 0 0 3px rgb(255 255 255 / .6); }
+:root[data-lg][data-lg-wall='dark'] .lg-on-wall { --lg-text: #fff; --lg-muted: #eef2f8; color: var(--lg-text); text-shadow: 0 0 10px rgb(0 0 0 / .65), 0 1px 3px rgb(0 0 0 / .6); }
+/* Hình lốm đốm sáng tối ngay chỗ tiêu đề: cho tiêu đề một tấm nền riêng */
+:root[data-lg][data-lg-wall][data-lg-busy] .lg-on-wall { --lg-text: var(--lg-ink); --lg-muted: var(--lg-ink-muted); text-shadow: none; width: fit-content; padding: 4px 16px; border-radius: 20px; background: color-mix(in srgb, var(--lg-surface) 84%, transparent); }
+
+/* ---------- Ô nội dung ---------- */
+:root[data-lg] [data-glass='pane'] { border: 1px solid transparent; border-radius: var(--lg-r-pane); color: var(--lg-text); text-shadow: none; }
+/* Chữ phụ trên kính phải đậm hơn chữ phụ trên nền trắng */
+:root[data-lg] [data-glass='pane'] { --lg-muted: var(--lg-ink-muted); }
+:root[data-lg][data-lg-panes='liquid'] [data-glass='pane'] { background: none; box-shadow: 0 10px 30px rgb(10 18 34 / .16); }
+:root[data-lg][data-lg-panes='css'] [data-glass='pane'] { background: color-mix(in srgb, var(--lg-surface) max(62%, var(--lg-pane-fill, 45%)), transparent); box-shadow: var(--lg-rim), 0 10px 30px rgb(10 18 34 / .16); }
+:root[data-lg][data-lg-panes='solid'] [data-glass='pane'] { background: color-mix(in srgb, var(--lg-surface) var(--lg-solid, 90%), transparent); border-color: color-mix(in srgb, var(--lg-surface) 60%, transparent); box-shadow: var(--lg-drop); }
+/* Ô trong ô: chỉ tô nhẹ */
+:root[data-lg] [data-glass='pane'] [data-glass='pane'], :root[data-lg] .lg-inner { background: color-mix(in srgb, var(--lg-surface) 30%, transparent) !important; box-shadow: none !important; border-radius: var(--lg-r-item); }
+
+/* ---------- Nav, bar: kính nằm ở ::before ----------
+ * backdrop-filter đặt thẳng lên thẻ sẽ biến thẻ thành gốc nền mới: bảng bung ra bên trong không làm mờ được trang. */
+:root[data-lg] :is([data-glass='nav'], [data-glass='bar']) { isolation: isolate; background: none; border: 0; box-shadow: var(--lg-drop); color: var(--lg-text); text-shadow: none; transition: --lg-glow .5s ease; }
+:root[data-lg] [data-glass='nav'] { color: var(--lg-nav-fg); border-radius: var(--lg-r-nav); }
+:root[data-lg] [data-glass='bar'] { border-radius: var(--lg-r-bar); }
+/* Độ ưu tiên bằng 0: app đặt sticky / fixed bằng class của mình là thắng */
+:where([data-lg] :is([data-glass='nav'], [data-glass='bar'])) { position: relative; }
+:root[data-lg] :is([data-glass='nav'], [data-glass='bar'])::before {
+  --lg-spot: radial-gradient(circle at var(--lg-mx, 50%) var(--lg-my, 50%), rgb(255 255 255 / calc(.7 * var(--lg-glow))), transparent 150px);
+  content: ''; position: absolute; inset: 0; z-index: -2; border-radius: inherit; pointer-events: none;
+  background: var(--lg-spot), color-mix(in srgb, var(--lg-tint) var(--lg-fill), transparent);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(170%);
+  backdrop-filter: blur(var(--lg-blur)) var(--lg-lens,) saturate(170%);
+  box-shadow: var(--lg-rim);
+}
+:root[data-lg] [data-glass='nav']::before { background: var(--lg-spot), color-mix(in srgb, var(--lg-nav-bg) max(var(--lg-nav-min, 60%), var(--lg-fill)), transparent); }
+:root[data-lg] [data-glass='nav'][data-lg-canvas]::before { background: var(--lg-spot); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root[data-lg] [data-lg-lit] { --lg-glow: .7 !important; transition: --lg-glow .12s ease !important; }
+
+/* ---------- Bảng bung ra, hộp thoại: đặc hơn và mờ hơn thanh nổi một nấc vì chứa nhiều chữ ---------- */
+:root[data-lg] [data-glass='pop'] {
+  border: 0; border-radius: var(--lg-r-pop); color: var(--lg-text); text-shadow: none;
+  --lg-muted: color-mix(in srgb, currentColor 78%, transparent);
+  background: color-mix(in srgb, var(--lg-tint) calc(var(--lg-fill) + 8%), transparent);
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) + 6px)) saturate(170%);
+  backdrop-filter: blur(calc(var(--lg-blur) + 6px)) var(--lg-lens,) saturate(170%);
+  box-shadow: var(--lg-rim), var(--lg-drop);
+}
+:root[data-lg] dialog[data-glass='pop'], :root[data-lg] [data-glass='pop'].lg-dialog { border-radius: var(--lg-r-dialog); padding: 24px; animation: lg-in .34s var(--lg-spring); }
+:root[data-lg] dialog[data-glass='pop']::backdrop { background: rgb(12 18 30 / .28); }
+@keyframes lg-in { from { opacity: 0; transform: scale(.94) translateY(8px); } }
+
+/* ---------- Đồ nhỏ trên kính ---------- */
+:where(:root[data-lg]) .lg-btn { font: inherit; color: inherit; border: 0; border-radius: 999px; padding: 7px 16px; background: var(--lg-btn); cursor: pointer; transition: transform .25s var(--lg-spring), background .15s; }
+:root[data-lg] .lg-btn:hover { background: var(--lg-btn-hover); }
+:root[data-lg] .lg-btn:active:not(:disabled) { transform: scale(.96); }
+:root[data-lg] .lg-btn.on { background: color-mix(in srgb, var(--lg-accent) 20%, transparent); color: var(--lg-accent); font-weight: 600; }
+/* Nút chính: mỗi vùng chỉ một nút mang màu */
+:root[data-lg] .lg-btn.primary { background: var(--lg-accent); color: var(--lg-on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), inset 0 -1px 0 rgb(0 0 0 / .18), 0 4px 14px color-mix(in srgb, var(--lg-accent) 28%, transparent); }
+:root[data-lg] .lg-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--lg-btn); }
+:root[data-lg] .lg-seg > button { font: inherit; color: inherit; border: 0; border-radius: 999px; padding: 6px 14px; background: transparent; cursor: pointer; }
+:root[data-lg] .lg-seg > button:is(.on, [aria-checked='true'], [aria-pressed='true']) { background: var(--lg-accent); color: var(--lg-on-accent); }
+:where(:root[data-lg]) .lg-field { font: inherit; color: var(--lg-text); border: 1px solid color-mix(in srgb, var(--lg-surface) 55%, transparent); border-radius: var(--lg-r-field); padding: 8px 12px; background-color: var(--lg-field); }
+:root[data-lg] .lg-field::placeholder { color: var(--lg-muted); opacity: 1; }
+:root[data-lg] :is(.lg-btn, .lg-field, .lg-seg > button, .lg-item):focus-visible { outline: 2px solid var(--lg-accent); outline-offset: 2px; }
+:where(:root[data-lg]) .lg-item { border-radius: var(--lg-r-item); padding: 10px 12px; color: inherit; text-decoration: none; }
+:root[data-lg] .lg-item:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+:root[data-lg] .lg-item:is(.on, [aria-current]) { background: color-mix(in srgb, currentColor 17%, transparent); }
+/* Màu báo trạng thái giữ nguyên sắc, chỉ trong bớt. Đổi màu bằng --lg-mark; bản tối tô mỏng hơn để chữ trắng còn rõ */
+:root[data-lg] .lg-mark { background: color-mix(in srgb, var(--lg-mark, #ffd9a0) var(--lg-mark-fill), transparent); }
+
+/* Thanh kéo: nắm vào thì nút hóa giọt kính. Đặt --p = 0..1 */
+:root[data-lg] .lg-range { appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; }
+:root[data-lg] .lg-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--lg-accent) calc(var(--p, 0) * 100%), var(--lg-btn-hover) 0); }
+:root[data-lg] .lg-range::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--lg-accent) calc(var(--p, 0) * 100%), var(--lg-btn-hover) 0); }
+:root[data-lg] .lg-range::-webkit-slider-thumb { appearance: none; width: 38px; height: 24px; margin-top: -9px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .18), 0 2px 8px rgb(0 0 0 / .2); transition: transform .25s var(--lg-spring), background .2s; }
+:root[data-lg] .lg-range::-moz-range-thumb { width: 38px; height: 24px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .18), 0 2px 8px rgb(0 0 0 / .2); }
+:root[data-lg] .lg-range:active::-webkit-slider-thumb { transform: scale(1.28); background: rgb(255 255 255 / .35); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 1px rgb(255 255 255 / .6), 0 0 0 .5px rgb(0 0 0 / .25), 0 6px 16px rgb(0 0 0 / .22); }
+
+/* Dropdown: danh sách bung ra là kính. Trình duyệt chưa có base-select thì hiện danh sách của máy. */
+@supports (appearance: base-select) {
+  :root[data-lg] select.lg-field { appearance: base-select; position: relative; align-items: center; min-height: 0; white-space: nowrap; overflow: hidden; cursor: pointer; padding-right: 30px; }
+  :root[data-lg] select.lg-field::picker-icon { content: ''; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; margin-top: -5px; opacity: .65; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .25s var(--lg-spring); }
+  :root[data-lg] select.lg-field:open::picker-icon { transform: translateY(3px) rotate(225deg); }
+  :root[data-lg] select.lg-field::picker(select) {
+    appearance: base-select; box-sizing: border-box; margin: 6px 0; padding: 6px; border: 0; border-radius: 20px;
+    width: max-content; min-width: max(anchor-size(self-inline), 132px); max-width: min(420px, 94vw); max-height: min(380px, 60vh); overflow-y: auto; overscroll-behavior: contain;
+    color: var(--lg-text); text-shadow: none;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--lg-hi) 45%, transparent), transparent 34%), color-mix(in srgb, var(--lg-tint) var(--lg-fill), transparent);
+    box-shadow: var(--lg-rim), var(--lg-drop);
+    backdrop-filter: blur(calc(var(--lg-blur) + 5px)) saturate(190%);
+    opacity: 0; transform: scale(.95) translateY(-6px); transform-origin: top;
+    transition: opacity .14s, transform .28s var(--lg-spring), overlay .14s allow-discrete, display .14s allow-discrete;
+  }
+  :root[data-lg] select.lg-field:open::picker(select) { opacity: 1; transform: none; }
+  @starting-style { :root[data-lg] select.lg-field:open::picker(select) { opacity: 0; transform: scale(.95) translateY(-6px); } }
+  :root[data-lg] select.lg-field option { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 5px 14px 5px 10px; border-radius: 14px; outline: 0; background: transparent; color: var(--lg-text); cursor: pointer; }
+  :root[data-lg] select.lg-field option:is(:hover, :focus-visible) { background: var(--lg-btn-hover); }
+  :root[data-lg] select.lg-field option:checked { background: color-mix(in srgb, var(--lg-accent) 14%, transparent); color: var(--lg-accent); font-weight: 600; }
+  :root[data-lg] select.lg-field option::checkmark { content: ''; order: 0; flex: none; width: 6px; height: 11px; margin: -3px 3px 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(42deg); }
+  @media (pointer: coarse) { :root[data-lg] select.lg-field option { min-height: 44px; } }
+}
+
+/* Mép cuộn: thêm class này vào một thẻ trống, nội dung tan vào hình nền trước khi chui dưới thanh nổi.
+ * Chỉ hiện khi đã cuộn. z-index phải thấp hơn thanh nổi. */
+.lg-fade-top { display: none; }
+@supports (animation-timeline: scroll()) {
+  :root[data-lg] .lg-fade-top {
+    display: block; position: fixed; z-index: 11; inset: 0 0 auto; height: calc(100lvh / var(--lg-zoom, 1)); pointer-events: none;
+    background: var(--lg-wall, linear-gradient(168deg, var(--lg-sky-1), var(--lg-sky-2) 46%, var(--lg-sky-3))) center / cover no-repeat;
+    -webkit-mask-image: linear-gradient(#000 6px, transparent 52px); mask-image: linear-gradient(#000 6px, transparent 52px);
+    animation: lg-edge linear both; animation-timeline: scroll(root); animation-range: 20px 110px;
+  }
+}
+@keyframes lg-edge { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Thanh cuộn: viên mảnh trong suốt, không rãnh, không mũi tên ---------- */
+:root[data-lg] { --lg-sb: color-mix(in srgb, var(--lg-text) 30%, transparent); --lg-sb-hover: color-mix(in srgb, var(--lg-text) 52%, transparent); }
+@supports selector(::-webkit-scrollbar) {
+  :root[data-lg] ::-webkit-scrollbar, :root[data-lg] ::picker(select)::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  :root[data-lg] ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  :root[data-lg] ::-webkit-scrollbar-corner { background: transparent; }
+  :root[data-lg] ::-webkit-scrollbar-track { background: transparent; margin: 6px; }
+  :root[data-lg] ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: var(--lg-sb) content-box; min-height: 44px; }
+  :root[data-lg] ::-webkit-scrollbar-thumb:hover { border-width: 2px; background: var(--lg-sb-hover) content-box; }
+  /* Thanh cuộn cả trang phải viết trên body. Rãnh vẽ tiếp hình nền (--lg-wall-ratio = rộng / cao của hình) */
+  html[data-lg] body::-webkit-scrollbar { width: 12px; background: var(--lg-sky-2); }
+  html[data-lg] body::-webkit-scrollbar-track { background: var(--lg-sky-2); margin: 0; }
+  html[data-lg][data-lg-wall] body::-webkit-scrollbar-track {
+    --z: var(--lg-zoom, 1); --q: var(--lg-wall-ratio, 1.6); --ww: calc(max(100vw, 100vh * var(--q)) / var(--z)); --wh: calc(max(100vw / var(--q), 100vh) / var(--z));
+    background: var(--lg-wall) calc((12px - 50vw) / var(--z) - var(--ww) / 2) calc(50vh / var(--z) - var(--wh) / 2) / var(--ww) var(--wh) no-repeat var(--lg-sky-2);
+  }
+}
+@supports not selector(::-webkit-scrollbar) { :root[data-lg], :root[data-lg] * { scrollbar-width: thin; scrollbar-color: var(--lg-sb) transparent; } }
+
+/* ---------- Người cần dễ đọc hơn: luôn giữ phần này ---------- */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-lg], :root[data-lg][data-lg-wall] { --lg-fill: 97% !important; --lg-nav-min: 97% !important; }
+  :root[data-lg] [data-glass='pane'] { background: var(--lg-surface) !important; }
+  :root[data-lg] [data-glass='nav']::before { background: var(--lg-nav-bg) !important; }
+}
+@media (prefers-contrast: more) { :root[data-lg] { --lg-edge: var(--lg-text); --lg-lo: transparent; } }
+@media (prefers-reduced-motion: reduce) { :root[data-lg] *, :root[data-lg] *::before, :root[data-lg] *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }

@@ -152,3 +152,41 @@ label {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Liquid glass (specs/011). Doubled [data-lg] beats the vendor's dark block, which loads later. */
+:root[data-lg][data-lg]:not([data-theme="light"]) {
+  --lg-accent: var(--accent);
+  --lg-on-accent: var(--on-accent);
+  --text: var(--lg-text);
+  --muted: var(--lg-muted);
+  --panel: color-mix(in srgb, var(--lg-surface) 55%, transparent);
+  --hover: color-mix(in srgb, var(--lg-text) 8%, transparent);
+  --border: color-mix(in srgb, var(--lg-text) 14%, transparent);
+}
+
+:root:not([data-lg]) [data-glass="pane"],
+:root:not([data-lg]) [data-glass="pop"] {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+:root:not([data-lg]) :is([data-glass="nav"], [data-glass="bar"]) {
+  background: var(--panel);
+}
+
+:root[data-lg][data-wall="transparent"] body {
+  background: transparent;
+}
+
+:root[data-lg][data-wall="transparent"] body::before {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  [data-glass] {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+}

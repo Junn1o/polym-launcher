@@ -4,6 +4,20 @@
     "beforeDevCommand": "npm run helper -- dev && npm run dev",
     "beforeBuildCommand": "npm run helper && npm run build"
   },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Polym",
+        "width": 960,
+        "height": 640,
+        "minWidth": 800,
+        "minHeight": 560,
+        "center": true,
+        "transparent": true
+      }
+    ]
+  },
   "bundle": {
     "externalBin": ["binaries/polym-helper"]
   }

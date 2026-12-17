@@ -394,6 +394,10 @@ export function errorCode(e: unknown): ErrorCode {
   return "SERVER_ERROR";
 }
 
+export type Appearance = { mode: "glass" | "flat"; blur: number; wallpaper: string };
+
+export type AppearanceCaps = { transparent_backdrop: boolean; transparency_effects: boolean };
+
 export const ipc = {
   onState: (cb: (s: Snapshot) => void): Promise<UnlistenFn> =>
     listen<Snapshot>("state-changed", (e) => cb(e.payload)),
@@ -405,6 +409,9 @@ export const ipc = {
   appReady: () => invoke<void>("app_ready"),
   backgroundGet: () => invoke<boolean>("background_get"),
   backgroundSet: (enabled: boolean) => invoke<void>("background_set", { enabled }),
+  appearanceGet: () => invoke<Appearance>("appearance_get"),
+  appearanceSet: (appearance: Appearance) => invoke<void>("appearance_set", { appearance }),
+  appearanceCaps: () => invoke<AppearanceCaps>("appearance_caps"),
   loginStart: () => invoke<void>("login_start"),
   loginReopenBrowser: () => invoke<void>("login_reopen_browser"),
   registerOpen: () => invoke<void>("register_open"),

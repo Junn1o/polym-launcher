@@ -21,9 +21,9 @@ Bộ web gốc: thư mục `assets/` của skill `liquid-glass`
 
 ## Phase 1: Setup
 
-- [ ] T001 Chép nguyên `liquid-glass.js`, `liquid-glass.css`, `canh-nen.js` từ skill vào `launcher/src/vendor/liquid-glass/`, không sửa nội dung (research R1)
-- [ ] T002 [P] Viết `launcher/src/vendor/liquid-glass/liquid-glass.d.ts` khai báo `globalThis.LiquidGlass` chỉ cho phần app dùng: `create`, `slide`, `PRESETS`, `DEFAULTS`, `minFill`, `contrast`, `scene`, `SCENE_LABELS`, kiểu `Glass` (`set`, `setWallpaper`, `prefs`, `engine`, `frame`, `kick`, `destroy`)
-- [ ] T003 Nạp vendor trong `launcher/src/main.ts`: `import "./vendor/liquid-glass/liquid-glass.css"` sau `app.css`, rồi `liquid-glass.js`, `canh-nen.js` (side-effect import); `npm --prefix launcher run build` phải qua
+- [X] T001 Chép nguyên `liquid-glass.js`, `liquid-glass.css`, `canh-nen.js` từ skill vào `launcher/src/vendor/liquid-glass/`, không sửa nội dung (research R1)
+- [X] T002 [P] Viết `launcher/src/vendor/liquid-glass/liquid-glass.d.ts` khai báo `globalThis.LiquidGlass` chỉ cho phần app dùng: `create`, `slide`, `PRESETS`, `DEFAULTS`, `minFill`, `contrast`, `scene`, `SCENE_LABELS`, kiểu `Glass` (`set`, `setWallpaper`, `prefs`, `engine`, `frame`, `kick`, `destroy`)
+- [X] T003 Nạp vendor trong `launcher/src/main.ts`: `import "./vendor/liquid-glass/liquid-glass.css"` sau `app.css`, rồi `liquid-glass.js`, `canh-nen.js` (side-effect import); `npm --prefix launcher run build` phải qua
 
 ---
 
@@ -31,12 +31,12 @@ Bộ web gốc: thư mục `assets/` của skill `liquid-glass`
 
 **⚠️ CRITICAL**: chặn mọi user story
 
-- [ ] T004 Test trước trong `launcher/src-tauri/src/settings.rs` (`mod tests`): file không có `appearance` → mặc định; `mode` lạ → `glass`; `blur` ngoài 0–40 → kẹp; `wallpaper` rỗng → `nui` (theo `data-model.md` Appearance.mode, Appearance.blur, Appearance.wallpaper)
-- [ ] T005 Thêm `Appearance { mode, blur, wallpaper }` vào `Stored` với `#[serde(default)]`, `Settings::appearance()` (làm sạch khi đọc) và `Settings::set_appearance()` trong `launcher/src-tauri/src/settings.rs` (theo `data-model.md` Appearance.mode, Appearance.blur, Appearance.wallpaper); T004 qua
-- [ ] T006 Thêm lệnh `appearance_get`, `appearance_set` (lỗi ghi file chỉ `tracing::warn!` như `background_set`) trong `launcher/src-tauri/src/commands.rs`, đăng ký trong `launcher/src-tauri/src/main.rs` (contracts/appearance-ipc.md)
-- [ ] T007 [P] Thêm kiểu `Appearance`, `Caps` và `appearanceGet`, `appearanceSet`, `appearanceCaps` vào `launcher/src/lib/ipc.ts` (contracts/appearance-ipc.md)
-- [ ] T008 Tạo `launcher/src/lib/appearance.svelte.ts`: state `appearance` + `effective` (`"glass" | "flat"`); `startAppearance()` đọc `appearanceGet`, nếu `mode === "glass"` thì `LiquidGlass.create({ prefs: { ...PRESETS.chuan, blur }, host })` và `setWallpaper(LiquidGlass.scene(wallpaper))`; `stopAppearance()` gọi `destroy()`. Mặc định không đặt `data-lg` (phẳng) cho tới khi `create` chạy (research R2)
-- [ ] T009 Nối token trong `launcher/src/app.css`: map `--bg`, `--panel`, `--text`, `--muted`, `--border`, `--accent`, `--on-accent` vào nhóm "Nối với app" (`--lg-surface`, `--lg-text`, `--lg-accent`, …) cho sáng và tối; bỏ nền đặc của `body` khi `:root[data-lg]` (research R8)
+- [X] T004 Test trước trong `launcher/src-tauri/src/settings.rs` (`mod tests`): file không có `appearance` → mặc định; `mode` lạ → `glass`; `blur` ngoài 0–40 → kẹp; `wallpaper` rỗng → `nui` (theo `data-model.md` Appearance.mode, Appearance.blur, Appearance.wallpaper)
+- [X] T005 Thêm `Appearance { mode, blur, wallpaper }` vào `Stored` với `#[serde(default)]`, `Settings::appearance()` (làm sạch khi đọc) và `Settings::set_appearance()` trong `launcher/src-tauri/src/settings.rs` (theo `data-model.md` Appearance.mode, Appearance.blur, Appearance.wallpaper); T004 qua
+- [X] T006 Thêm lệnh `appearance_get`, `appearance_set` (lỗi ghi file chỉ `tracing::warn!` như `background_set`) trong `launcher/src-tauri/src/commands.rs`, đăng ký trong `launcher/src-tauri/src/main.rs` (contracts/appearance-ipc.md)
+- [X] T007 [P] Thêm kiểu `Appearance`, `Caps` và `appearanceGet`, `appearanceSet`, `appearanceCaps` vào `launcher/src/lib/ipc.ts` (contracts/appearance-ipc.md)
+- [X] T008 Tạo `launcher/src/lib/appearance.svelte.ts`: state `appearance` + `effective` (`"glass" | "flat"`); `startAppearance()` đọc `appearanceGet`, nếu `mode === "glass"` thì `LiquidGlass.create({ prefs: { ...PRESETS.chuan, blur }, host })` và `setWallpaper(LiquidGlass.scene(wallpaper))`; `stopAppearance()` gọi `destroy()`. Mặc định không đặt `data-lg` (phẳng) cho tới khi `create` chạy (research R2)
+- [X] T009 Nối token trong `launcher/src/app.css`: map `--bg`, `--panel`, `--text`, `--muted`, `--border`, `--accent`, `--on-accent` vào nhóm "Nối với app" (`--lg-surface`, `--lg-text`, `--lg-accent`, …) cho sáng và tối; bỏ nền đặc của `body` khi `:root[data-lg]` (research R8)
 
 **Checkpoint**: build qua, app vẫn chạy như 009 khi `mode = flat`
 
@@ -70,12 +70,12 @@ Bộ web gốc: thư mục `assets/` của skill `liquid-glass`
 
 **Independent Test**: quickstart.md kịch bản 11–14
 
-- [ ] T021 [P] [US2] Test trước trong `launcher/src/lib/appearance.test.ts` cho hàm thuần `decideMode(appearance, env, caps)`: mỗi điều kiện ở `data-model.md` "Chế độ hiệu lực" (mode flat, `!webgl`, `forcedColors`, `reducedTransparency`, `!caps.transparency_effects`, đã lỗi trong phiên) cho `flat` kèm lý do; còn lại `glass`
-- [ ] T022 [P] [US2] Tạo `launcher/src-tauri/src/appearance.rs` với `caps()`: Windows đọc build (≥ 22000 → `transparent_backdrop`) và `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\EnableTransparency` (thiếu = bật) qua `windows-sys`; nơi khác `transparent_backdrop: false`, `transparency_effects: true` (theo `data-model.md` Caps.transparent_backdrop, Caps.transparency_effects; research R6)
-- [ ] T023 [US2] Thêm lệnh `appearance_caps` trong `launcher/src-tauri/src/commands.rs`, đăng ký trong `launcher/src-tauri/src/main.rs`
-- [ ] T024 [US2] Viết `decideMode` và dò env trong `launcher/src/lib/appearance.svelte.ts`: WebGL2 bằng canvas tạm với `failIfMajorPerformanceCaveat: true` (huỷ ngay, `WEBGL_lose_context`), `matchMedia` cho `forced-colors: active`, `prefers-reduced-transparency: reduce`; `startAppearance()` chỉ `create` khi `decideMode` ra `glass`; T021 qua (research R2)
-- [ ] T025 [US2] Theo dõi đổi media query lúc chạy (High Contrast, giảm trong suốt) và áp lại; `forcedColors` bỏ cả hình nền trong `launcher/src/lib/appearance.svelte.ts` và `launcher/src/app.css` (`@media (forced-colors: active)` dùng màu hệ thống)
-- [ ] T026 [US2] Lắng `webglcontextlost` ở pha capture trên `document`; khi có, hoặc `glass.engine === "css"` sau `create`, thì `destroy()` và đặt cờ lỗi phiên (không ghi lựa chọn) trong `launcher/src/lib/appearance.svelte.ts` (research R3)
+- [X] T021 [P] [US2] Test trước trong `launcher/src/lib/appearance.test.ts` cho hàm thuần `decideMode(appearance, env, caps)`: mỗi điều kiện ở `data-model.md` "Chế độ hiệu lực" (mode flat, `!webgl`, `forcedColors`, `reducedTransparency`, `!caps.transparency_effects`, đã lỗi trong phiên) cho `flat` kèm lý do; còn lại `glass`
+- [X] T022 [P] [US2] Tạo `launcher/src-tauri/src/appearance.rs` với `caps()`: Windows đọc build (≥ 22000 → `transparent_backdrop`) và `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\EnableTransparency` (thiếu = bật) qua `windows-sys`; nơi khác `transparent_backdrop: false`, `transparency_effects: true` (theo `data-model.md` Caps.transparent_backdrop, Caps.transparency_effects; research R6)
+- [X] T023 [US2] Thêm lệnh `appearance_caps` trong `launcher/src-tauri/src/commands.rs`, đăng ký trong `launcher/src-tauri/src/main.rs`
+- [X] T024 [US2] Viết `decideMode` và dò env trong `launcher/src/lib/appearance.svelte.ts`: WebGL2 bằng canvas tạm với `failIfMajorPerformanceCaveat: true` (huỷ ngay, `WEBGL_lose_context`), `matchMedia` cho `forced-colors: active`, `prefers-reduced-transparency: reduce`; `startAppearance()` chỉ `create` khi `decideMode` ra `glass`; T021 qua (research R2)
+- [X] T025 [US2] Theo dõi đổi media query lúc chạy (High Contrast, giảm trong suốt) và áp lại; `forcedColors` bỏ cả hình nền trong `launcher/src/lib/appearance.svelte.ts` và `launcher/src/app.css` (`@media (forced-colors: active)` dùng màu hệ thống)
+- [X] T026 [US2] Lắng `webglcontextlost` ở pha capture trên `document`; khi có, hoặc `glass.engine === "css"` sau `create`, thì `destroy()` và đặt cờ lỗi phiên (không ghi lựa chọn) trong `launcher/src/lib/appearance.svelte.ts` (research R3)
 - [ ] T027 [P] [US2] Bỏ chuyển động giao diện khi `prefers-reduced-motion: reduce` cho rail và chuyển trang trong `launcher/src/app.css` và `launcher/src/screens/Home.svelte` (FR-009)
 - [ ] T028 [US2] So DOM/thứ tự focus kính và phẳng giống hệt (Tab qua Trang chủ, Công cụ, một hộp thoại), rồi chạy quickstart.md kịch bản 11–14
 
@@ -89,11 +89,11 @@ Bộ web gốc: thư mục `assets/` của skill `liquid-glass`
 
 **Independent Test**: quickstart.md kịch bản 7–10, 16
 
-- [ ] T029 [P] [US3] Test trước trong `launcher/src/lib/appearance.test.ts`: độ đặc lớp phủ nền Trong suốt bằng `LiquidGlass.minFill` cho chữ sáng/tối trên nền trắng và đen đều ≥ 4,5:1; hằng số trong code không thấp hơn kết quả (research R5)
-- [ ] T030 [US3] Thêm `setAppearance(patch)` trong `launcher/src/lib/appearance.svelte.ts`: áp ngay (`glass.set({ blur })`, `setWallpaper(scene | {})`, tạo/huỷ bộ kính khi đổi Phẳng/Kính) rồi gọi `ipc.appearanceSet`; nền `transparent` → `data-wall="transparent"` trên `html`, `glass.set({ lens: false, panes: "solid", solid })` theo hằng ở T029 (theo `data-model.md` Appearance.mode, Appearance.blur, Appearance.wallpaper)
-- [ ] T031 [P] [US3] Tạo `launcher/src-tauri/tauri.windows.conf.json` đặt `"transparent": true` cho cửa sổ `main` (research R5)
-- [ ] T032 [US3] Trong `launcher/src-tauri/src/appearance.rs` thêm `apply_effects(window, &Appearance, &Caps)`: `transparent` + hỗ trợ → `set_effects(Mica)`, ngược lại `set_effects(None)`; gọi trong `appearance_set` (`commands.rs`), lúc khởi động và trong `show_main` (`main.rs`) sau khi dựng lại cửa sổ
-- [ ] T033 [US3] Thêm `html[data-wall="transparent"] { background: transparent }` (cả `body`, `.wall`) trong `launcher/src/app.css`
+- [X] T029 [P] [US3] Test trước trong `launcher/src/lib/appearance.test.ts`: độ đặc lớp phủ nền Trong suốt bằng `LiquidGlass.minFill` cho chữ sáng/tối trên nền trắng và đen đều ≥ 4,5:1; hằng số trong code không thấp hơn kết quả (research R5)
+- [X] T030 [US3] Thêm `setAppearance(patch)` trong `launcher/src/lib/appearance.svelte.ts`: áp ngay (`glass.set({ blur })`, `setWallpaper(scene | {})`, tạo/huỷ bộ kính khi đổi Phẳng/Kính) rồi gọi `ipc.appearanceSet`; nền `transparent` → `data-wall="transparent"` trên `html`, `glass.set({ lens: false, panes: "solid", solid })` theo hằng ở T029 (theo `data-model.md` Appearance.mode, Appearance.blur, Appearance.wallpaper)
+- [X] T031 [P] [US3] Tạo `launcher/src-tauri/tauri.windows.conf.json` đặt `"transparent": true` cho cửa sổ `main` (research R5)
+- [X] T032 [US3] Trong `launcher/src-tauri/src/appearance.rs` thêm `apply_effects(window, &Appearance, &Caps)`: `transparent` + hỗ trợ → `set_effects(Mica)`, ngược lại `set_effects(None)`; gọi trong `appearance_set` (`commands.rs`), lúc khởi động và trong `show_main` (`main.rs`) sau khi dựng lại cửa sổ
+- [X] T033 [US3] Thêm `html[data-wall="transparent"] { background: transparent }` (cả `body`, `.wall`) trong `launcher/src/app.css`
 - [ ] T034 [US3] Thêm mục "Giao diện" ở trang `account` trong `launcher/src/screens/Home.svelte`: chọn Phẳng/Kính (`lg-seg`), thanh kéo độ mờ 0–40, danh sách nền từ `LiquidGlass.SCENE_LABELS` + "Không ảnh" + "Trong suốt", nút "Về mặc định"; Kính bị tắt kèm câu giải thích khi `decideMode` ra flat do máy; Trong suốt bị tắt kèm câu giải thích khi `!caps.transparent_backdrop` (FR-010, US3 kịch bản 3, FR-013a)
 - [ ] T035 [US3] Kiểm lỗ hổng R5: mở app với nền Trong suốt và nền cảnh, xem có khung lộ desktop lúc khởi động/mở lại từ khay; nếu có, áp fallback R5 (`"create": false`, dựng cửa sổ bằng code với `transparent` chỉ khi chọn Trong suốt, dựng lại khi đổi) trong `launcher/src-tauri/src/main.rs` và `tauri.windows.conf.json`
 - [ ] T036 [US3] Chạy quickstart.md kịch bản 7–10, 16

@@ -18,6 +18,48 @@ struct Stored {
     receive_dir: Option<PathBuf>,
     receive_invite_dismissed: bool,
     updated_from: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    appearance: Appearance,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Glass,
+    Flat,
+}
+
+// Per-machine look (specs/011 data-model.md). The scene name is checked on the web side, where the scene list lives.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Appearance {
+    pub mode: Mode,
+    pub blur: u8,
+    pub wallpaper: String,
+}
+
+pub const MAX_BLUR: u8 = 40;
+const DEFAULT_WALLPAPER: &str = "nui";
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Self { mode: Mode::Glass, blur: 0, wallpaper: DEFAULT_WALLPAPER.into() }
+    }
+}
+
+impl Appearance {
+    pub fn sanitized(mut self) -> Self {
+        self.blur = self.blur.min(MAX_BLUR);
+        if self.wallpaper.trim().is_empty() {
+            self.wallpaper = DEFAULT_WALLPAPER.into();
+        }
+        self
+    }
+}
+
+// A broken appearance value must not throw away the rest of the file (device id, drives).
+fn lenient<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Appearance, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(serde_json::from_value::<Appearance>(v).map(Appearance::sanitized).unwrap_or_default())
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -38,6 +80,7 @@ impl Default for Stored {
             receive_dir: None,
             receive_invite_dismissed: false,
             updated_from: None,
+            appearance: Appearance::default(),
         }
     }
 }
@@ -96,6 +139,14 @@ impl Settings {
 
     pub fn set_last_account(&self, account: &AccountInfo) -> std::io::Result<()> {
         self.update(|s| s.last_account = Some(account.clone()))
+    }
+
+    pub fn appearance(&self) -> Appearance {
+        self.stored.lock().unwrap().appearance.clone()
+    }
+
+    pub fn set_appearance(&self, appearance: Appearance) -> std::io::Result<()> {
+        self.update(|s| s.appearance = appearance.sanitized())
     }
 
     // Written right before the installer runs (specs/008 research R7).
@@ -214,6 +265,7 @@ mod tests {
         assert_eq!(
             fields,
             [
+                "appearance",
                 "device_id",
                 "drives",
                 "last_account",
@@ -318,6 +370,44 @@ mod tests {
             None,
             "install did not change the version"
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn appearance_defaults_cleans_and_round_trips() {
+        let dir = std::env::temp_dir().join(format!("polym-settings-look-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        std::fs::write(&path, r#"{"run_in_background":false,"device_id":"x"}"#).unwrap();
+        let old = Settings::load(path.clone());
+        assert_eq!(old.appearance(), Appearance::default(), "file cũ không có appearance");
+        assert_eq!(old.appearance().mode, Mode::Glass);
+        assert_eq!(old.appearance().wallpaper, "nui");
+
+        old.set_appearance(Appearance { mode: Mode::Flat, blur: 12, wallpaper: "transparent".into() })
+            .unwrap();
+        let again = Settings::load(path.clone());
+        assert_eq!(
+            again.appearance(),
+            Appearance { mode: Mode::Flat, blur: 12, wallpaper: "transparent".into() }
+        );
+        assert!(!again.run_in_background());
+
+        std::fs::write(&path, r#"{"device_id":"x","appearance":{"mode":"flat","blur":200,"wallpaper":" "}}"#)
+            .unwrap();
+        assert_eq!(
+            Settings::load(path.clone()).appearance(),
+            Appearance { mode: Mode::Flat, blur: MAX_BLUR, wallpaper: "nui".into() }
+        );
+
+        std::fs::write(&path, r#"{"run_in_background":false,"appearance":{"mode":"neon","blur":-3}}"#)
+            .unwrap();
+        let bad = Settings::load(path.clone());
+        assert_eq!(bad.appearance(), Appearance::default());
+        assert!(!bad.run_in_background(), "appearance hỏng không làm mất cài đặt khác");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

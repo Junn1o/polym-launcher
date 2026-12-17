@@ -1,0 +1,116 @@
+import {
+  DEFAULT_APPEARANCE,
+  NO_IMAGE,
+  TRANSPARENT,
+  TRANSPARENT_CLEAR,
+  TRANSPARENT_PANE_OPACITY,
+  decideMode,
+  sanitize,
+  type Decision,
+  type Env,
+} from "./appearance";
+import { ipc, type Appearance, type AppearanceCaps } from "./ipc";
+
+const ROOT = document.documentElement;
+const FORCED = "(forced-colors: active)";
+const REDUCED = "(prefers-reduced-transparency: reduce)";
+
+export const look = $state<{ appearance: Appearance; caps: AppearanceCaps; env: Env; decision: Decision }>({
+  appearance: DEFAULT_APPEARANCE,
+  caps: { transparent_backdrop: false, transparency_effects: true },
+  env: { webgl: false, forcedColors: false, reducedTransparency: false },
+  decision: { mode: "flat", reason: "no-gpu" },
+});
+
+let glass: Glass | null = null;
+let host: HTMLElement = document.body;
+let broken = false;
+
+export const currentGlass = () => glass;
+
+// A software renderer (SwiftShader, llvmpipe) counts as no graphics acceleration (research R2).
+function probeWebgl(): boolean {
+  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return !!gl;
+}
+
+function readEnv(webgl: boolean): Env {
+  return { webgl, forcedColors: matchMedia(FORCED).matches, reducedTransparency: matchMedia(REDUCED).matches };
+}
+
+const scenes = () => Object.keys(LiquidGlass.SCENE_LABELS);
+const transparentOn = (a: Appearance) => a.wallpaper === TRANSPARENT && look.caps.transparent_backdrop;
+
+function drop() {
+  glass?.destroy();
+  glass = null;
+  ROOT.removeAttribute("data-wall");
+}
+
+function apply() {
+  const a = look.appearance;
+  look.decision = decideMode(a, look.env, look.caps, broken);
+  if (look.decision.mode === "flat") return drop();
+  const clear = transparentOn(a);
+  // The desktop behind the window has no picture WebGL could bend: CSS glass only (research R5).
+  if (glass && (glass.engine === "css") !== clear) drop();
+  const prefs: Partial<GlassPrefs> = {
+    ...LiquidGlass.DEFAULTS,
+    ...LiquidGlass.PRESETS.chuan,
+    blur: a.blur,
+    ...(clear ? { lens: false, panes: "solid", solid: 100 - TRANSPARENT_PANE_OPACITY, clear: TRANSPARENT_CLEAR } : {}),
+  };
+  if (!glass) {
+    glass = LiquidGlass.create({ prefs, host, noWebGL: clear });
+    if (!clear && glass.engine === "css") {
+      broken = true;
+      return apply();
+    }
+  } else {
+    glass.set(prefs);
+  }
+  if (clear) ROOT.setAttribute("data-wall", TRANSPARENT);
+  else ROOT.removeAttribute("data-wall");
+  void glass.setWallpaper(a.wallpaper === NO_IMAGE || clear ? {} : LiquidGlass.scene(a.wallpaper));
+}
+
+// Lost GPU context (sleep, driver change): flat for the rest of the session, saved choice untouched (research R3).
+function onLost(e: Event) {
+  if (!glass || !(e.target instanceof Element) || !e.target.isConnected) return;
+  broken = true;
+  apply();
+}
+
+export async function startAppearance(el: HTMLElement = document.body): Promise<() => void> {
+  host = el;
+  const webgl = probeWebgl();
+  const [a, caps] = await Promise.all([
+    ipc.appearanceGet().catch(() => DEFAULT_APPEARANCE),
+    ipc.appearanceCaps().catch(() => look.caps),
+  ]);
+  look.appearance = sanitize(a, scenes());
+  look.caps = caps;
+  look.env = readEnv(webgl);
+  apply();
+  const onMedia = () => {
+    look.env = readEnv(webgl);
+    apply();
+  };
+  const queries = [matchMedia(FORCED), matchMedia(REDUCED)];
+  queries.forEach((q) => q.addEventListener("change", onMedia));
+  document.addEventListener("webglcontextlost", onLost, true);
+  return () => {
+    queries.forEach((q) => q.removeEventListener("change", onMedia));
+    document.removeEventListener("webglcontextlost", onLost, true);
+    drop();
+  };
+}
+
+export function setAppearance(patch: Partial<Appearance>) {
+  look.appearance = sanitize({ ...look.appearance, ...patch }, scenes());
+  apply();
+  ipc.appearanceSet(look.appearance).catch(() => {});
+}
+
+export const resetAppearance = () => setAppearance(DEFAULT_APPEARANCE);

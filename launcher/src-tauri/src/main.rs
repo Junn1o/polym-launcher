@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod appearance;
 mod commands;
 #[cfg(windows)]
 mod drives_win;
@@ -117,6 +118,9 @@ fn main() {
                 settings,
                 rename: commands::RenameCtx::new(host_os()),
             });
+            if let Some(w) = app.get_webview_window("main") {
+                appearance::apply_effects(&w, &app.state::<commands::Ctx>().settings.appearance());
+            }
             build_tray(app.handle())?;
             Ok(())
         })
@@ -124,6 +128,9 @@ fn main() {
             commands::app_ready,
             commands::background_get,
             commands::background_set,
+            commands::appearance_get,
+            commands::appearance_set,
+            commands::appearance_caps,
             commands::login_start,
             commands::login_reopen_browser,
             commands::register_open,
@@ -392,6 +399,9 @@ pub(crate) fn show_main(app: &AppHandle) {
     let Some(cfg) = app.config().app.windows.first() else { return };
     match WebviewWindowBuilder::from_config(app, cfg).and_then(|b| b.build()) {
         Ok(w) => {
+            if let Some(c) = app.try_state::<commands::Ctx>() {
+                appearance::apply_effects(&w, &c.settings.appearance());
+            }
             if let Some(t) = app.try_state::<commands::Ctx>().and_then(|c| c.tools.as_ref().map(|t| t.view()))
             {
                 let _ = w.set_title(&t.ui.title);
