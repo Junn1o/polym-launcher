@@ -7,8 +7,8 @@ Trường mới `appearance` trong `Stored` (`launcher/src-tauri/src/settings.rs
 | Trường | Kiểu | Mặc định | Ràng buộc |
 |---|---|---|---|
 | `mode` | `"glass"` \| `"flat"` | `"glass"` | Giá trị lạ → mặc định |
-| `blur` | số nguyên 0–40 (px) | `PRESETS.chuan.blur` | Ngoài khoảng → kẹp vào khoảng |
-| `wallpaper` | `Wallpaper` | cảnh có sẵn đầu tiên (`nui` hoặc cảnh mockup A1 dùng) | Tên lạ → mặc định; `"transparent"` trên máy không hỗ trợ → mặc định khi áp dụng (giá trị lưu giữ nguyên) |
+| `blur` | số nguyên 0–40 (px) | `0` (= `PRESETS.chuan`, tức `DEFAULTS.blur`) | Ngoài khoảng → kẹp vào khoảng |
+| `wallpaper` | `Wallpaper` | `"nui"` | Tên lạ → mặc định; `"transparent"` trên máy không hỗ trợ → mặc định khi áp dụng (giá trị lưu giữ nguyên) |
 
 `Wallpaper` = tên một cảnh trong `canh-nen.js` (`SCENE_LABELS`), hoặc `"none"` (Không ảnh, dải chuyển màu `--lg-sky-*`),
 hoặc `"transparent"` (Mica). Rust lưu dạng chuỗi; kiểm tên cảnh ở phía web vì danh sách cảnh nằm trong `canh-nen.js`.
