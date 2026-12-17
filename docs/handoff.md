@@ -6,7 +6,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 
 - `master` ở `c6e2dae` (PR #13 009, PR #14 010 đã merge, CI xanh). Nhánh hiện tại `011-liquid-glass-ui` (mục 4h), tạo
   từ `handoff-20261218` (2 commit handoff chưa vào `master`). Nhánh `009-unslop-ui`, `010-release-distribution` đã xoá
-  local + remote. Chưa push `handoff-20261218` và `011-liquid-glass-ui`.
+  local + remote. `011-liquid-glass-ui` đã push (gồm 2 commit handoff); `handoff-20261218` chỉ có local, xoá được.
 - **E2E 11 của 008 đang chạy**: launcher 0.2.3 mở lúc 00:56 +07 ngày 18 (lúc đó manifest tạm là 0.2.3), rồi manifest
   trả về 0.2.4. Lần kiểm định kỳ ~06:56 phải hiện toast "Có bản mới" một lần, không popup. Hỏi người dùng có thấy
   toast không, xem log `%LOCALAPPDATA%\Polym\logs\launcher.<ngày>.log` (dòng `đã kiểm tra bản cập nhật`), rồi ghi vào
