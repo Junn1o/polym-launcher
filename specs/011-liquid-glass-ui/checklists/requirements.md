@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Còn 2 câu hỏi: FR-012 (chế độ mặc định), FR-013 (nguồn hình nền).
+- FR-012, FR-013 đã trả lời (mục Clarifications 2026-12-18).
 - Input và Assumptions nhắc tên skill/bộ web vì người dùng chỉ định; FR và SC không phụ thuộc công nghệ.

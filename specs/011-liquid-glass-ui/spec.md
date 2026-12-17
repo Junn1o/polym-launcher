@@ -8,6 +8,15 @@
 
 **Input**: User description: "Cải thiện giao diện Polym launcher (Tauri 2 + Svelte 5, WebView2 trên Windows, webkit2gtk trên Fedora) bằng ngôn ngữ thiết kế Liquid Glass (skill liquid-glass, bộ web assets/liquid-glass.js, liquid-glass.css, canh-nen.js). Thay style monochrome của 009 trên các màn hiện có (lần đầu/Welcome, Trang chủ, Công cụ, Đang chạy, Gửi file, Ổ mạng, Đổi tên, Tài khoản, hộp thoại, thanh trạng thái, điều hướng). Phân lớp: thanh điều hướng = nav, các khối nội dung = pane, thanh trạng thái/đầu trang = bar, hộp thoại/menu bung = pop; có hình nền nhiều mảng màu (ngày/đêm theo chế độ sáng/tối). Ràng buộc: chữ luôn đạt tương phản ≥ 4,5:1; có chế độ phẳng (không kính) và tự rơi về khi không có WebGL hoặc máy yếu; đứng yên không vẽ lại; không làm vượt giới hạn hiến chương (bộ cài ≤ 15 MB, RAM tiến trình launcher); giữ nguyên chức năng, chỉ đổi giao diện; người dùng chỉnh được (Phẳng/Kính, độ mờ, hình nền) và lưu theo máy."
 
+## Clarifications
+
+### Session 2026-12-18
+
+- Q: Chế độ mặc định khi người dùng chưa chọn? → A: Kính bật sẵn cho mọi người (máy không đủ điều kiện vẫn tự về
+  phẳng).
+- Q: Nguồn hình nền? → A: Không bắt buộc có ảnh nền. Danh sách gồm các cảnh có sẵn, "Không ảnh" (dải màu trong cửa
+  sổ) và "Trong suốt" (thấy màn hình phía sau qua lớp mờ của hệ điều hành; ở chế độ này kính chỉ mờ, không bẻ cong).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Dùng launcher với giao diện kính (Priority: P1)
@@ -78,6 +87,10 @@ hưởng.
 3. **Given** máy không có tăng tốc đồ họa, **When** mở mục Giao diện, **Then** lựa chọn Kính bị tắt kèm một câu giải
    thích ngắn bằng tiếng Việt.
 4. **Given** đã chỉnh nhiều thứ, **When** bấm "Về mặc định", **Then** mọi lựa chọn giao diện về giá trị mặc định.
+5. **Given** Windows 11 bật hiệu ứng trong suốt, **When** chọn nền "Trong suốt", **Then** thấy màn hình phía sau cửa
+   sổ qua lớp mờ; các tấm kính chỉ mờ, không bẻ cong; chữ vẫn đạt tương phản.
+6. **Given** chọn nền "Không ảnh", **When** nhìn, **Then** sau kính là một dải chuyển màu nhẹ, mép kính vẫn bẻ cong
+   dải màu đó.
 
 ---
 
@@ -94,6 +107,9 @@ hưởng.
 - Màu nhấn tùy chỉnh của công ty (từ cấu hình chung) vẫn áp dụng cho nút chính và chỗ đánh dấu, vẫn đạt tương phản.
 - Màn khoá cập nhật (UpdateRequired) và màn lỗi: cùng chất liệu, thông báo vẫn đọc rõ.
 - Fedora (webkit2gtk) có hoặc không có tăng tốc: theo đúng quy tắc tự rơi về phẳng như Windows.
+- Nền "Trong suốt" khi cửa sổ mất focus, Windows tắt hiệu ứng trong suốt, Windows 10, hoặc Fedora: lớp mờ của hệ điều
+  hành có thể thành màu đặc hoặc không có; chữ vẫn đọc được; nơi không hỗ trợ thì không chọn được.
+- Nền "Trong suốt" phía sau là cửa sổ sáng chói hoặc tối hẳn: chữ vẫn đạt 4,5:1.
 
 ## Requirements *(mandatory)*
 
@@ -120,10 +136,14 @@ hưởng.
   và "Về mặc định". Thay đổi áp dụng ngay.
 - **FR-011**: Lựa chọn giao diện MUST lưu trên máy, còn sau khi thoát và mở lại launcher, và không đồng bộ sang máy
   khác.
-- **FR-012**: Chế độ mặc định khi chưa có lựa chọn của người dùng MUST là [NEEDS CLARIFICATION: Kính bật sẵn cho mọi
-  người, hay Phẳng mặc định và người dùng tự bật Kính?].
-- **FR-013**: Danh sách hình nền MUST là [NEEDS CLARIFICATION: chỉ các cảnh có sẵn trong launcher, hay thêm hình nền
-  của công ty do admin đặt trong cấu hình chung?].
+- **FR-012**: Khi chưa có lựa chọn của người dùng, launcher MUST dùng chế độ Kính (trừ các trường hợp tự về phẳng ở
+  FR-008) với một cảnh có sẵn làm hình nền.
+- **FR-013**: Danh sách nền MUST gồm: các cảnh có sẵn trong launcher (mỗi cảnh có bản ngày/đêm); "Không ảnh" (chỉ một
+  dải chuyển màu nhẹ trong cửa sổ, kính vẫn bẻ cong dải màu); và "Trong suốt" (nhìn thấy màn hình phía sau cửa sổ
+  qua lớp mờ của hệ điều hành).
+- **FR-013a**: Ở nền "Trong suốt", các tấm kính MUST chỉ làm mờ, không bẻ cong mép. Khi hệ điều hành không hỗ trợ hiệu
+  ứng này, tắt hiệu ứng trong suốt, hoặc tự thay bằng màu đặc (vd. khi cửa sổ mất focus), giao diện MUST vẫn đạt
+  FR-006. Máy không hỗ trợ thì lựa chọn "Trong suốt" bị tắt kèm câu giải thích ngắn.
 - **FR-014**: Feature MUST không đổi chức năng, luồng dữ liệu, điều hướng, chữ hiển thị và mã lỗi của các feature
   002–008; chỉ đổi chất liệu, màu, hình nền và cách trình bày.
 - **FR-015**: Màu nhấn tùy chỉnh từ cấu hình chung (nếu có) MUST tiếp tục áp dụng cho nút chính và chỗ đánh dấu.
@@ -134,14 +154,15 @@ hưởng.
 
 - **Lựa chọn giao diện (theo máy)**: chế độ (Phẳng / Kính), độ mờ, hình nền đã chọn. Lưu cạnh các cài đặt khác của
   launcher trên máy.
-- **Hình nền**: một cảnh có bản ngày và bản đêm.
+- **Nền**: một trong ba loại: cảnh có sẵn (bản ngày và bản đêm), "Không ảnh" (dải màu), "Trong suốt" (lớp mờ của hệ
+  điều hành).
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: 100% chữ trên mọi màn đạt tương phản ≥ 4,5:1, đo ở chế độ kính và phẳng, sáng và tối, với ít nhất 2
-  hình nền (gồm hình rối nhất).
+  cảnh có sẵn (gồm cảnh rối nhất), nền "Không ảnh", và nền "Trong suốt" trên desktop sáng và tối.
 - **SC-002**: Mọi kịch bản E2E của các feature 002–009 đang chạy được trên máy dev vẫn đạt sau feature này.
 - **SC-003**: Bộ cài Windows vẫn ≤ 15 MB và tăng không quá 1 MB so với 0.2.4.
 - **SC-004**: RAM tiến trình launcher khi idle vẫn ≤ 80 MB; RAM WebView được đo và ghi lại ở cả chế độ kính và phẳng.
