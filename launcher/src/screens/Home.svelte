@@ -168,6 +168,30 @@
     return () => ro.disconnect();
   });
 
+  // Wheel over the rail steps through the sections, one per notch or touchpad swipe.
+  $effect(() => {
+    const el = nav;
+    if (!el) return;
+    let acc = 0;
+    let last = 0;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (Math.sign(e.deltaY) !== Math.sign(acc)) acc = 0;
+      acc += e.deltaY;
+      const now = performance.now();
+      if (Math.abs(acc) < 40 || now - last < 220) return;
+      const order = [...items.filter((i) => i.on).map((i) => i.id), "account" as const];
+      const next = order[Math.min(order.length - 1, Math.max(0, order.indexOf(page) + Math.sign(acc)))];
+      acc = 0;
+      last = now;
+      if (next === page) return;
+      page = next;
+      tick().then(() => el.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+
   let scrolled = $state(false);
   let scroller: Element | Window = window;
   const offset = (t: Element | Window) => (t instanceof Element ? t.scrollTop : window.scrollY);
