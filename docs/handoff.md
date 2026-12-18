@@ -7,10 +7,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - `master` ở `c6e2dae` (PR #13 009, PR #14 010 đã merge, CI xanh). Nhánh hiện tại `011-liquid-glass-ui` (mục 4h), tạo
   từ `handoff-20261218` (2 commit handoff chưa vào `master`). Nhánh `009-unslop-ui`, `010-release-distribution` đã xoá
   local + remote. `011-liquid-glass-ui` đã push (gồm 2 commit handoff); `handoff-20261218` chỉ có local, xoá được.
-- **E2E 11 của 008 đang chạy**: launcher 0.2.3 mở lúc 00:56 +07 ngày 18 (lúc đó manifest tạm là 0.2.3), rồi manifest
-  trả về 0.2.4. Lần kiểm định kỳ ~06:56 phải hiện toast "Có bản mới" một lần, không popup. Hỏi người dùng có thấy
-  toast không, xem log `%LOCALAPPDATA%\Polym\logs\launcher.<ngày>.log` (dòng `đã kiểm tra bản cập nhật`), rồi ghi vào
-  `docs/spikes.md` "E2E của 008". E2E 9: bỏ (người dùng chọn).
+- 008: E2E 11 bỏ (người dùng chọn 2026-12-18, cùng E2E 9). Không cần hỏi lại.
 - Server: 0.2.4 đã phát hành (`Polym_0.2.4_x64-setup.exe`, manifest `min_supported` 0.2.2, bản cũ
   `manifest.20261218-005409.json`, bản chuẩn `/tmp/manifest-024.good`). Gateway 010 đã deploy (mục 4g). Repo trên
   server (`/disk/polym-launcher`) ở `master`, có `server/bin/` chưa track.
