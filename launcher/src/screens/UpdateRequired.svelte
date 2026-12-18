@@ -10,7 +10,7 @@
   const working = $derived(update.busy || view?.phase === "installing");
 </script>
 
-<main class="screen">
+<section class="screen">
   <section class="card">
     <h1>{UPDATE_TEXT.required}</h1>
     {#if view && available}
@@ -33,7 +33,7 @@
       <button class="primary" disabled={working} onclick={startInstall}>{fedora ? "Tải bản mới" : "Cập nhật"}</button>
     </div>
   </section>
-</main>
+</section>
 
 <style>
   .screen {

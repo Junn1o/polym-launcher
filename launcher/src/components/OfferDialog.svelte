@@ -22,7 +22,7 @@
 </script>
 
 {#if offers.length > 0}
-  <dialog bind:this={dialog} tabindex="-1" aria-labelledby="offer-{offers[0].id}" oncancel={(e) => e.preventDefault()}>
+  <dialog data-glass="pop" bind:this={dialog} tabindex="-1" aria-labelledby="offer-{offers[0].id}" oncancel={(e) => e.preventDefault()}>
     {#each offers as o (o.id)}
       <section class="offer">
         <p id="offer-{o.id}" class="title">

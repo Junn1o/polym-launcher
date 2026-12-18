@@ -144,6 +144,16 @@ button:hover:not(:disabled):not(.primary):not(.link) {
   border-color: color-mix(in srgb, var(--text) 22%, transparent);
 }
 
+/* FR-016: an error's own action is the one primary of its region. */
+:is(form, section, dialog, article):has(.error-panel button.primary) button.primary:not(.error-panel button) {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: inherit;
+  box-shadow: none;
+  filter: none;
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: default;

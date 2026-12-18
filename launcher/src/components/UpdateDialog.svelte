@@ -18,6 +18,7 @@
 
 {#if available}
   <dialog
+    data-glass="pop"
     bind:this={dialog}
     aria-labelledby="update-title"
     oncancel={(e) => {

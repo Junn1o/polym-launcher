@@ -38,9 +38,9 @@
     align-items: center;
     gap: 14px;
     padding: 14px 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 4%, transparent);
   }
   .icon {
     width: 40px;

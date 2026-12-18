@@ -32,6 +32,7 @@
 </script>
 
 <dialog
+  data-glass="pop"
   bind:this={dialog}
   aria-labelledby="confirm-text"
   oncancel={(e) => {
