@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { flushSync } from "svelte";
+  import { flushSync, tick } from "svelte";
+  import { fly, slide } from "svelte/transition";
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
@@ -143,6 +144,27 @@
     }, 260);
   }
 
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const enter = () => ({ y: 10, duration: still() ? 0 : 260, opacity: 0 });
+  const open = () => ({ duration: still() ? 0 : 200 });
+
+  let pill = $state({ y: 0, h: 0, show: false });
+  // The selection mark slides to the open page; it follows item height when labels appear.
+  $effect(() => {
+    void page;
+    void wide;
+    void items;
+    tick().then(() => {
+      const el = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+      pill = el ? { y: el.offsetTop, h: el.offsetHeight, show: true } : { ...pill, show: false };
+    });
+  });
+
+  $effect(() => {
+    void page;
+    currentGlass()?.kick(320);
+  });
+
   function want(v: boolean) {
     wideWanted = v;
     sync();
@@ -188,9 +210,15 @@
       if (!nav?.contains(e.relatedTarget as Node | null)) want(false);
     }}
   >
+    <span
+      class="pill"
+      class:show={pill.show}
+      style="transform: translateY({pill.y}px); height: {pill.h}px"
+      aria-hidden="true"
+    ></span>
     {#each items.filter((i) => i.on) as i (i.id)}
       <button
-        class="lg-item nav-item"
+        class="nav-item"
         aria-label={i.dot ? `${i.label}, có việc cần xem` : i.label}
         title={i.label}
         aria-current={page === i.id ? "page" : undefined}
@@ -202,7 +230,7 @@
       </button>
     {/each}
     <button
-      class="lg-item nav-user"
+      class="nav-user"
       aria-label="Tài khoản: {userName}"
       title="Tài khoản"
       aria-current={page === "account" ? "page" : undefined}
@@ -232,8 +260,9 @@
     {/each}
     </section>
     {/if}
+    {#key page}
     {#if page !== "home"}
-      <div class="page" data-glass="pane">
+      <div class="page" data-glass="pane" in:fly={enter()}>
         {#if page === "tools" && tools}
           <Tools {tools} onstarted={started} />
         {:else if page === "runs"}
@@ -284,7 +313,7 @@
         {/if}
       </div>
     {:else}
-      <div class="grid6">
+      <div class="grid6" in:fly={enter()}>
         {#if snapshot.connected}
           <section class="card status" class:s4={showInbox} class:s6={!showInbox} data-glass="pane">
             <div class="row">
@@ -303,7 +332,7 @@
               {/if}
             </div>
             {#if online.peers && showOnline}
-              <ul id="online-list" class="online">
+              <ul id="online-list" class="online" transition:slide={open()}>
                 {#each online.peers as p (p.peer_id)}
                   <li>
                     <span class="peer-name">{p.peer_name}</span>
@@ -386,6 +415,7 @@
         </section>
       </div>
     {/if}
+    {/key}
   </main>
 </div>
 
@@ -434,6 +464,26 @@
   .wide .side {
     width: 108px;
   }
+  .pill {
+    position: absolute;
+    top: 0;
+    left: 6px;
+    right: 6px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.42s var(--lg-spring, cubic-bezier(0.3, 1.35, 0.5, 1)),
+      height 0.3s ease,
+      opacity 0.2s;
+  }
+  .pill.show {
+    opacity: 1;
+  }
+  :global(html[data-lg-moving]) .pill {
+    transition: none;
+  }
   .nav-item,
   .nav-user {
     display: flex;
@@ -450,6 +500,16 @@
     text-align: center;
     white-space: nowrap;
     position: relative;
+    border-radius: 10px;
+    transition: background-color 0.15s;
+  }
+  .nav-item:hover,
+  .nav-user:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .nav-item[aria-current],
+  .nav-user[aria-current] {
+    font-weight: 600;
   }
   .nav-user {
     margin-top: auto;
@@ -463,12 +523,13 @@
   }
   .wide .nav-label {
     display: block;
+    animation: label-in 0.24s ease 0.06s both;
   }
-  :global(:root:not([data-lg])) .nav-item[aria-current],
-  :global(:root:not([data-lg])) .nav-user[aria-current] {
-    background: var(--hover);
-    box-shadow: inset 2px 0 0 var(--accent);
-    font-weight: 600;
+  @keyframes label-in {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
   }
   .badge {
     position: absolute;
