@@ -5,7 +5,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 ## 1. Trạng thái hiện tại
 
 - `master` ở `ce6269c` (PR #15, #16 của 011 đã merge, CI xanh). Nhánh hiện tại `release-0.2.5` (từ `master`): commit
-  `release: 0.2.5` (version `Cargo.toml` + `Cargo.lock`) và handoff. PR `release-0.2.5` → `master` đã mở 2026-12-19,
+  `release: 0.2.5` (version `Cargo.toml` + `Cargo.lock`) và handoff. PR #17 `release-0.2.5` → `master` đã mở 2026-12-19,
   **người dùng sẽ merge ở session mới**; không tự merge.
 - Phát hành 0.2.5 (sau khi merge, người dùng chạy vì cần mật khẩu khoá):
   `powershell -NoProfile -ExecutionPolicy Bypass -File E:\Project\Project\polym-launcher\scripts\release.ps1 -Version 0.2.5
