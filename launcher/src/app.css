@@ -190,6 +190,24 @@ label {
   background: var(--panel);
 }
 
+/* Content scrolled above the sticky page headers (top 66px) must not show behind or under the status bar. */
+:root[data-lg][data-lg] .lg-fade-top {
+  animation: none;
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(#000 64px, transparent 66px);
+  mask-image: linear-gradient(#000 64px, transparent 66px);
+}
+
+:root:not([data-lg]) .lg-fade-top {
+  display: block;
+  position: fixed;
+  z-index: 11;
+  inset: 0 0 auto;
+  height: 66px;
+  background: var(--bg);
+  pointer-events: none;
+}
+
 :root[data-lg][data-wall="transparent"] body {
   background: transparent;
 }
