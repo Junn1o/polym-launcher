@@ -52,6 +52,7 @@
 <style>
   .tool {
     position: relative;
+    display: flex;
     border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
     border-radius: 14px;
     background: color-mix(in srgb, var(--text) 4%, transparent);
@@ -61,10 +62,11 @@
       transform 0.25s cubic-bezier(0.3, 1.35, 0.5, 1);
   }
   .run {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 12px;
-    width: 100%;
     min-height: 64px;
     padding: 10px 12px;
     border: none;
