@@ -47,6 +47,8 @@
 }
 
 body {
+  /* keeps the status bar's top margin inside body, or the viewport-tall glass layer overflows by it */
+  display: flow-root;
   margin: 0;
   background: var(--bg);
   color: var(--text);
