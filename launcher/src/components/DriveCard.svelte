@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ArrowLeftRight from "@lucide/svelte/icons/arrow-left-right";
+  import FolderOpen from "@lucide/svelte/icons/folder-open";
+  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
   import ErrorPanel from "./ErrorPanel.svelte";
   import { errorCode, ipc, type DriveStatus, type ErrorCode } from "../lib/ipc";
@@ -49,13 +52,15 @@
     </div>
     <div class="actions">
       {#if drive.state === "connected"}
-        <button onclick={() => ipc.drivesOpen(drive.kind)}>Mở</button>
+        <button class="primary" onclick={() => ipc.drivesOpen(drive.kind)}><FolderOpen size={15} aria-hidden="true" />Mở</button>
       {/if}
       {#if !inPanel}
-        <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}>Kết nối lại</button>
+        <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}
+          ><RefreshCw size={15} aria-hidden="true" />Kết nối lại</button
+        >
       {/if}
       {#if !(inPanel && drive.error?.code === "DRIVE_LETTER_TAKEN")}
-        <button class="link" disabled={busy} onclick={startPick}>Đổi ký tự ổ</button>
+        <button disabled={busy} onclick={startPick}><ArrowLeftRight size={15} aria-hidden="true" />Đổi ký tự ổ</button>
       {/if}
     </div>
   </div>
@@ -93,26 +98,48 @@
 
 <style>
   .drive {
-    border-top: 1px solid var(--border);
-    padding: 12px 0;
-    max-width: 680px;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 4%, transparent);
   }
-  .drive:last-of-type {
-    border-bottom: 1px solid var(--border);
+  .drive.error {
+    border-color: color-mix(in srgb, var(--err) 45%, transparent);
   }
   .row {
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: 12px;
+    column-gap: 14px;
+  }
+  @media (max-width: 760px) {
+    .row {
+      grid-template-columns: 56px minmax(0, 1fr);
+      row-gap: 10px;
+    }
+    .actions {
+      grid-column: 1 / -1;
+      justify-content: flex-start !important;
+    }
+  }
+  .actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .drive.error .state {
     color: var(--err);
     font-weight: 600;
   }
   .letter {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
     font-family: var(--mono);
-    font-size: 34px;
+    font-size: 28px;
     letter-spacing: -0.12em;
     font-weight: 600;
     line-height: 1;
@@ -144,6 +171,6 @@
     margin-top: 0;
   }
   .pick {
-    margin: 10px 0 0 68px;
+    margin: 12px 0 0 70px;
   }
 </style>

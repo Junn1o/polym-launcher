@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Monitor from "@lucide/svelte/icons/monitor";
+  import Network from "@lucide/svelte/icons/network";
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import ErrorPanel from "../components/ErrorPanel.svelte";
@@ -120,11 +122,17 @@
     <ErrorPanel code={loadError} onretry={load} />
   {/if}
 
+  <div class="cols">
   <article class="card" class:off={view?.network.blocked === "NotConnected"}>
-    <h2>Tên trong mạng</h2>
-    <p class="muted">Tên đồng nghiệp thấy khi gửi file cho bạn.</p>
+    <div class="card-head">
+      <span class="chip" aria-hidden="true"><Network size={16} /></span>
+      <div>
+        <h2>Tên trong mạng</h2>
+        <p class="muted">Tên đồng nghiệp thấy khi gửi file cho bạn</p>
+      </div>
+    </div>
     {#if view?.network.current}
-      <p>Tên hiện tại: <strong>{view.network.current}</strong></p>
+      <div class="current"><span class="muted">Tên hiện tại</span><strong>{view.network.current}</strong></div>
     {/if}
     {#if view?.network.blocked === "NotConnected"}
       <p class="muted">Cần kết nối mạng công ty để đổi tên trong mạng</p>
@@ -135,19 +143,22 @@
           <button disabled={net.busy} onclick={() => saveNetwork(view!.network.unsynced!)}>Thử lại</button>
         </div>
       {/if}
-      <label>
-        Tên mới
-        <input
-          bind:value={net.name}
-          oninput={() => {
-            netDone = null;
-            net.check(view?.network.current);
-          }}
-          maxlength="80"
-          spellcheck="false"
-          autocomplete="off"
-        />
-      </label>
+      <div class="inline">
+        <label>
+          Tên mới
+          <input
+            bind:value={net.name}
+            oninput={() => {
+              netDone = null;
+              net.check(view?.network.current);
+            }}
+            maxlength="80"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </label>
+        <button class="primary" disabled={!net.report?.ok || net.busy} onclick={() => saveNetwork()}>Lưu</button>
+      </div>
       {#if net.report}
         <RuleList report={net.report} kind="network" />
         {#if net.report.suggestion}
@@ -162,7 +173,6 @@
           </p>
         {/if}
       {/if}
-      <button class="primary" disabled={!net.report?.ok || net.busy} onclick={() => saveNetwork()}>Lưu</button>
       {#if netDone}<p class="ok" role="status">Đã đổi tên trong mạng</p>{/if}
       {#if net.error}
         <ErrorPanel
@@ -176,30 +186,38 @@
 
   {#if view}
     <article class="card" class:off={view.host.blocked === "DomainJoined"}>
-      <h2>
-        {#if windows}<ShieldCheck size={18} /> Tên máy Windows{:else}Tên máy{/if}
-      </h2>
-      {#if windows}<p class="muted">Cần quyền quản trị và khởi động lại máy</p>{/if}
-      <p>Tên hiện tại: <strong>{view.host.current}</strong></p>
+      <div class="card-head">
+        <span class="chip" aria-hidden="true"><Monitor size={16} /></span>
+        <div>
+          <h2>{windows ? "Tên máy Windows" : "Tên máy"}</h2>
+          {#if windows}<p class="muted admin"><ShieldCheck size={14} aria-hidden="true" /> Cần quyền quản trị và khởi động lại máy</p>{/if}
+        </div>
+      </div>
+      <div class="current"><span class="muted">Tên hiện tại</span><strong>{view.host.current}</strong></div>
       {#if view.host.pending}
         <p class="notice" role="status">Đang chờ khởi động lại để dùng tên <strong>{view.host.pending}</strong></p>
       {/if}
       {#if view.host.blocked === "DomainJoined"}
         <p class="muted">{messageFor("RENAME_DOMAIN_JOINED")?.text}</p>
       {:else}
-        <label>
-          Tên mới
-          <input
-            bind:value={host.name}
-            oninput={() => {
-              outcome = null;
-              host.check(view?.host.current);
-            }}
-            maxlength="80"
-            spellcheck="false"
-            autocomplete="off"
-          />
-        </label>
+        <div class="inline">
+          <label>
+            Tên mới
+            <input
+              bind:value={host.name}
+              oninput={() => {
+                outcome = null;
+                host.check(view?.host.current);
+              }}
+              maxlength="80"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </label>
+          <button class="primary" disabled={!host.report?.ok || host.busy} onclick={saveHost}>
+            {host.busy ? "Đang đổi tên…" : "Đổi tên máy"}
+          </button>
+        </div>
         {#if host.report}
           <RuleList report={host.report} kind="host" />
           {#if host.report.suggestion}
@@ -214,9 +232,6 @@
             </p>
           {/if}
         {/if}
-        <button class="primary" disabled={!host.report?.ok || host.busy} onclick={saveHost}>
-          {host.busy ? "Đang đổi tên…" : "Đổi tên máy"}
-        </button>
         {#if host.busy && windows}
           <p class="muted" role="status">Hãy bấm Có trên hộp thoại của Windows</p>
         {/if}
@@ -235,6 +250,7 @@
       {/if}
     </article>
   {/if}
+  </div>
 </section>
 
 {#if askRestart}
@@ -261,33 +277,89 @@
 {/if}
 
 <style>
-  .rename {
-    max-width: 560px;
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+    align-items: start;
   }
   .card {
-    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 4%, transparent);
   }
-  .card + .card {
-    border-top: 1px solid var(--border);
-    padding-top: 16px;
-    margin-top: 24px;
+  .card p {
+    margin: 0;
+  }
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .chip {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
   }
   h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 30px;
+  }
+  .card-head p {
+    font-size: 13px;
+  }
+  .admin {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin: 0 0 4px;
-    font-size: 1.05rem;
+    gap: 4px;
+  }
+  .current {
+    display: flex;
+    flex-direction: column;
+  }
+  .current span {
+    font-size: 12px;
+  }
+  .current strong {
+    font-size: 20px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .inline {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
   }
   label {
     display: grid;
     gap: 4px;
-    margin-top: 12px;
+    margin: 0;
+    flex: 1;
+    min-width: 0;
   }
   .suggest {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px 8px;
+  }
+  .suggest strong {
+    overflow-wrap: anywhere;
+  }
+  .suggest button {
+    white-space: nowrap;
   }
   .notice {
     border: 1px solid var(--border);

@@ -40,6 +40,8 @@
     margin: 8px 0;
   }
   li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
     color: var(--muted);
     padding: 2px 0;
   }
@@ -50,8 +52,6 @@
     color: var(--err);
   }
   .mark {
-    display: inline-block;
-    width: 22px;
     font-weight: 700;
   }
   .sr {
