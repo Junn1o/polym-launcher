@@ -492,7 +492,7 @@
           {/if}
           <div class="toggles">
             <label class="toggle">
-              <input type="checkbox" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
+              <input type="checkbox" role="switch" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
               <span>
                 Chạy nền khi đóng cửa sổ
                 <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
@@ -502,6 +502,7 @@
               <label class="toggle">
                 <input
                   type="checkbox"
+                  role="switch"
                   checked={transfers.view.receiving}
                   onchange={(e) => setReceive(e.currentTarget.checked)}
                 />
@@ -896,11 +897,6 @@
     margin: 0;
     max-width: 520px;
     cursor: pointer;
-  }
-  .toggle input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--accent);
   }
   .toggle small {
     display: block;

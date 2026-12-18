@@ -149,7 +149,7 @@
   <header class="head">
     <h1>Gửi file</h1>
     <label class="toggle">
-      <input type="checkbox" checked={view.receiving} onchange={(e) => toggle(e.currentTarget.checked)} />
+      <input type="checkbox" role="switch" checked={view.receiving} onchange={(e) => toggle(e.currentTarget.checked)} />
       <span>Nhận file</span>
     </label>
   </header>
@@ -333,12 +333,6 @@
     margin: 0;
     font-weight: 600;
     cursor: pointer;
-  }
-  .toggle input {
-    width: 18px;
-    height: 18px;
-    min-height: 0;
-    accent-color: var(--accent);
   }
   .cols {
     display: grid;

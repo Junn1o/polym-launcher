@@ -131,6 +131,68 @@ input {
   color: var(--text);
 }
 
+input[type="checkbox"][role="switch"] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+input[type="checkbox"][role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.28s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+input[type="checkbox"][role="switch"]:checked {
+  background: var(--accent);
+}
+
+input[type="checkbox"][role="switch"]:checked::before {
+  transform: translateX(16px);
+}
+
+input[type="checkbox"][role="switch"]:active::before {
+  width: 22px;
+}
+
+input[type="checkbox"][role="switch"]:checked:active::before {
+  transform: translateX(12px);
+}
+
+input[type="checkbox"][role="switch"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  input[type="checkbox"][role="switch"] {
+    border: 1px solid CanvasText;
+  }
+  input[type="checkbox"][role="switch"]::before {
+    background: CanvasText;
+  }
+  input[type="checkbox"][role="switch"]:checked {
+    background: Highlight;
+  }
+}
+
 label {
   display: block;
   font-weight: 600;
