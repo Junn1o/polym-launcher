@@ -5,7 +5,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 ## 1. Trạng thái hiện tại
 
 - `master` ở `c6e2dae` (PR #13 009, PR #14 010 đã merge, CI xanh). Nhánh hiện tại `011-liquid-glass-ui` (mục 4h), đã
-  push. PR #15 đã merge 2026-12-18 17:31Z (`46b6613`, tới `d36d849`). PR #16 (4 commit tiếp theo, mô tả tiếng Anh) mở 2026-12-19, chờ CI và review. Nhánh tạo từ `handoff-20261218` (2 commit
+  push. PR #15 đã merge 2026-12-18 17:31Z (`46b6613`, tới `d36d849`). PR #16 (4 commit tiếp theo) đã merge 2026-12-18 18:17Z (`ce6269c`), CI `master` xanh. Việc mới tạo nhánh mới từ `master`. Nhánh tạo từ `handoff-20261218` (2 commit
   handoff chưa vào `master`, đi cùng PR này). `handoff-20261218` chỉ có local, xoá được.
 - `git stash@{0}` "trial: transparent panes 30%, clear 97": thử nghiệm nền Trong suốt chưa chốt (mục 4h). Đừng drop
   khi chưa hỏi người dùng.
