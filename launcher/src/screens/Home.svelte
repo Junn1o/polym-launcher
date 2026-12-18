@@ -475,20 +475,19 @@
     font-weight: 600;
     margin: 0;
   }
+  /* Fixed rail: sticky ends with the page, so a long page would carry the rail up with it. */
   .shell {
     display: flex;
     align-items: flex-start;
-    gap: 14px;
-    padding: 0 14px 40px 12px;
+    padding: 0 14px 40px 102px;
   }
   .side {
-    position: sticky;
+    position: fixed;
     top: 70px;
+    bottom: 12px;
+    left: 12px;
     z-index: 13;
-    flex: none;
     width: 76px;
-    height: calc(100vh - 82px);
-    margin-top: 12px;
     padding: 8px 6px;
     display: flex;
     flex-direction: column;
