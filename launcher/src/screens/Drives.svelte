@@ -27,8 +27,8 @@
     margin-bottom: 16px;
   }
   .list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 8px;
   }
 </style>

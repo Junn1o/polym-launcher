@@ -125,7 +125,7 @@
   <div class="cols">
   <article class="card" class:off={view?.network.blocked === "NotConnected"}>
     <div class="card-head">
-      <span class="chip" aria-hidden="true"><Network size={16} /></span>
+      <span class="tile" aria-hidden="true"><Network size={20} /></span>
       <div>
         <h2>Tên trong mạng</h2>
         <p class="muted">Tên đồng nghiệp thấy khi gửi file cho bạn</p>
@@ -187,7 +187,7 @@
   {#if view}
     <article class="card" class:off={view.host.blocked === "DomainJoined"}>
       <div class="card-head">
-        <span class="chip" aria-hidden="true"><Monitor size={16} /></span>
+        <span class="tile" aria-hidden="true"><Monitor size={20} /></span>
         <div>
           <h2>{windows ? "Tên máy Windows" : "Tên máy"}</h2>
           {#if windows}<p class="muted admin"><ShieldCheck size={14} aria-hidden="true" /> Cần quyền quản trị và khởi động lại máy</p>{/if}
@@ -287,7 +287,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 16px 18px;
+    padding: 12px 14px 16px;
     border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
     border-radius: 14px;
     background: color-mix(in srgb, var(--text) 4%, transparent);
@@ -300,25 +300,26 @@
     align-items: flex-start;
     gap: 10px;
   }
-  .chip {
-    width: 30px;
-    height: 30px;
+  .tile {
+    width: 44px;
+    height: 44px;
     flex: none;
     display: grid;
     place-items: center;
-    border-radius: 9px;
-    color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+    border-radius: 12px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+  }
+  .card-head {
+    align-items: center;
   }
   h2 {
     margin: 0;
-    font-size: 15px;
-    font-weight: 650;
-    line-height: 30px;
+    font-size: 14px;
+    font-weight: 600;
   }
   .card-head p {
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .admin {
     display: flex;
