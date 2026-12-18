@@ -554,14 +554,16 @@
     flex-direction: column;
     gap: 2px;
     overflow: hidden;
-    border-radius: 16px;
+    /* same radius as the panes; items inside use 20 - 6px padding so the corners stay concentric */
+    --lg-r-nav: 20px;
+    border-radius: 20px;
   }
   .pill {
     position: absolute;
     top: 0;
     left: 6px;
     right: 6px;
-    border-radius: 10px;
+    border-radius: 14px;
     background: color-mix(in srgb, var(--accent) 22%, transparent);
     opacity: 0;
     pointer-events: none;
@@ -593,7 +595,7 @@
     text-align: center;
     white-space: nowrap;
     position: relative;
-    border-radius: 10px;
+    border-radius: 14px;
     transition: background-color 0.15s;
   }
   .nav-item:hover,
