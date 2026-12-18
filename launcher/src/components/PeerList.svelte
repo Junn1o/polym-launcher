@@ -102,7 +102,9 @@
     align-items: center;
     gap: 10px;
     text-align: left;
-    background: var(--panel);
+    border-color: color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: 14px;
+    background: var(--tile);
   }
   .row.sel {
     border-color: var(--accent);

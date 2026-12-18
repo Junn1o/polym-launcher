@@ -76,7 +76,7 @@
       <button class="primary" onclick={() => act(() => ipc.transferResume(t.id))}>Gửi tiếp</button>
     {/if}
     {#if sending && unreachable && oninbox}
-      <button class="primary" onclick={oninbox}>Gửi vào hộp thư</button>
+      <button class:primary={t.state !== "Interrupted"} onclick={oninbox}>Gửi vào hộp thư</button>
     {/if}
     {#if t.folder && t.state === "Done" && !sending}
       <button class="primary" onclick={() => act(() => ipc.revealPath(t.folder!))}>Mở thư mục</button>

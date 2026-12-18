@@ -489,6 +489,26 @@ vào một `.part`, hash chỉ kiểm luồng của `PUT` mới. (2) cũng xảy
   80 MB); WebView2 con 161,8 MB private bytes.
 - Chưa kiểm: Narrator, High Contrast, Fedora, màu nhấn tuỳ chỉnh từ `launcher.toml` trên bản chạy.
 
+## E2E của 011-liquid-glass-ui (2026-12-19, máy dev)
+
+- Kiểm trên `tauri dev` qua CDP (MCP `chrome-devtools`); trạng thái luồng ngoài dựng bằng sự kiện `state-changed` giả.
+- Tương phản (SC-001): probe điểm ảnh `G:/DATA/Project/ProjectCache/polym-launcher/uicheck/contrast.mjs` (hai ảnh mỗi
+  màn: có chữ / ẩn chữ; lấy phân vị 5 % nền xấu nhất sau mỗi đoạn chữ; ngưỡng 4,5:1, chữ lớn 3:1; bỏ nút bị tắt và chữ
+  bị khung cuộn che). Kính sáng/tối × neon/nui/không ảnh + phẳng sáng/tối × 6 màn: 0 chỗ dưới ngưỡng sau sửa. Trước sửa:
+  chữ phụ ở kính sáng 2–3,8:1 (`--muted` khai ở `:root` nên không nhận `--lg-ink-muted` của pane), chữ ổ `--ok`
+  2,4:1 và link 3,4:1 trên cảnh neon, mặt trăng cảnh `nui` lọt sau chữ ở kính tối 3,1:1.
+- Đứng yên 10 s ở Trang chủ (SC-005): 0 lần `requestAnimationFrame`; chấm "máy online" từng lặp vô hạn, nay 3 nhịp.
+- Mô phỏng 200 % (400×319): đã sửa tràn ngang ở Ổ mạng, Đổi tên, Tài khoản; thanh trạng thái giữ một dòng.
+- Thứ tự Tab Trang chủ và Công cụ giống hệt giữa kính và phẳng. `forced-colors` giả lập: không kính, không nền.
+- Nền Trong suốt trên desktop tối: Acrylic mờ phía sau, chữ đọc rõ. Chưa thử trên desktop trắng.
+- Bộ cài NSIS `release-launcher`: 5,45 MiB (0.2.4: 5,42 MiB).
+- RAM bản release mở thu nhỏ, đo sau 90 s: `polym-launcher.exe` 11,1 MB (kính) / 11,2 MB (phẳng) private working
+  set (cổng 80 MB); 6 tiến trình WebView2 cộng private bytes 258 MB (kính) / 331 MB (phẳng), một lần đo mỗi chế độ
+  (009 ghi 161,8 MB chỉ cho tiến trình con, cách đo khác).
+- Chưa kiểm: khung lộ desktop lúc khởi động (R5, T035) vì màn hình chính đang có cửa sổ khác che launcher; cuộn bằng
+  mắt (SC-006); kịch bản 11, 12 trên máy thật (dựa vào test `decideMode`); E2E 002–009 đầy đủ (mới chạy thử: kết nối,
+  ổ P:/R:/T:, chạy tool "Chào", danh bạ Gửi file).
+
 ## Kiểm lại trên NetBird 0.85.1 (2026-12-17)
 
 Image `netbirdio/netbird-server:latest` tự lên 0.85.1 (`sha256:8d678300c3fc…`, build 2026-12-12). Release note

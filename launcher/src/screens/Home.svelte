@@ -840,6 +840,7 @@
     min-height: 32px;
   }
   .w-head h2 {
+    white-space: nowrap;
     font-size: 15px;
     font-weight: 650;
     letter-spacing: -0.01em;
@@ -889,7 +890,7 @@
     flex-wrap: wrap;
   }
   .grow {
-    flex: 1;
+    flex: 1 1 220px;
     min-width: 0;
   }
   .status h1 {
@@ -917,7 +918,8 @@
     inset: 0;
     border-radius: 50%;
     background: var(--ok);
-    animation: live 2s ease-out infinite;
+    /* finite: an idle window draws no frames (SC-005) */
+    animation: live 2s ease-out 3;
   }
   @keyframes live {
     to {
@@ -1027,7 +1029,7 @@
   }
   .acc-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: 14px;
     align-items: start;
   }
@@ -1038,7 +1040,7 @@
     padding: 12px 14px 14px;
     border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: var(--tile);
   }
   .acard.wide {
     grid-column: 1 / -1;

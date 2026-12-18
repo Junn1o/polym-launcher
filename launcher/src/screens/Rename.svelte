@@ -279,7 +279,7 @@
 <style>
   .cols {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     gap: 14px;
     align-items: start;
   }
@@ -290,7 +290,7 @@
     padding: 12px 14px 16px;
     border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: var(--tile);
   }
   .card p {
     margin: 0;

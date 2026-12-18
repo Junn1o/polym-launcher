@@ -73,7 +73,7 @@
 <div class="lg-fade-top"></div>
 {#if required}
   <StatusBar tone="warning" text={UPDATE_TEXT.required} title={tools?.ui.title} version={update.view?.current} onfix={() => {}} />
-  <UpdateRequired />
+  <main class="outer" data-glass="pane"><UpdateRequired /></main>
 {:else if snapshot}
   <StatusBar
     tone={snapshot.status_bar.tone}
@@ -86,33 +86,37 @@
     onupdate={optional ? openDialog : null}
     onfix={() => ipc.retry()}
   />
-  {#if snapshot.state === "Starting"}
-    <Checking />
-  {:else if snapshot.state === "NotInstalled"}
-    <NotInstalled />
-  {:else if snapshot.state === "Welcome"}
-    <Welcome {snapshot} />
-  {:else if snapshot.state === "Register"}
-    <Register {snapshot} />
-  {:else if snapshot.state === "Reset"}
-    <ResetPassword />
-  {:else if snapshot.state === "LoggingIn"}
-    <LoggingIn {snapshot} />
-  {:else if snapshot.state === "Connecting"}
-    <Connecting />
-  {:else if snapshot.state === "Pending"}
-    <Pending origin="auto" />
-  {:else if snapshot.state === "Blocked"}
-    <Blocked />
-  {:else if snapshot.state === "Connected"}
+  {#if snapshot.state === "Connected"}
     <Home {snapshot} {drives} {tools} />
-  {:else if snapshot.state === "Error" && snapshot.error}
-    <ErrorScreen code={snapshot.error.code} />
   {:else}
-    <Checking />
+    <main class="outer" data-glass="pane">
+      {#if snapshot.state === "Starting"}
+        <Checking />
+      {:else if snapshot.state === "NotInstalled"}
+        <NotInstalled />
+      {:else if snapshot.state === "Welcome"}
+        <Welcome {snapshot} />
+      {:else if snapshot.state === "Register"}
+        <Register {snapshot} />
+      {:else if snapshot.state === "Reset"}
+        <ResetPassword />
+      {:else if snapshot.state === "LoggingIn"}
+        <LoggingIn {snapshot} />
+      {:else if snapshot.state === "Connecting"}
+        <Connecting />
+      {:else if snapshot.state === "Pending"}
+        <Pending origin="auto" />
+      {:else if snapshot.state === "Blocked"}
+        <Blocked />
+      {:else if snapshot.state === "Error" && snapshot.error}
+        <ErrorScreen code={snapshot.error.code} />
+      {:else}
+        <Checking />
+      {/if}
+    </main>
   {/if}
 {:else}
-  <Checking />
+  <main class="outer" data-glass="pane"><Checking /></main>
 {/if}
 {#if transfers.view && !required}
   <OfferDialog offers={transfers.view.offers} />
@@ -131,10 +135,20 @@
   />
 {/if}
 {#if update.view?.just_updated}
-  <div class="updated" role="status">{UPDATE_TEXT.updated(update.view.just_updated)}</div>
+  <div class="updated" role="status" data-glass="pop">{UPDATE_TEXT.updated(update.view.just_updated)}</div>
 {/if}
 
 <style>
+  .outer {
+    max-width: 640px;
+    margin: 12px;
+    padding: 32px 36px;
+  }
+  .outer :global(:is(.screen, .pending)) {
+    margin: 0;
+    max-width: none;
+    padding: 0;
+  }
   .updated {
     position: fixed;
     right: 16px;
