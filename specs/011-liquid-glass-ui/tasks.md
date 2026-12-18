@@ -76,7 +76,7 @@ Bộ web gốc: thư mục `assets/` của skill `liquid-glass`
 - [X] T024 [US2] Viết `decideMode` và dò env trong `launcher/src/lib/appearance.svelte.ts`: WebGL2 bằng canvas tạm với `failIfMajorPerformanceCaveat: true` (huỷ ngay, `WEBGL_lose_context`), `matchMedia` cho `forced-colors: active`, `prefers-reduced-transparency: reduce`; `startAppearance()` chỉ `create` khi `decideMode` ra `glass`; T021 qua (research R2)
 - [X] T025 [US2] Theo dõi đổi media query lúc chạy (High Contrast, giảm trong suốt) và áp lại; `forcedColors` bỏ cả hình nền trong `launcher/src/lib/appearance.svelte.ts` và `launcher/src/app.css` (`@media (forced-colors: active)` dùng màu hệ thống)
 - [X] T026 [US2] Lắng `webglcontextlost` ở pha capture trên `document`; khi có, hoặc `glass.engine === "css"` sau `create`, thì `destroy()` và đặt cờ lỗi phiên (không ghi lựa chọn) trong `launcher/src/lib/appearance.svelte.ts` (research R3)
-- [ ] T027 [P] [US2] Bỏ chuyển động giao diện khi `prefers-reduced-motion: reduce` cho rail và chuyển trang trong `launcher/src/app.css` và `launcher/src/screens/Home.svelte` (FR-009)
+- [X] T027 [P] [US2] Bỏ chuyển động giao diện khi `prefers-reduced-motion: reduce` cho rail và chuyển trang trong `launcher/src/app.css` và `launcher/src/screens/Home.svelte` (FR-009)
 - [ ] T028 [US2] So DOM/thứ tự focus kính và phẳng giống hệt (Tab qua Trang chủ, Công cụ, một hộp thoại), rồi chạy quickstart.md kịch bản 11–14
 
 **Checkpoint**: US1 + US2 đạt; có thể phát hành với lựa chọn mặc định
@@ -94,7 +94,7 @@ Bộ web gốc: thư mục `assets/` của skill `liquid-glass`
 - [X] T031 [P] [US3] Tạo `launcher/src-tauri/tauri.windows.conf.json` đặt `"transparent": true` cho cửa sổ `main` (research R5)
 - [X] T032 [US3] Trong `launcher/src-tauri/src/appearance.rs` thêm `apply_effects(window, &Appearance, &Caps)`: `transparent` + hỗ trợ → `set_effects(Mica)`, ngược lại `set_effects(None)`; gọi trong `appearance_set` (`commands.rs`), lúc khởi động và trong `show_main` (`main.rs`) sau khi dựng lại cửa sổ
 - [X] T033 [US3] Thêm `html[data-wall="transparent"] { background: transparent }` (cả `body`, `.wall`) trong `launcher/src/app.css`
-- [ ] T034 [US3] Thêm mục "Giao diện" ở trang `account` trong `launcher/src/screens/Home.svelte`: chọn Phẳng/Kính (`lg-seg`), thanh kéo độ mờ 0–40, danh sách nền từ `LiquidGlass.SCENE_LABELS` + "Không ảnh" + "Trong suốt", nút "Về mặc định"; Kính bị tắt kèm câu giải thích khi `decideMode` ra flat do máy; Trong suốt bị tắt kèm câu giải thích khi `!caps.transparent_backdrop` (FR-010, US3 kịch bản 3, FR-013a)
+- [X] T034 [US3] Thêm mục "Giao diện" ở trang `account` trong `launcher/src/screens/Home.svelte`: chọn Phẳng/Kính (`lg-seg`), thanh kéo độ mờ 0–40, danh sách nền từ `LiquidGlass.SCENE_LABELS` + "Không ảnh" + "Trong suốt", nút "Về mặc định"; Kính bị tắt kèm câu giải thích khi `decideMode` ra flat do máy; Trong suốt bị tắt kèm câu giải thích khi `!caps.transparent_backdrop` (FR-010, US3 kịch bản 3, FR-013a). Thêm "Chuyển động": Theo Windows / Luôn bật / Tắt (`Appearance.motion`, người dùng chọn 2026-12-18; "Luôn bật" thắng `prefers-reduced-motion`)
 - [ ] T035 [US3] Kiểm lỗ hổng R5: mở app với nền Trong suốt và nền cảnh, xem có khung lộ desktop lúc khởi động/mở lại từ khay; nếu có, áp fallback R5 (`"create": false`, dựng cửa sổ bằng code với `transparent` chỉ khi chọn Trong suốt, dựng lại khi đổi) trong `launcher/src-tauri/src/main.rs` và `tauri.windows.conf.json`
 - [ ] T036 [US3] Chạy quickstart.md kịch bản 7–10, 16
 

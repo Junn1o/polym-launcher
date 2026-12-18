@@ -6,7 +6,9 @@ import glassCss from "./vendor/liquid-glass/liquid-glass.css?raw";
 import "./vendor/liquid-glass/liquid-glass.js";
 import "./vendor/liquid-glass/canh-nen.js";
 
-document.head.append(Object.assign(document.createElement("style"), { textContent: glassCss }));
+// The kit's own reduced-motion block is dropped: app.css applies it from the user's motion choice instead.
+const css = glassCss.replace(/@media \(prefers-reduced-motion: reduce\) \{[^\n]*\n/, "");
+document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
 
 const app = mount(App, { target: document.getElementById("app")! });
 

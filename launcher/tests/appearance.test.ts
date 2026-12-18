@@ -4,6 +4,7 @@ import {
   TRANSPARENT_CLEAR,
   TRANSPARENT_PANE_OPACITY,
   decideMode,
+  reduceMotion,
   sanitize,
   type Env,
 } from "../src/lib/appearance";
@@ -44,14 +45,27 @@ describe("sanitize", () => {
       mode: "glass",
       blur: 40,
       wallpaper: "nui",
+      motion: "system",
     });
     expect(sanitize({ mode: "flat", blur: -4, wallpaper: "transparent" }, scenes)).toEqual({
       mode: "flat",
       blur: 0,
       wallpaper: "transparent",
+      motion: "system",
     });
     expect(sanitize({ wallpaper: "bien" }, scenes).wallpaper).toBe("bien");
     expect(sanitize({ wallpaper: "none" }, scenes).wallpaper).toBe("none");
+    expect(sanitize({ motion: "on" }, scenes).motion).toBe("on");
+    expect(sanitize({ motion: "fast" as never }, scenes).motion).toBe("system");
+  });
+});
+
+describe("reduceMotion", () => {
+  it("follows Windows only on system", () => {
+    expect(reduceMotion("system", true)).toBe(true);
+    expect(reduceMotion("system", false)).toBe(false);
+    expect(reduceMotion("on", true)).toBe(false);
+    expect(reduceMotion("off", false)).toBe(true);
   });
 });
 

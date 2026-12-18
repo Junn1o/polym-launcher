@@ -1,6 +1,6 @@
-import type { Appearance, AppearanceCaps } from "./ipc";
+import type { Appearance, AppearanceCaps, Motion } from "./ipc";
 
-export const DEFAULT_APPEARANCE: Appearance = { mode: "glass", blur: 0, wallpaper: "nui" };
+export const DEFAULT_APPEARANCE: Appearance = { mode: "glass", blur: 0, wallpaper: "nui", motion: "system" };
 export const MAX_BLUR = 40;
 export const TRANSPARENT = "transparent";
 export const NO_IMAGE = "none";
@@ -46,5 +46,12 @@ export function sanitize(a: Partial<Appearance> | null | undefined, scenes: stri
   const blur = Math.min(MAX_BLUR, Math.max(0, Math.round(Number(a?.blur) || 0)));
   const w = a?.wallpaper ?? "";
   const wallpaper = w === TRANSPARENT || w === NO_IMAGE || scenes.includes(w) ? w : DEFAULT_APPEARANCE.wallpaper;
-  return { mode, blur, wallpaper };
+  const motion: Motion = a?.motion === "on" || a?.motion === "off" ? a.motion : "system";
+  return { mode, blur, wallpaper, motion };
 }
+
+// "on" keeps animations even when Windows turns animation effects off.
+export const reduceMotion = (motion: Motion, systemReduce: boolean) =>
+  motion === "off" || (motion === "system" && systemReduce);
+
+export const MOTION_LABELS: Record<Motion, string> = { system: "Theo Windows", on: "Luôn bật", off: "Tắt" };

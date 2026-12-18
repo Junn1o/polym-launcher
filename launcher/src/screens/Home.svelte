@@ -19,7 +19,9 @@
   import { UPDATE_TEXT } from "../lib/update";
   import { openDialog, update } from "../lib/update.svelte";
   import { ADMIN_TEXT, GOOGLE_TEXT, messageFor } from "../lib/messages";
-  import { currentGlass } from "../lib/appearance.svelte";
+  import { currentGlass, look, resetAppearance, setAppearance } from "../lib/appearance.svelte";
+  import { BLOCK_TEXT, MAX_BLUR, MOTION_LABELS, NO_IMAGE, TRANSPARENT, TRANSPARENT_BLOCK_TEXT } from "../lib/appearance";
+  import type { Motion } from "../lib/ipc";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
   import Rename from "./Rename.svelte";
@@ -143,6 +145,14 @@
       sync();
     }, 260);
   }
+
+  const walls = $derived([
+    ...Object.entries(LiquidGlass.SCENE_LABELS),
+    [NO_IMAGE, "Không ảnh"],
+    [TRANSPARENT, "Trong suốt"],
+  ]);
+  const machineFlat = $derived(look.decision.mode === "flat" && look.decision.reason !== "user" ? look.decision.reason : null);
+  const isGlass = $derived(look.decision.mode === "glass");
 
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const enter = () => ({ y: 10, duration: still() ? 0 : 260, opacity: 0 });
@@ -308,6 +318,64 @@
                 {checking ? "Đang kiểm tra…" : "Kiểm tra cập nhật"}
               </button>
               {#if checkNote}<p class="muted">{checkNote}</p>{/if}
+            </div>
+            <div class="look">
+              <h2>Giao diện</h2>
+              <div class="look-row">
+                <span class="look-label">Kiểu</span>
+                <div class="lg-seg seg" role="group" aria-label="Kiểu giao diện">
+                  <button
+                    aria-pressed={look.appearance.mode === "glass"}
+                    disabled={!!machineFlat}
+                    onclick={() => setAppearance({ mode: "glass" })}>Kính</button
+                  >
+                  <button aria-pressed={look.appearance.mode === "flat"} onclick={() => setAppearance({ mode: "flat" })}
+                    >Phẳng</button
+                  >
+                </div>
+              </div>
+              {#if machineFlat}<p class="muted">{BLOCK_TEXT[machineFlat]}</p>{/if}
+              <label class="look-row plain">
+                <span class="look-label">Độ mờ</span>
+                <input
+                  class="lg-range"
+                  type="range"
+                  min="0"
+                  max={MAX_BLUR}
+                  value={look.appearance.blur}
+                  disabled={!isGlass}
+                  onchange={(e) => setAppearance({ blur: Number(e.currentTarget.value) })}
+                />
+                <span class="muted">{look.appearance.blur}</span>
+              </label>
+              <div class="look-row">
+                <span class="look-label">Nền</span>
+                <div class="lg-seg seg wrap" role="group" aria-label="Hình nền">
+                  {#each walls as [id, label] (id)}
+                    <button
+                      aria-pressed={look.appearance.wallpaper === id}
+                      disabled={!isGlass || (id === TRANSPARENT && !look.caps.transparent_backdrop)}
+                      title={id === TRANSPARENT && !look.caps.transparent_backdrop ? TRANSPARENT_BLOCK_TEXT : undefined}
+                      onclick={() => setAppearance({ wallpaper: id })}>{label}</button
+                    >
+                  {/each}
+                </div>
+              </div>
+              {#if !look.caps.transparent_backdrop}<p class="muted">Trong suốt: {TRANSPARENT_BLOCK_TEXT}</p>{/if}
+              <div class="look-row">
+                <span class="look-label">Chuyển động</span>
+                <div class="lg-seg seg" role="group" aria-label="Chuyển động">
+                  {#each Object.entries(MOTION_LABELS) as [id, label] (id)}
+                    <button
+                      aria-pressed={look.appearance.motion === id}
+                      onclick={() => setAppearance({ motion: id as Motion })}>{label}</button
+                    >
+                  {/each}
+                </div>
+              </div>
+              <div class="actions">
+                <button onclick={resetAppearance}>Về mặc định</button>
+              </div>
             </div>
           </section>
         {/if}
@@ -697,6 +765,49 @@
   .toggle small {
     display: block;
     font-size: 13px;
+  }
+  .look {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 10px;
+  }
+  .look p {
+    margin: 0;
+  }
+  .look-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .look-row.plain {
+    margin: 0;
+    font-weight: normal;
+  }
+  .look-label {
+    width: 96px;
+    font-weight: 600;
+  }
+  .look-row input[type="range"] {
+    width: 220px;
+    min-height: 0;
+    padding: 0;
+    accent-color: var(--accent);
+  }
+  .seg {
+    display: flex;
+    gap: 4px;
+  }
+  .seg.wrap {
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
   }
   .version-block {
     margin-top: 24px;

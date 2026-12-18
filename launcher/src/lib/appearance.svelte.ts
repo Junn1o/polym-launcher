@@ -5,6 +5,7 @@ import {
   TRANSPARENT_CLEAR,
   TRANSPARENT_PANE_OPACITY,
   decideMode,
+  reduceMotion,
   sanitize,
   type Decision,
   type Env,
@@ -14,6 +15,20 @@ import { ipc, type Appearance, type AppearanceCaps } from "./ipc";
 const ROOT = document.documentElement;
 const FORCED = "(forced-colors: active)";
 const REDUCED = "(prefers-reduced-transparency: reduce)";
+const MOTION = "(prefers-reduced-motion: reduce)";
+const nativeMatch = window.matchMedia.bind(window);
+let motionReduced = nativeMatch(MOTION).matches;
+
+// The vendor kit reads this query itself; answering from the user's choice lets "Luôn bật" win over Windows.
+window.matchMedia = (q: string) =>
+  q.includes("prefers-reduced-motion")
+    ? ({ matches: motionReduced, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList)
+    : nativeMatch(q);
+
+function applyMotion() {
+  motionReduced = reduceMotion(look.appearance.motion, nativeMatch(MOTION).matches);
+  ROOT.toggleAttribute("data-reduce-motion", motionReduced);
+}
 
 export const look = $state<{ appearance: Appearance; caps: AppearanceCaps; env: Env; decision: Decision }>({
   appearance: DEFAULT_APPEARANCE,
@@ -49,6 +64,7 @@ function drop() {
 }
 
 function apply() {
+  applyMotion();
   const a = look.appearance;
   look.decision = decideMode(a, look.env, look.caps, broken);
   if (look.decision.mode === "flat") return drop();
@@ -97,7 +113,7 @@ export async function startAppearance(el: HTMLElement = document.body): Promise<
     look.env = readEnv(webgl);
     apply();
   };
-  const queries = [matchMedia(FORCED), matchMedia(REDUCED)];
+  const queries = [nativeMatch(FORCED), nativeMatch(REDUCED), nativeMatch(MOTION)];
   queries.forEach((q) => q.addEventListener("change", onMedia));
   document.addEventListener("webglcontextlost", onLost, true);
   return () => {

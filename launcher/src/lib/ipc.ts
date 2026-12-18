@@ -394,7 +394,9 @@ export function errorCode(e: unknown): ErrorCode {
   return "SERVER_ERROR";
 }
 
-export type Appearance = { mode: "glass" | "flat"; blur: number; wallpaper: string };
+export type Motion = "system" | "on" | "off";
+
+export type Appearance = { mode: "glass" | "flat"; blur: number; wallpaper: string; motion: Motion };
 
 export type AppearanceCaps = { transparent_backdrop: boolean; transparency_effects: boolean };
 
