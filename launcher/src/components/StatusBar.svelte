@@ -23,9 +23,9 @@
 <header class="bar {tone}" data-glass="bar">
   <span class="brand">{title}</span>
   <span class="dot"></span>
-  <span class="text">{text}</span>
+  <span class="text" title={text}>{text}</span>
   {#if drives}
-    <span class="drives" class:drive-error={drives.tone === "error"}>· {drives.text}</span>
+    <span class="drives" title={drives.text} class:drive-error={drives.tone === "error"}>· {drives.text}</span>
   {/if}
   {#if tone === "error"}
     <button class="fix" onclick={onfix}>Sửa giúp tôi</button>
@@ -56,6 +56,19 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     margin-right: 8px;
+  }
+  .text,
+  .drives {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .brand,
+  .dot,
+  .fix,
+  .end {
+    flex: none;
   }
   .dot {
     width: 8px;
