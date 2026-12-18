@@ -1,12 +1,19 @@
-# Bàn giao phiên làm việc — 2026-12-19 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: PR mở, 38/41 task)
+# Bàn giao phiên làm việc — 2026-12-19 (001–011 đã merge; 0.2.4 đã phát hành; 0.2.5 chờ merge PR rồi phát hành)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- `master` ở `c6e2dae` (PR #13 009, PR #14 010 đã merge, CI xanh). Nhánh hiện tại `011-liquid-glass-ui` (mục 4h), đã
-  push. PR #15 đã merge 2026-12-18 17:31Z (`46b6613`, tới `d36d849`). PR #16 (4 commit tiếp theo) đã merge 2026-12-18 18:17Z (`ce6269c`), CI `master` xanh. Việc mới tạo nhánh mới từ `master`. Nhánh tạo từ `handoff-20261218` (2 commit
-  handoff chưa vào `master`, đi cùng PR này). `handoff-20261218` chỉ có local, xoá được.
+- `master` ở `ce6269c` (PR #15, #16 của 011 đã merge, CI xanh). Nhánh hiện tại `release-0.2.5` (từ `master`): commit
+  `release: 0.2.5` (version `Cargo.toml` + `Cargo.lock`) và handoff. PR `release-0.2.5` → `master` đã mở 2026-12-19,
+  **người dùng sẽ merge ở session mới**; không tự merge.
+- Phát hành 0.2.5 (sau khi merge, người dùng chạy vì cần mật khẩu khoá):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File E:\Project\Project\polym-launcher\scripts\release.ps1 -Version 0.2.5
+  -MinSupported 0.2.2 -NotesFile G:\DATA\Project\ProjectCache\polym-launcher\release-notes-0.2.5.md
+  -Key F:\Data\Project\polym-launcher\updater.key`. Ghi chú phát hành (tiếng Việt, hiện trong hộp thoại cập nhật)
+  ở đường dẫn trên, người dùng chưa duyệt. Trước khi phát hành nên mở thử bộ cài trên máy dev (T035 chưa kiểm).
+- Nhánh `011-liquid-glass-ui`, `handoff-20261218` đã vào `master` (trừ commit handoff `173327f`, đã cherry-pick sang
+  `release-0.2.5`): xoá được. PR từ nay viết tiếng Anh (memory `commit-and-branch`).
 - `git stash@{0}` "trial: transparent panes 30%, clear 97": thử nghiệm nền Trong suốt chưa chốt (mục 4h). Đừng drop
   khi chưa hỏi người dùng.
 - 008: E2E 11 bỏ (người dùng chọn 2026-12-18, cùng E2E 9). Không cần hỏi lại.
