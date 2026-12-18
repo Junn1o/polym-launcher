@@ -156,13 +156,24 @@
   });
 
   let scrolled = $state(false);
+  let scroller: Element | Window = window;
+  const offset = (t: Element | Window) => (t instanceof Element ? t.scrollTop : window.scrollY);
+  // Sub-pages scroll inside their pane, the home grid scrolls the window: the button follows whichever moved last.
   $effect(() => {
-    const on = () => (scrolled = window.scrollY > 300);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
+    const on = (e: Event) => {
+      const t = e.target instanceof Element && e.target !== document.documentElement ? e.target : window;
+      scroller = t;
+      scrolled = offset(t) > 300;
+    };
+    document.addEventListener("scroll", on, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", on, { capture: true });
   });
-  const toTop = () => window.scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
+  $effect(() => {
+    void page;
+    scroller = window;
+    scrolled = window.scrollY > 300;
+  });
+  const toTop = () => scroller.scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
 
   const showInbox = $derived(
     canSend && !!transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0,
@@ -494,7 +505,7 @@
   .shell {
     display: flex;
     align-items: flex-start;
-    padding: 0 14px 40px 102px;
+    padding: 0 14px 12px 102px;
   }
   .side {
     position: fixed;
@@ -600,10 +611,14 @@
   .alerts {
     padding: 20px 24px;
   }
-  /* Page title and its actions stay under the status bar while the page scrolls. */
+  /* A sub-page scrolls inside its own pane, under a title row that stays put. */
+  .page {
+    max-height: calc(100vh - 82px);
+    overflow-y: auto;
+  }
   .page > :global(section > :is(.head, header, h1:first-child)) {
     position: sticky;
-    top: 66px;
+    top: 0;
     z-index: 5;
     max-width: none;
     margin: -20px -24px 12px;
