@@ -20,6 +20,8 @@ struct Stored {
     updated_from: Option<String>,
     #[serde(deserialize_with = "lenient")]
     appearance: Appearance,
+    // None until the user pins or unpins once; until then the admin's home_pinned list applies.
+    pinned_tools: Option<Vec<String>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -92,6 +94,7 @@ impl Default for Stored {
             receive_invite_dismissed: false,
             updated_from: None,
             appearance: Appearance::default(),
+            pinned_tools: None,
         }
     }
 }
@@ -138,6 +141,14 @@ impl Settings {
 
     pub fn set_run_in_background(&self, on: bool) -> std::io::Result<()> {
         self.update(|s| s.run_in_background = on)
+    }
+
+    pub fn pinned_tools(&self) -> Option<Vec<String>> {
+        self.stored.lock().unwrap().pinned_tools.clone()
+    }
+
+    pub fn set_pinned_tools(&self, ids: Option<Vec<String>>) -> std::io::Result<()> {
+        self.update(|s| s.pinned_tools = ids)
     }
 
     pub fn device_id(&self) -> String {
@@ -381,6 +392,24 @@ mod tests {
             None,
             "install did not change the version"
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pinned_tools_start_unset_and_round_trip() {
+        let dir = std::env::temp_dir().join(format!("polym-settings-pins-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        std::fs::write(&path, r#"{"device_id":"x"}"#).unwrap();
+        let s = Settings::load(path.clone());
+        assert_eq!(s.pinned_tools(), None, "chưa ghim lần nào thì theo danh sách admin");
+        s.set_pinned_tools(Some(vec!["b".into(), "a".into()])).unwrap();
+        assert_eq!(Settings::load(path.clone()).pinned_tools(), Some(vec!["b".into(), "a".into()]));
+        s.set_pinned_tools(Some(vec![])).unwrap();
+        assert_eq!(Settings::load(path).pinned_tools(), Some(vec![]), "bỏ hết ghim khác với chưa ghim");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

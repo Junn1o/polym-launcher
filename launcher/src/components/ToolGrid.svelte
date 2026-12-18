@@ -9,11 +9,15 @@
     running,
     ready,
     onstarted,
+    pinned = null,
+    onpin,
   }: {
     tools: Tool[];
     running: string[];
     ready: boolean;
     onstarted?: (tool: Tool, runId: number) => void;
+    pinned?: string[] | null;
+    onpin?: (id: string) => void;
   } = $props();
 
   let confirming = $state<Tool | null>(null);
@@ -45,7 +49,14 @@
 {/if}
 <div class="grid">
   {#each tools as tool (tool.id)}
-    <ToolCard {tool} running={running.includes(tool.id)} disabled={!ready || busy} onrun={() => click(tool)} />
+    <ToolCard
+      {tool}
+      running={running.includes(tool.id)}
+      disabled={!ready || busy}
+      onrun={() => click(tool)}
+      pinned={!!pinned?.includes(tool.id)}
+      onpin={onpin ? () => onpin(tool.id) : null}
+    />
   {/each}
 </div>
 {#if confirming}

@@ -22,6 +22,7 @@
   import { markSeen, runs } from "../lib/runs.svelte";
   import { transfers } from "../lib/transfers.svelte";
   import { initials } from "../lib/transfers";
+  import { loadPins, pinnedCards, pinnedIds, togglePin } from "../lib/pins.svelte";
   import { UPDATE_TEXT } from "../lib/update";
   import { openDialog, update } from "../lib/update.svelte";
   import { ADMIN_TEXT, GOOGLE_TEXT, messageFor } from "../lib/messages";
@@ -202,7 +203,9 @@
   const showInbox = $derived(
     canSend && !!transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0,
   );
-  const showPinned = $derived(!!tools?.supported && tools.pinned.length > 0);
+  loadPins();
+  const pinnedTools = $derived(tools ? pinnedCards(tools) : []);
+  const showPinned = $derived(!!tools?.supported && pinnedTools.length > 0);
   const showNews = $derived(!!tools?.supported && !!tools.ui.announcement);
 
   const items = $derived(
@@ -466,7 +469,14 @@
             <section class="card" class:s4={showNews} class:s6={!showNews} data-glass="pane">
               {@render head(Pin, "Công cụ ghim", "", () => (page = "tools"))}
               {#if !tools.drive_ready}<p class="muted">Ổ công cụ chưa sẵn sàng</p>{/if}
-              <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
+              <ToolGrid
+                tools={pinnedTools}
+                running={tools.running}
+                ready={tools.drive_ready}
+                onstarted={started}
+                pinned={pinnedIds(tools)}
+                onpin={(id) => togglePin(tools, id)}
+              />
             </section>
           {/if}
           {#if showNews && tools}

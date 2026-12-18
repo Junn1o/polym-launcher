@@ -134,6 +134,8 @@ fn main() {
             commands::app_ready,
             commands::background_get,
             commands::background_set,
+            commands::pins_get,
+            commands::pins_set,
             commands::appearance_get,
             commands::appearance_set,
             commands::appearance_caps,

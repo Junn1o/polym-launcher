@@ -63,6 +63,10 @@ Quyết định (spec/plan):
 - Bẫy: Vite 8 (lightningcss) không minify được `::picker(select)::-webkit-scrollbar` của vendor → `main.ts` nạp CSS
   vendor bằng `?raw` rồi chèn `<style>`. Không sửa vendor.
 
+Công cụ ghim (người dùng chọn 2026-12-18): người dùng toàn quyền ghim/bỏ ghim. `settings.json` `pinned_tools`:
+`null` = theo `[ui] home_pinned` của admin, mảng = danh sách riêng (kể cả rỗng). Lệnh `pins_get/pins_set`,
+`lib/pins.svelte.ts`, nút ghim ở góc ô icon trên thẻ công cụ.
+
 Trạng thái hiện tại của giao diện: kính đã bật được nhưng CHƯA có màn nào gắn `data-glass`, nên chữ 009 nằm thẳng
 trên hình nền (chưa đạt tương phản). Chưa chạy `tauri dev` để nhìn.
 

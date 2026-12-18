@@ -1,5 +1,6 @@
 <script lang="ts">
   import RefreshButton from "../components/RefreshButton.svelte";
+  import { pinnedIds, togglePin } from "../lib/pins.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { ipc, type ToolCard, type ToolsView } from "../lib/ipc";
   import { filterTools } from "../lib/search";
@@ -44,14 +45,14 @@
   <input type="search" placeholder="Tìm công cụ…" aria-label="Tìm công cụ" bind:value={query} />
   {#if found}
     {#if found.length > 0}
-      <ToolGrid tools={found} running={tools.running} ready={tools.drive_ready} {onstarted} />
+      <ToolGrid tools={found} running={tools.running} ready={tools.drive_ready} {onstarted} pinned={pinnedIds(tools)} onpin={(id) => togglePin(tools, id)} />
     {:else}
       <p class="muted">Không tìm thấy công cụ nào</p>
     {/if}
   {:else}
     {#each tools.categories as cat (cat.id)}
       <h2>{cat.name} <span class="count">{cat.tools.length}</span></h2>
-      <ToolGrid tools={cat.tools} running={tools.running} ready={tools.drive_ready} {onstarted} />
+      <ToolGrid tools={cat.tools} running={tools.running} ready={tools.drive_ready} {onstarted} pinned={pinnedIds(tools)} onpin={(id) => togglePin(tools, id)} />
     {/each}
   {/if}
   {/if}
