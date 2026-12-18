@@ -99,7 +99,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    height: calc(100vh - 45px - 48px);
+    height: calc(100vh - 150px);
   }
   .tabs {
     display: flex;

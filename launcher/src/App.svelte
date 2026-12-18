@@ -70,6 +70,7 @@
   });
 </script>
 
+<div class="lg-fade-top"></div>
 {#if required}
   <StatusBar tone="warning" text={UPDATE_TEXT.required} title={tools?.ui.title} version={update.view?.current} onfix={() => {}} />
   <UpdateRequired />

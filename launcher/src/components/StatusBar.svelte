@@ -20,7 +20,7 @@
   } = $props();
 </script>
 
-<header class="bar {tone}">
+<header class="bar {tone}" data-glass="bar">
   <span class="brand">{title}</span>
   <span class="dot"></span>
   <span class="text">{text}</span>
@@ -38,12 +38,17 @@
 
 <style>
   .bar {
+    position: sticky;
+    top: 10px;
+    z-index: 14;
+    margin: 10px 12px 0;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 16px;
-    min-height: 44px;
-    border-bottom: 1px solid var(--border);
+    padding: 8px 10px 8px 18px;
+    min-height: 48px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
     background: var(--bg);
   }
   .brand {
