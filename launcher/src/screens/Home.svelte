@@ -602,7 +602,11 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    overflow: hidden;
+    /* scrolls on its own when the window is too short for every item; the wheel stays in the rail */
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     /* same radius as the panes; items inside use 20 - 6px padding so the corners stay concentric */
     --lg-r-nav: 20px;
     border-radius: 20px;
@@ -629,6 +633,7 @@
   }
   .nav-item,
   .nav-user {
+    flex: none;
     display: flex;
     flex-direction: column;
     align-items: center;
