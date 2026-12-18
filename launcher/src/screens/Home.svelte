@@ -624,8 +624,22 @@
   }
   /* A sub-page scrolls inside its own pane, under a title row that stays put. */
   .page {
+    --head-bg: color-mix(in srgb, var(--lg-surface, var(--bg)) 82%, transparent);
     max-height: calc(100vh - 82px);
     overflow-y: auto;
+  }
+  /* Paints the title row across the scrollbar gutter; a pane background does not scroll with the content. */
+  :global(:root) .page[data-glass] {
+    background-image:
+      linear-gradient(var(--border), var(--border)),
+      linear-gradient(var(--head-bg), var(--head-bg)) !important;
+    background-position:
+      right 0 top calc(var(--head-h, 0px) - 1px),
+      right top !important;
+    background-size:
+      10px 1px,
+      10px calc(var(--head-h, 0px) - 1px) !important;
+    background-repeat: no-repeat !important;
   }
   :global(:root) .page::-webkit-scrollbar {
     width: 10px;
@@ -651,9 +665,9 @@
     max-width: none;
     margin: -20px -24px 12px;
     padding: 16px 24px 12px;
-    border-radius: 16px 16px 0 0;
+    border-radius: 16px 0 0 0;
     border-bottom: 1px solid var(--border);
-    background: color-mix(in srgb, var(--lg-surface, var(--bg)) 82%, transparent);
+    background: var(--head-bg);
     -webkit-backdrop-filter: blur(18px) saturate(1.4);
     backdrop-filter: blur(18px) saturate(1.4);
   }
