@@ -2,6 +2,10 @@
   import { tick } from "svelte";
   import { fade, fly, slide } from "svelte/transition";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import InboxIcon from "@lucide/svelte/icons/inbox";
+  import Megaphone from "@lucide/svelte/icons/megaphone";
+  import Pin from "@lucide/svelte/icons/pin";
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
@@ -193,6 +197,8 @@
     requestAnimationFrame(step);
   }
 
+  const drivesUp = $derived(drives ? drives.drives.filter((d) => d.state === "connected").length : 0);
+
   const showInbox = $derived(
     canSend && !!transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0,
   );
@@ -219,6 +225,17 @@
     if (!canSend && page === "transfer") page = "home";
   });
 </script>
+
+{#snippet head(Icon: typeof Pin, text: string, meta = "", go: (() => void) | null = null)}
+  <div class="w-head">
+    <span class="w-icon" aria-hidden="true"><Icon size={16} /></span>
+    <h2>{text}</h2>
+    {#if meta}<span class="w-meta">{meta}</span>{/if}
+    {#if go}
+      <button class="w-go" onclick={go} aria-label="Mở {text}">Xem<ChevronRight size={14} aria-hidden="true" /></button>
+    {/if}
+  </div>
+{/snippet}
 
 <div class="shell">
   <nav
@@ -421,7 +438,7 @@
           </section>
           {#if showInbox && transfers.view}
             <section class="card s2 inbox" role="status" data-glass="pane">
-              <h2>Hộp thư</h2>
+              {@render head(InboxIcon, "Hộp thư", `${transfers.view.inbox.by_sender.reduce((n, s) => n + s.files, 0)} file`)}
               {#each transfers.view.inbox.by_sender as s (s.name)}
                 <p>Bạn có <strong>{s.files} file</strong> từ {s.name}</p>
                 <button class="primary" onclick={() => ipc.inboxSave(s.batches).then(() => (page = "transfer"))}>Lưu về máy</button>
@@ -431,7 +448,7 @@
           {/if}
           {#if drives}
             <section class="card s6" data-glass="pane">
-              <h2>Ổ mạng</h2>
+              {@render head(HardDrive, "Ổ mạng", `${drivesUp}/${drives.drives.length} đã kết nối`, () => (page = "drives"))}
               <ul class="drives">
                 {#each drives.drives as d (d.kind)}
                   <li>
@@ -447,14 +464,14 @@
           {/if}
           {#if showPinned && tools}
             <section class="card" class:s4={showNews} class:s6={!showNews} data-glass="pane">
-              <h2>Công cụ ghim</h2>
+              {@render head(Pin, "Công cụ ghim", "", () => (page = "tools"))}
               {#if !tools.drive_ready}<p class="muted">Ổ công cụ chưa sẵn sàng</p>{/if}
               <ToolGrid tools={tools.pinned} running={tools.running} ready={tools.drive_ready} onstarted={started} />
             </section>
           {/if}
           {#if showNews && tools}
             <section class="card announcement" class:s2={showPinned} class:s6={!showPinned} role="status" data-glass="pane">
-              <h2>Thông báo</h2>
+              {@render head(Megaphone, "Thông báo")}
               <p>{tools.ui.announcement}</p>
             </section>
           {/if}
@@ -714,6 +731,49 @@
     .s4 {
       grid-column: span 6;
     }
+  }
+  .w-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+  }
+  .w-head h2 {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .w-icon {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .w-meta {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .w-go {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 0;
+    padding: 4px 6px 4px 10px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .w-go:hover {
+    color: var(--text);
   }
   .card {
     padding: 16px 18px;
