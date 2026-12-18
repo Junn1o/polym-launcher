@@ -308,6 +308,7 @@ mod tests {
                 "device_id",
                 "drives",
                 "last_account",
+                "pinned_tools",
                 "receive_dir",
                 "receive_files",
                 "receive_invite_dismissed",
