@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { fly, slide } from "svelte/transition";
+  import { fade, fly, slide } from "svelte/transition";
+  import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
@@ -153,6 +154,15 @@
     void page;
     currentGlass()?.kick(320);
   });
+
+  let scrolled = $state(false);
+  $effect(() => {
+    const on = () => (scrolled = window.scrollY > 300);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  });
+  const toTop = () => window.scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
 
   const showInbox = $derived(
     canSend && !!transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0,
@@ -452,6 +462,11 @@
     {/if}
     {/key}
   </main>
+  {#if scrolled}
+    <button class="to-top" data-glass="pop" aria-label="Lên đầu trang" title="Lên đầu trang" onclick={toTop} transition:fade={open()}>
+      <ArrowUp size={20} aria-hidden="true" />
+    </button>
+  {/if}
 </div>
 
 <style>
@@ -584,6 +599,37 @@
   .page,
   .alerts {
     padding: 20px 24px;
+  }
+  /* Page title and its actions stay under the status bar while the page scrolls. */
+  .page > :global(section > :is(.head, header, h1:first-child)) {
+    position: sticky;
+    top: 66px;
+    z-index: 5;
+    max-width: none;
+    margin: -20px -24px 12px;
+    padding: 16px 24px 12px;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--lg-surface, var(--bg)) 82%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .page > :global(section > h1:first-child) {
+    margin-bottom: 12px;
+  }
+  .to-top {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 15;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
   }
   .grid6 {
     display: grid;
