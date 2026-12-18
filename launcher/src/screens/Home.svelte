@@ -579,7 +579,7 @@
     opacity: 0;
     pointer-events: none;
     transition:
-      transform 0.42s var(--lg-spring, cubic-bezier(0.3, 1.35, 0.5, 1)),
+      transform 0.42s var(--spring),
       height 0.3s ease,
       opacity 0.2s;
   }
@@ -607,7 +607,7 @@
     white-space: nowrap;
     position: relative;
     border-radius: 14px;
-    transition: background-color 0.15s;
+    transition: var(--tap);
   }
   .nav-item:hover,
   .nav-user:hover {

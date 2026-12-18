@@ -56,10 +56,7 @@
     border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
     border-radius: 14px;
     background: color-mix(in srgb, var(--text) 4%, transparent);
-    transition:
-      background-color 0.15s,
-      border-color 0.15s,
-      transform 0.25s cubic-bezier(0.3, 1.35, 0.5, 1);
+    transition: var(--tap);
   }
   .run {
     flex: 1;
@@ -99,10 +96,7 @@
     box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
     color: var(--muted);
     opacity: 0;
-    transition:
-      opacity 0.15s,
-      color 0.15s,
-      transform 0.25s cubic-bezier(0.3, 1.35, 0.5, 1);
+    transition: var(--tap);
   }
   .tool:is(:hover, :focus-within) .pin,
   .pin[aria-pressed="true"] {
@@ -121,7 +115,7 @@
     transform: translateY(-1px);
   }
   .tool:not(.disabled):has(.run:active) {
-    transform: scale(0.98);
+    transform: var(--press-card);
   }
   .tool.running {
     border-color: color-mix(in srgb, var(--accent) 60%, transparent);
@@ -172,9 +166,7 @@
     color: var(--on-accent);
     opacity: 0;
     transform: translateX(-4px) scale(0.85);
-    transition:
-      opacity 0.15s,
-      transform 0.25s cubic-bezier(0.3, 1.35, 0.5, 1);
+    transition: var(--tap);
   }
   .tool:not(.disabled):is(:hover, :focus-within) .go {
     opacity: 1;
