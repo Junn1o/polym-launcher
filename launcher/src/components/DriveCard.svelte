@@ -111,7 +111,7 @@
   .drive {
     border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: var(--tile);
     transition: var(--tap);
   }
   .drive:not(.error):has(.open:hover:not(:disabled)) {

@@ -1040,7 +1040,7 @@
     padding: 12px 14px 14px;
     border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: var(--tile);
   }
   .acard.wide {
     grid-column: 1 / -1;

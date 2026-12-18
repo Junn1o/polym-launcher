@@ -6,6 +6,7 @@
   --muted: #525252;
   --border: #e5e5e5;
   --hover: #f5f5f5;
+  --tile: color-mix(in srgb, var(--text) 4%, transparent);
   --radius: 6px;
   --accent: #2f6fed;
   --on-accent: #ffffff;
@@ -305,6 +306,16 @@ label {
   --panel: color-mix(in srgb, var(--lg-surface) 55%, transparent);
   --hover: color-mix(in srgb, var(--lg-text) 8%, transparent);
   --border: color-mix(in srgb, var(--lg-text) 14%, transparent);
+  /* light glass over a saturated scene needs darker ink than a white page (SC-001) */
+  --link: light-dark(color-mix(in srgb, var(--accent) 60%, black), color-mix(in srgb, var(--accent) 55%, white));
+  --ok: light-dark(#146536, #4cc38a);
+  /* dark glass lets bright scene spots (the moon) through; cards get a dark backing */
+  --tile: light-dark(color-mix(in srgb, var(--lg-text) 4%, transparent), color-mix(in srgb, var(--lg-surface) 50%, transparent));
+}
+
+/* re-resolve inside glass, where the kit swaps --lg-muted for its darker ink */
+:root[data-lg][data-lg] [data-glass] {
+  --muted: var(--lg-muted);
 }
 
 :root:not([data-lg]) [data-glass="pane"],
