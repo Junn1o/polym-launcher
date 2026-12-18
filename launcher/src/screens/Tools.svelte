@@ -1,5 +1,5 @@
 <script lang="ts">
-  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
+  import RefreshButton from "../components/RefreshButton.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { ipc, type ToolCard, type ToolsView } from "../lib/ipc";
   import { filterTools } from "../lib/search";
@@ -19,7 +19,7 @@
 <section class="tools">
   <div class="head">
     <h1>Công cụ</h1>
-    <button onclick={() => ipc.toolsRefresh()}><RefreshCw size={16} /> Làm mới</button>
+    <RefreshButton run={() => ipc.toolsRefresh()} />
   </div>
   {#if tools.config_error}
     <div class="banner" role="status">
@@ -29,7 +29,7 @@
         Cấu hình công cụ có lỗi (dòng {tools.config_error.lines.join(", ")})
       {/if}
       <span class="banner-actions">
-        <button onclick={() => ipc.toolsRefresh()}>Làm mới</button>
+        <RefreshButton run={() => ipc.toolsRefresh()} />
         <button onclick={copy}>Copy thông tin gửi admin</button>
         {#if copied}<span class="muted">Đã copy</span>{/if}
       </span>

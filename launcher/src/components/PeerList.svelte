@@ -1,5 +1,5 @@
 <script lang="ts">
-  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
+  import RefreshButton from "./RefreshButton.svelte";
   import type { PeerEntry, UserEntry } from "../lib/ipc";
   import { fold } from "../lib/search";
   import { initials, type Target } from "../lib/transfers";
@@ -19,7 +19,7 @@
     loading: boolean;
     failed?: boolean;
     onselect: (t: Target) => void;
-    onrefresh: () => void;
+    onrefresh: () => unknown;
   } = $props();
 
   let query = $state("");
@@ -37,7 +37,7 @@
 <div class="peers">
   <div class="head">
     <input type="search" placeholder="Tìm người nhận…" aria-label="Tìm người nhận" bind:value={query} />
-    <button onclick={onrefresh} disabled={loading}><RefreshCw size={16} /> Làm mới</button>
+    <RefreshButton run={onrefresh} busy={loading} />
   </div>
   {#if shownPeers.length === 0 && shownOthers.length === 0}
     <p class="muted">{loading ? "Đang tải danh bạ…" : failed ? "Chưa tải được danh bạ" : "Không có ai trong danh bạ"}</p>
