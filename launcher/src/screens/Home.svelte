@@ -2,6 +2,8 @@
   import { tick } from "svelte";
   import { fade, fly, slide } from "svelte/transition";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
+  import { cubicOut } from "svelte/easing";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import Megaphone from "@lucide/svelte/icons/megaphone";
@@ -82,7 +84,10 @@
   function toggleOnline() {
     showOnline = !showOnline;
     if (showOnline) loadOnline();
+    currentGlass()?.kick(420);
   }
+  const drop = () => ({ duration: still() ? 0 : 320, easing: cubicOut });
+  const row = (i: number) => ({ y: -6, duration: still() ? 0 : 220, delay: still() ? 0 : 60 + i * 35, easing: cubicOut });
 
   $effect(() => {
     if (!canSend) {
@@ -480,17 +485,19 @@
                 </p>
               </div>
               {#if online.peers}
-                <button aria-expanded={showOnline} aria-controls="online-list" onclick={toggleOnline}>
+                <button class="online-btn" aria-expanded={showOnline} aria-controls="online-list" onclick={toggleOnline}>
+                  <span class="live" aria-hidden="true"></span>
                   {online.peers.length} máy online
+                  <span class="chev" aria-hidden="true"><ChevronDown size={16} /></span>
                 </button>
               {:else}
                 <span class="muted">{snapshot.connected.peers_online} máy online</span>
               {/if}
             </div>
             {#if online.peers && showOnline}
-              <ul id="online-list" class="online" transition:slide={open()}>
-                {#each online.peers as p (p.peer_id)}
-                  <li>
+              <ul id="online-list" class="online" transition:slide={drop()}>
+                {#each online.peers as p, i (p.peer_id)}
+                  <li in:fly|global={row(i)}>
                     <span class="peer-name" title={p.peer_name}>{p.peer_name}</span>
                     <span class="muted" title={p.user_name}>{p.user_name}</span>
                     <span class="muted ip">{p.ip}</span>
@@ -876,6 +883,41 @@
   }
   .status p {
     margin: 0;
+  }
+  .online-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 10px;
+  }
+  .live {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .live::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ok);
+    animation: live 2s ease-out infinite;
+  }
+  @keyframes live {
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+  .chev {
+    display: inline-grid;
+    color: var(--muted);
+    transition: transform 0.3s var(--spring);
+  }
+  .online-btn[aria-expanded="true"] .chev {
+    transform: rotate(180deg);
   }
   .online {
     list-style: none;
