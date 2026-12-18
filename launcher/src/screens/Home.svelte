@@ -125,7 +125,6 @@
   );
 
   let nav = $state<HTMLElement>();
-  let wide = $state(false);
 
   const walls = $derived([
     ...Object.entries(LiquidGlass.SCENE_LABELS),
@@ -143,7 +142,6 @@
   // The selection mark slides to the open page; it follows item height when labels appear.
   $effect(() => {
     void page;
-    void wide;
     void items;
     tick().then(() => {
       const el = nav?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -155,13 +153,6 @@
     void page;
     currentGlass()?.kick(320);
   });
-
-  // The rail overlays the content when it opens, so the page never reflows (only its own slot stays 64 px).
-  function want(v: boolean) {
-    if (wide === v) return;
-    wide = v;
-    currentGlass()?.kick(420);
-  }
 
   const showInbox = $derived(
     canSend && !!transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0,
@@ -190,18 +181,12 @@
   });
 </script>
 
-<div class="shell" class:wide>
+<div class="shell">
   <nav
     class="side"
     data-glass="nav"
     aria-label="Điều hướng"
     bind:this={nav}
-    onmouseenter={() => want(true)}
-    onmouseleave={() => want(false)}
-    onfocusin={() => want(true)}
-    onfocusout={(e) => {
-      if (!nav?.contains(e.relatedTarget as Node | null)) want(false);
-    }}
   >
     <span
       class="pill"
@@ -213,7 +198,6 @@
       <button
         class="nav-item"
         aria-label={i.dot ? `${i.label}, có việc cần xem` : i.label}
-        title={wide ? undefined : i.label}
         aria-current={page === i.id ? "page" : undefined}
         onclick={() => (page = i.id)}
       >
@@ -225,7 +209,7 @@
     <button
       class="nav-user"
       aria-label="Tài khoản: {userName}"
-      title={wide ? undefined : "Tài khoản"}
+      title={userName}
       aria-current={page === "account" ? "page" : undefined}
       onclick={() => (page = "account")}
     >
@@ -502,7 +486,7 @@
     top: 70px;
     z-index: 13;
     flex: none;
-    width: 64px;
+    width: 76px;
     height: calc(100vh - 82px);
     margin-top: 12px;
     padding: 8px 6px;
@@ -511,15 +495,6 @@
     gap: 2px;
     overflow: hidden;
     border-radius: 16px;
-  }
-  .side {
-    transition:
-      width 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
-      margin-right 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .wide .side {
-    width: 108px;
-    margin-right: -44px;
   }
   .pill {
     position: absolute;
@@ -553,7 +528,8 @@
     border: none;
     background: none;
     color: inherit;
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1.3;
     text-align: center;
     white-space: nowrap;
     position: relative;
@@ -573,20 +549,9 @@
     padding: 8px 4px;
   }
   .nav-label {
-    display: none;
-    max-width: 96px;
+    max-width: 62px;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .wide .nav-label {
-    display: block;
-    animation: label-in 0.24s ease 0.06s both;
-  }
-  @keyframes label-in {
-    from {
-      opacity: 0;
-      transform: translateY(-3px);
-    }
   }
   .badge {
     position: absolute;
