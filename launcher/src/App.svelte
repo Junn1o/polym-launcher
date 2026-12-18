@@ -24,6 +24,7 @@
   import UpdateRequired from "./screens/UpdateRequired.svelte";
   import Welcome from "./screens/Welcome.svelte";
   import { online } from "./lib/online.svelte";
+  import { startAppearance } from "./lib/appearance.svelte";
 
   let snapshot = $state<Snapshot | null>(null);
   let drives = $state<DrivesSnapshot | null>(null);
@@ -56,7 +57,9 @@
     Promise.all([unlisten, unlistenDrives, unlistenTools, unlistenRuns, unlistenTransfers, unlistenUpdate]).then(() =>
       ipc.appReady(),
     );
+    const stopAppearance = startAppearance();
     return () => {
+      stopAppearance.then((f) => f());
       unlisten.then((f) => f());
       unlistenDrives.then((f) => f());
       unlistenTools.then((f) => f());
@@ -67,6 +70,7 @@
   });
 </script>
 
+<div class="lg-fade-top"></div>
 {#if required}
   <StatusBar tone="warning" text={UPDATE_TEXT.required} title={tools?.ui.title} version={update.view?.current} onfix={() => {}} />
   <UpdateRequired />

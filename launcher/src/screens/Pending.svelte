@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
+  import RefreshButton from "../components/RefreshButton.svelte";
   import ErrorPanel from "../components/ErrorPanel.svelte";
   import PendingCard from "../components/PendingCard.svelte";
   import { errorCode, ipc, type ApproveOrigin, type ErrorCode, type PendingAccount } from "../lib/ipc";
@@ -73,7 +74,7 @@
 <section class="pending">
   <header>
     <h1>Duyệt tài khoản</h1>
-    <button disabled={loading} onclick={load}>{loading ? "Đang tải…" : "Làm mới"}</button>
+    <RefreshButton run={load} busy={loading} />
   </header>
   {#if info}<p class="notice">{info}</p>{/if}
   {#if error}

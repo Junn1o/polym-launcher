@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polym 011: mockup Trang chủ kính lỏng (A1, A2)</title>
+<style>/*
+ * Liquid Glass: phần CSS. Nạp SAU CSS của app. Mọi luật nằm dưới :root[data-lg], tắt kính là app về y như cũ.
+ * Đổi màu cho app khác: ghi đè nhóm "Nối với app" bên dưới, đừng sửa phần còn lại.
+ */
+@property --lg-glow { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+:root[data-lg] {
+  /* Nối với app */
+  --lg-surface: #fff;
+  --lg-text: #16202e;
+  --lg-muted: #5b6b82;
+  --lg-accent: #1f3a68;
+  --lg-on-accent: #fff;
+  --lg-nav-bg: #ffffff; /* phải là mã #hex: canvas đọc biến này */
+  --lg-nav-fg: #0d1522;
+  --lg-sky-1: #c8d8f0; --lg-sky-2: #e4ebf6; --lg-sky-3: #f0f3f9;
+  --lg-zoom: 1; /* app có html { zoom } thì đặt cùng số đó */
+  /* Hình dáng: bo đồng tâm, trong = ngoài - khoảng đệm */
+  --lg-r-nav: 24px; --lg-r-bar: 29px; --lg-r-pane: 20px; --lg-r-pop: 22px; --lg-r-dialog: 30px; --lg-r-field: 12px; --lg-r-item: 14px;
+  /* Chất kính CSS: --lg-clear 0..1 kéo cùng lúc độ đặc và độ mờ */
+  --lg-fill: calc(88% - 60% * var(--lg-clear, .6));
+  --lg-blur: calc(20px - 18px * var(--lg-clear, .6));
+  --lg-hi: rgb(255 255 255 / .95); --lg-lo: rgb(255 255 255 / .5); --lg-edge: rgb(22 32 46 / .16);
+  --lg-tint: var(--lg-surface);
+  --lg-rim: inset 0 1px 0 var(--lg-hi), inset 1px 0 0 var(--lg-lo), inset -1px 0 0 var(--lg-lo), inset 0 -1px 0 var(--lg-lo), 0 0 0 .5px var(--lg-edge);
+  --lg-drop: 0 1px 2px rgb(22 32 46 / .06), 0 10px 30px rgb(22 32 46 / .13);
+  /* Đồ nằm TRÊN kính chỉ tô nhẹ, không làm kính lần nữa */
+  --lg-btn: rgb(100 116 145 / .13); --lg-btn-hover: rgb(100 116 145 / .22);
+  --lg-field: color-mix(in srgb, var(--lg-surface) 52%, transparent); --lg-mark-fill: 58%;
+  --lg-ink-muted: color-mix(in srgb, var(--lg-muted) 22%, var(--lg-text));
+  --lg-spring: cubic-bezier(.3, 1.35, .5, 1);
+}
+/* Bản tối: theo data-theme='dark', hoặc theo máy khi chưa chọn. Hai khối phải giống nhau. */
+:root[data-lg][data-theme='dark'] {
+  --lg-surface: #151c2c; --lg-text: #eaf0f9; --lg-muted: #a3b1c6; --lg-accent: #9cbcf2; --lg-on-accent: #0c1526; --lg-nav-bg: #0a1120; --lg-nav-fg: #fff;
+  --lg-sky-1: #1a2a4a; --lg-sky-2: #0e1320; --lg-sky-3: #131a2c;
+  --lg-tint: color-mix(in srgb, var(--lg-surface) 88%, #fff);
+  --lg-hi: rgb(255 255 255 / .34); --lg-lo: rgb(255 255 255 / .1); --lg-edge: rgb(0 0 0 / .6);
+  --lg-drop: 0 1px 2px rgb(0 0 0 / .3), 0 12px 34px rgb(0 0 0 / .45);
+  --lg-btn: rgb(255 255 255 / .1); --lg-btn-hover: rgb(255 255 255 / .16); --lg-mark-fill: 20%;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-lg]:not([data-theme='light']) {
+    --lg-surface: #151c2c; --lg-text: #eaf0f9; --lg-muted: #a3b1c6; --lg-accent: #9cbcf2; --lg-on-accent: #0c1526; --lg-nav-bg: #0a1120; --lg-nav-fg: #fff;
+    --lg-sky-1: #1a2a4a; --lg-sky-2: #0e1320; --lg-sky-3: #131a2c;
+    --lg-tint: color-mix(in srgb, var(--lg-surface) 88%, #fff);
+    --lg-hi: rgb(255 255 255 / .34); --lg-lo: rgb(255 255 255 / .1); --lg-edge: rgb(0 0 0 / .6);
+    --lg-drop: 0 1px 2px rgb(0 0 0 / .3), 0 12px 34px rgb(0 0 0 / .45);
+    --lg-btn: rgb(255 255 255 / .1); --lg-btn-hover: rgb(255 255 255 / .16); --lg-mark-fill: 20%;
+  }
+}
+/* Có hình nền: kính CSS đặc hơn một nấc; bản tối còn đặc hơn nữa */
+:root[data-lg][data-lg-wall] { --lg-ink: var(--lg-text); --lg-fill: calc(90% - 40% * var(--lg-clear, .6)); }
+:root[data-lg][data-lg-wall][data-theme='dark'] { --lg-fill: calc(90% - 28% * var(--lg-clear, .6)); }
+@media (prefers-color-scheme: dark) { :root[data-lg][data-lg-wall]:not([data-theme='light']) { --lg-fill: calc(90% - 28% * var(--lg-clear, .6)); } }
+/* Nav tự lật kính sáng / tối theo phần hình đứng sau nó */
+:root[data-lg][data-lg-nav='light'] [data-glass='nav'] { --lg-nav-bg: #ffffff; --lg-nav-fg: #0d1522; --lg-hi: rgb(255 255 255 / .95); --lg-lo: rgb(255 255 255 / .5); }
+:root[data-lg][data-lg-nav='dark'] [data-glass='nav'] { --lg-nav-bg: #0a1120; --lg-nav-fg: #ffffff; --lg-hi: rgb(255 255 255 / .5); --lg-lo: rgb(255 255 255 / .18); }
+
+/* ---------- Các lớp do JS dựng ---------- */
+.lg-host { position: relative; }
+.lg-layer { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
+.lg-layer canvas { position: absolute; left: 0; top: 0; }
+.lg-view { position: fixed; inset: 0; bottom: auto; height: calc(100lvh / var(--lg-zoom, 1)); visibility: hidden; pointer-events: none; }
+.lg-defs { position: absolute; pointer-events: none; }
+.lg-nav { position: absolute; left: 0; top: 0; z-index: -2; pointer-events: none; visibility: hidden; }
+:root[data-lg] [data-lg-canvas] > .lg-nav { visibility: visible; }
+:root:not([data-lg]) .lg-layer, :root:not([data-lg-panes='liquid']) .lg-layer { display: none; }
+
+/* ---------- Hình nền: đứng yên khi cuộn ---------- */
+:root[data-lg] body { background: var(--lg-sky-2); color: var(--lg-text); }
+:root[data-lg] body::before {
+  content: ''; position: fixed; inset: 0; bottom: auto; height: calc(100lvh / var(--lg-zoom, 1)); z-index: -1; pointer-events: none;
+  background: linear-gradient(168deg, var(--lg-sky-1), var(--lg-sky-2) 46%, var(--lg-sky-3));
+}
+:root[data-lg][data-lg-wall] body::before {
+  inset: calc(var(--lg-wall-blur, 0px) * -2); bottom: auto; height: calc(100lvh / var(--lg-zoom, 1) + var(--lg-wall-blur, 0px) * 4);
+  background: var(--lg-wall) center / cover no-repeat; filter: blur(var(--lg-wall-blur, 0px));
+}
+/* Chữ nằm THẲNG trên hình đổi màu theo hình; chữ trên kính giữ màu của giao diện */
+:root[data-lg][data-lg-wall='light'] .lg-on-wall { --lg-text: #101826; --lg-muted: #1f2b3d; color: var(--lg-text); text-shadow: 0 0 10px rgb(255 255 255 / .75), 0 0 3px rgb(255 255 255 / .6); }
+:root[data-lg][data-lg-wall='dark'] .lg-on-wall { --lg-text: #fff; --lg-muted: #eef2f8; color: var(--lg-text); text-shadow: 0 0 10px rgb(0 0 0 / .65), 0 1px 3px rgb(0 0 0 / .6); }
+/* Hình lốm đốm sáng tối ngay chỗ tiêu đề: cho tiêu đề một tấm nền riêng */
+:root[data-lg][data-lg-wall][data-lg-busy] .lg-on-wall { --lg-text: var(--lg-ink); --lg-muted: var(--lg-ink-muted); text-shadow: none; width: fit-content; padding: 4px 16px; border-radius: 20px; background: color-mix(in srgb, var(--lg-surface) 84%, transparent); }
+
+/* ---------- Ô nội dung ---------- */
+:root[data-lg] [data-glass='pane'] { border: 1px solid transparent; border-radius: var(--lg-r-pane); color: var(--lg-text); text-shadow: none; }
+/* Chữ phụ trên kính phải đậm hơn chữ phụ trên nền trắng */
+:root[data-lg] [data-glass='pane'] { --lg-muted: var(--lg-ink-muted); }
+:root[data-lg][data-lg-panes='liquid'] [data-glass='pane'] { background: none; box-shadow: 0 10px 30px rgb(10 18 34 / .16); }
+:root[data-lg][data-lg-panes='css'] [data-glass='pane'] { background: color-mix(in srgb, var(--lg-surface) max(62%, var(--lg-pane-fill, 45%)), transparent); box-shadow: var(--lg-rim), 0 10px 30px rgb(10 18 34 / .16); }
+:root[data-lg][data-lg-panes='solid'] [data-glass='pane'] { background: color-mix(in srgb, var(--lg-surface) var(--lg-solid, 90%), transparent); border-color: color-mix(in srgb, var(--lg-surface) 60%, transparent); box-shadow: var(--lg-drop); }
+/* Ô trong ô: chỉ tô nhẹ */
+:root[data-lg] [data-glass='pane'] [data-glass='pane'], :root[data-lg] .lg-inner { background: color-mix(in srgb, var(--lg-surface) 30%, transparent) !important; box-shadow: none !important; border-radius: var(--lg-r-item); }
+
+/* ---------- Nav, bar: kính nằm ở ::before ----------
+ * backdrop-filter đặt thẳng lên thẻ sẽ biến thẻ thành gốc nền mới: bảng bung ra bên trong không làm mờ được trang. */
+:root[data-lg] :is([data-glass='nav'], [data-glass='bar']) { isolation: isolate; background: none; border: 0; box-shadow: var(--lg-drop); color: var(--lg-text); text-shadow: none; transition: --lg-glow .5s ease; }
+:root[data-lg] [data-glass='nav'] { color: var(--lg-nav-fg); border-radius: var(--lg-r-nav); }
+:root[data-lg] [data-glass='bar'] { border-radius: var(--lg-r-bar); }
+/* Độ ưu tiên bằng 0: app đặt sticky / fixed bằng class của mình là thắng */
+:where([data-lg] :is([data-glass='nav'], [data-glass='bar'])) { position: relative; }
+:root[data-lg] :is([data-glass='nav'], [data-glass='bar'])::before {
+  --lg-spot: radial-gradient(circle at var(--lg-mx, 50%) var(--lg-my, 50%), rgb(255 255 255 / calc(.7 * var(--lg-glow))), transparent 150px);
+  content: ''; position: absolute; inset: 0; z-index: -2; border-radius: inherit; pointer-events: none;
+  background: var(--lg-spot), color-mix(in srgb, var(--lg-tint) var(--lg-fill), transparent);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(170%);
+  backdrop-filter: blur(var(--lg-blur)) var(--lg-lens,) saturate(170%);
+  box-shadow: var(--lg-rim);
+}
+:root[data-lg] [data-glass='nav']::before { background: var(--lg-spot), color-mix(in srgb, var(--lg-nav-bg) max(var(--lg-nav-min, 60%), var(--lg-fill)), transparent); }
+:root[data-lg] [data-glass='nav'][data-lg-canvas]::before { background: var(--lg-spot); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root[data-lg] [data-lg-lit] { --lg-glow: .7 !important; transition: --lg-glow .12s ease !important; }
+
+/* ---------- Bảng bung ra, hộp thoại: đặc hơn và mờ hơn thanh nổi một nấc vì chứa nhiều chữ ---------- */
+:root[data-lg] [data-glass='pop'] {
+  border: 0; border-radius: var(--lg-r-pop); color: var(--lg-text); text-shadow: none;
+  --lg-muted: color-mix(in srgb, currentColor 78%, transparent);
+  background: color-mix(in srgb, var(--lg-tint) calc(var(--lg-fill) + 8%), transparent);
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) + 6px)) saturate(170%);
+  backdrop-filter: blur(calc(var(--lg-blur) + 6px)) var(--lg-lens,) saturate(170%);
+  box-shadow: var(--lg-rim), var(--lg-drop);
+}
+:root[data-lg] dialog[data-glass='pop'], :root[data-lg] [data-glass='pop'].lg-dialog { border-radius: var(--lg-r-dialog); padding: 24px; animation: lg-in .34s var(--lg-spring); }
+:root[data-lg] dialog[data-glass='pop']::backdrop { background: rgb(12 18 30 / .28); }
+@keyframes lg-in { from { opacity: 0; transform: scale(.94) translateY(8px); } }
+
+/* ---------- Đồ nhỏ trên kính ---------- */
+:where(:root[data-lg]) .lg-btn { font: inherit; color: inherit; border: 0; border-radius: 999px; padding: 7px 16px; background: var(--lg-btn); cursor: pointer; transition: transform .25s var(--lg-spring), background .15s; }
+:root[data-lg] .lg-btn:hover { background: var(--lg-btn-hover); }
+:root[data-lg] .lg-btn:active:not(:disabled) { transform: scale(.96); }
+:root[data-lg] .lg-btn.on { background: color-mix(in srgb, var(--lg-accent) 20%, transparent); color: var(--lg-accent); font-weight: 600; }
+/* Nút chính: mỗi vùng chỉ một nút mang màu */
+:root[data-lg] .lg-btn.primary { background: var(--lg-accent); color: var(--lg-on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), inset 0 -1px 0 rgb(0 0 0 / .18), 0 4px 14px color-mix(in srgb, var(--lg-accent) 28%, transparent); }
+:root[data-lg] .lg-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--lg-btn); }
+:root[data-lg] .lg-seg > button { font: inherit; color: inherit; border: 0; border-radius: 999px; padding: 6px 14px; background: transparent; cursor: pointer; }
+:root[data-lg] .lg-seg > button:is(.on, [aria-checked='true'], [aria-pressed='true']) { background: var(--lg-accent); color: var(--lg-on-accent); }
+:where(:root[data-lg]) .lg-field { font: inherit; color: var(--lg-text); border: 1px solid color-mix(in srgb, var(--lg-surface) 55%, transparent); border-radius: var(--lg-r-field); padding: 8px 12px; background-color: var(--lg-field); }
+:root[data-lg] .lg-field::placeholder { color: var(--lg-muted); opacity: 1; }
+:root[data-lg] :is(.lg-btn, .lg-field, .lg-seg > button, .lg-item):focus-visible { outline: 2px solid var(--lg-accent); outline-offset: 2px; }
+:where(:root[data-lg]) .lg-item { border-radius: var(--lg-r-item); padding: 10px 12px; color: inherit; text-decoration: none; }
+:root[data-lg] .lg-item:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+:root[data-lg] .lg-item:is(.on, [aria-current]) { background: color-mix(in srgb, currentColor 17%, transparent); }
+/* Màu báo trạng thái giữ nguyên sắc, chỉ trong bớt. Đổi màu bằng --lg-mark; bản tối tô mỏng hơn để chữ trắng còn rõ */
+:root[data-lg] .lg-mark { background: color-mix(in srgb, var(--lg-mark, #ffd9a0) var(--lg-mark-fill), transparent); }
+
+/* Thanh kéo: nắm vào thì nút hóa giọt kính. Đặt --p = 0..1 */
+:root[data-lg] .lg-range { appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; }
+:root[data-lg] .lg-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--lg-accent) calc(var(--p, 0) * 100%), var(--lg-btn-hover) 0); }
+:root[data-lg] .lg-range::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--lg-accent) calc(var(--p, 0) * 100%), var(--lg-btn-hover) 0); }
+:root[data-lg] .lg-range::-webkit-slider-thumb { appearance: none; width: 38px; height: 24px; margin-top: -9px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .18), 0 2px 8px rgb(0 0 0 / .2); transition: transform .25s var(--lg-spring), background .2s; }
+:root[data-lg] .lg-range::-moz-range-thumb { width: 38px; height: 24px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .18), 0 2px 8px rgb(0 0 0 / .2); }
+:root[data-lg] .lg-range:active::-webkit-slider-thumb { transform: scale(1.28); background: rgb(255 255 255 / .35); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 1px rgb(255 255 255 / .6), 0 0 0 .5px rgb(0 0 0 / .25), 0 6px 16px rgb(0 0 0 / .22); }
+
+/* Dropdown: danh sách bung ra là kính. Trình duyệt chưa có base-select thì hiện danh sách của máy. */
+@supports (appearance: base-select) {
+  :root[data-lg] select.lg-field { appearance: base-select; position: relative; align-items: center; min-height: 0; white-space: nowrap; overflow: hidden; cursor: pointer; padding-right: 30px; }
+  :root[data-lg] select.lg-field::picker-icon { content: ''; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; margin-top: -5px; opacity: .65; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .25s var(--lg-spring); }
+  :root[data-lg] select.lg-field:open::picker-icon { transform: translateY(3px) rotate(225deg); }
+  :root[data-lg] select.lg-field::picker(select) {
+    appearance: base-select; box-sizing: border-box; margin: 6px 0; padding: 6px; border: 0; border-radius: 20px;
+    width: max-content; min-width: max(anchor-size(self-inline), 132px); max-width: min(420px, 94vw); max-height: min(380px, 60vh); overflow-y: auto; overscroll-behavior: contain;
+    color: var(--lg-text); text-shadow: none;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--lg-hi) 45%, transparent), transparent 34%), color-mix(in srgb, var(--lg-tint) var(--lg-fill), transparent);
+    box-shadow: var(--lg-rim), var(--lg-drop);
+    backdrop-filter: blur(calc(var(--lg-blur) + 5px)) saturate(190%);
+    opacity: 0; transform: scale(.95) translateY(-6px); transform-origin: top;
+    transition: opacity .14s, transform .28s var(--lg-spring), overlay .14s allow-discrete, display .14s allow-discrete;
+  }
+  :root[data-lg] select.lg-field:open::picker(select) { opacity: 1; transform: none; }
+  @starting-style { :root[data-lg] select.lg-field:open::picker(select) { opacity: 0; transform: scale(.95) translateY(-6px); } }
+  :root[data-lg] select.lg-field option { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 5px 14px 5px 10px; border-radius: 14px; outline: 0; background: transparent; color: var(--lg-text); cursor: pointer; }
+  :root[data-lg] select.lg-field option:is(:hover, :focus-visible) { background: var(--lg-btn-hover); }
+  :root[data-lg] select.lg-field option:checked { background: color-mix(in srgb, var(--lg-accent) 14%, transparent); color: var(--lg-accent); font-weight: 600; }
+  :root[data-lg] select.lg-field option::checkmark { content: ''; order: 0; flex: none; width: 6px; height: 11px; margin: -3px 3px 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(42deg); }
+  @media (pointer: coarse) { :root[data-lg] select.lg-field option { min-height: 44px; } }
+}
+
+/* Mép cuộn: thêm class này vào một thẻ trống, nội dung tan vào hình nền trước khi chui dưới thanh nổi.
+ * Chỉ hiện khi đã cuộn. z-index phải thấp hơn thanh nổi. */
+.lg-fade-top { display: none; }
+@supports (animation-timeline: scroll()) {
+  :root[data-lg] .lg-fade-top {
+    display: block; position: fixed; z-index: 11; inset: 0 0 auto; height: calc(100lvh / var(--lg-zoom, 1)); pointer-events: none;
+    background: var(--lg-wall, linear-gradient(168deg, var(--lg-sky-1), var(--lg-sky-2) 46%, var(--lg-sky-3))) center / cover no-repeat;
+    -webkit-mask-image: linear-gradient(#000 6px, transparent 52px); mask-image: linear-gradient(#000 6px, transparent 52px);
+    animation: lg-edge linear both; animation-timeline: scroll(root); animation-range: 20px 110px;
+  }
+}
+@keyframes lg-edge { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Thanh cuộn: viên mảnh trong suốt, không rãnh, không mũi tên ---------- */
+:root[data-lg] { --lg-sb: color-mix(in srgb, var(--lg-text) 30%, transparent); --lg-sb-hover: color-mix(in srgb, var(--lg-text) 52%, transparent); }
+@supports selector(::-webkit-scrollbar) {
+  :root[data-lg] ::-webkit-scrollbar, :root[data-lg] ::picker(select)::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  :root[data-lg] ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  :root[data-lg] ::-webkit-scrollbar-corner { background: transparent; }
+  :root[data-lg] ::-webkit-scrollbar-track { background: transparent; margin: 6px; }
+  :root[data-lg] ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: var(--lg-sb) content-box; min-height: 44px; }
+  :root[data-lg] ::-webkit-scrollbar-thumb:hover { border-width: 2px; background: var(--lg-sb-hover) content-box; }
+  /* Thanh cuộn cả trang phải viết trên body. Rãnh vẽ tiếp hình nền (--lg-wall-ratio = rộng / cao của hình) */
+  html[data-lg] body::-webkit-scrollbar { width: 12px; background: var(--lg-sky-2); }
+  html[data-lg] body::-webkit-scrollbar-track { background: var(--lg-sky-2); margin: 0; }
+  html[data-lg][data-lg-wall] body::-webkit-scrollbar-track {
+    --z: var(--lg-zoom, 1); --q: var(--lg-wall-ratio, 1.6); --ww: calc(max(100vw, 100vh * var(--q)) / var(--z)); --wh: calc(max(100vw / var(--q), 100vh) / var(--z));
+    background: var(--lg-wall) calc((12px - 50vw) / var(--z) - var(--ww) / 2) calc(50vh / var(--z) - var(--wh) / 2) / var(--ww) var(--wh) no-repeat var(--lg-sky-2);
+  }
+}
+@supports not selector(::-webkit-scrollbar) { :root[data-lg], :root[data-lg] * { scrollbar-width: thin; scrollbar-color: var(--lg-sb) transparent; } }
+
+/* ---------- Người cần dễ đọc hơn: luôn giữ phần này ---------- */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-lg], :root[data-lg][data-lg-wall] { --lg-fill: 97% !important; --lg-nav-min: 97% !important; }
+  :root[data-lg] [data-glass='pane'] { background: var(--lg-surface) !important; }
+  :root[data-lg] [data-glass='nav']::before { background: var(--lg-nav-bg) !important; }
+}
+@media (prefers-contrast: more) { :root[data-lg] { --lg-edge: var(--lg-text); --lg-lo: transparent; } }
+@media (prefers-reduced-motion: reduce) { :root[data-lg] *, :root[data-lg] *::before, :root[data-lg] *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+</style>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; min-height: 100vh; }
+  h1, h2, p, ul { margin: 0; }
+  h1 { font-size: 1.5rem; line-height: 1.2; } h2 { font-size: .95rem; font-weight: 600; }
+  .sub { color: var(--lg-muted); font-size: .86rem; }
+  svg.i { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f9e5b; flex: none; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .8rem; color: #fff; background: linear-gradient(135deg, #3b82f6, #8b5cf6); flex: none; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .letters { display: flex; gap: 10px; flex-wrap: wrap; }
+  .letter { display: grid; gap: 2px; padding: 10px 14px; min-width: 112px; }
+  .letter strong { font: 600 1.5rem/1.1 "Cascadia Mono", Consolas, monospace; }
+  .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .tool { display: grid; justify-items: start; gap: 6px; padding: 10px 12px; font: inherit; color: inherit; border: 0; cursor: pointer; text-align: left; }
+  .tool svg { width: 22px; height: 22px; }
+  .toggle { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--lg-accent); }
+  .grid6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .s2 { grid-column: span 2; } .s4 { grid-column: span 4; } .s6 { grid-column: span 6; }
+  .card { padding: 16px 18px; display: grid; gap: 10px; align-content: start; }
+
+  /* Mục điều hướng: icon trên, chữ dưới (như ảnh tham khảo) */
+  .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 4px; font-size: .78rem; text-align: center; white-space: nowrap; position: relative; }
+  .nav-item .badge { position: absolute; left: calc(50% + 6px); top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; }
+  .nav-user { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; font-size: .78rem; color: inherit; text-decoration: none; }
+
+  .lay { display: none; } body[data-l="a1"] .a1, body[data-l="a2"] .a2 { display: block; }
+
+  /* A1: thanh trạng thái trên cùng + cột trái thu gọn, rê chuột mở rộng */
+  .a1 .status { position: sticky; top: 10px; z-index: 14; margin: 10px 12px 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 18px; min-height: 48px; }
+  .a1 .status .grow { flex: 1; }
+  .a1 .shell { display: flex; align-items: flex-start; gap: 14px; padding: 0 14px 40px 12px; }
+  .a1 .side { position: sticky; top: 70px; z-index: 13; flex: none; width: 64px; height: calc(100vh - 82px); margin-top: 12px; padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+  .a1 .side .nav-item span, .a1 .side .nav-user span { display: none; }
+  .a1 .shell.wide .side { width: 108px; }
+  .a1 .shell.wide .side .nav-item span, .a1 .shell.wide .side .nav-user span { display: block; }
+  .a1 .side .nav-user { margin-top: auto; }
+  .a1 .main { flex: 1; min-width: 0; padding-top: 12px; }
+
+  /* A2: cả cửa sổ là một tấm kính, chia cột bằng đường kẻ mảnh */
+  .a2 { padding: 22px; }
+  .a2 .win { display: grid; grid-template-rows: auto 1fr; height: calc(100vh - 44px); overflow: hidden; }
+  .a2 .head { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid color-mix(in srgb, var(--lg-text) 14%, transparent); }
+  .a2 .logo { font-weight: 800; letter-spacing: .06em; font-size: 1.05rem; }
+  .a2 .grow { flex: 1; }
+  .a2 .pill { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lg-text) 30%, transparent); }
+  .a2 .body { display: grid; grid-template-columns: 104px minmax(0, 1fr); min-height: 0; }
+  .a2 .rail { display: flex; flex-direction: column; gap: 4px; padding: 14px 8px; border-right: 1px solid color-mix(in srgb, var(--lg-text) 14%, transparent); }
+  .a2 .rail .nav-user { margin-top: auto; }
+  .a2 .content { padding: 18px 20px; overflow: auto; }
+  .a2 .content .grid6 > * { padding: 14px 16px; }
+
+  #pick { position: fixed; z-index: 30; right: 14px; bottom: 14px; display: grid; gap: 8px; padding: 12px 14px; width: 320px; }
+  #pick .chips { display: flex; flex-wrap: wrap; gap: 6px; } #pick .lg-btn { padding: 5px 12px; font-size: .84rem; }
+  #pick.min > :not(h2) { display: none; } #pick h2 { cursor: pointer; }
+</style>
+</head>
+<body data-l="a1">
+<div class="lg-fade-top"></div>
+
+<div class="lay a1">
+  <header class="status" data-glass="bar">
+    <span class="dot" aria-hidden="true"></span>
+    <span><b>Đã kết nối</b> · junnio-pc · 4 máy online</span>
+    <span class="grow"></span>
+    <span class="sub">v0.2.5</span>
+  </header>
+  <div class="shell">
+    <nav class="side" data-glass="nav" aria-label="Điều hướng" data-nav></nav>
+    <main class="main">
+      <div class="grid6" data-home="pane"></div>
+    </main>
+  </div>
+</div>
+
+<div class="lay a2">
+  <div class="win" data-glass="pane">
+    <header class="head">
+      <svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z"/></svg>
+      <span class="logo">POLYM</span>
+      <span class="grow"></span>
+      <span class="pill"><span class="dot" aria-hidden="true"></span>Đã kết nối · junnio-pc · 4 máy online</span>
+      <span class="sub">v0.2.5</span>
+    </header>
+    <div class="body">
+      <nav class="rail" aria-label="Điều hướng" data-nav></nav>
+      <div class="content"><div class="grid6" data-home="inner"></div></div>
+    </div>
+  </div>
+</div>
+
+<aside id="pick" data-glass="pop" aria-label="Chọn phương án">
+  <h2 title="Bấm để thu gọn">Phương án Trang chủ ▾</h2>
+  <div class="chips" id="ls"></div>
+  <div class="chips" id="walls"></div>
+  <div class="chips" id="modes"></div>
+  <p class="sub" id="note"></p>
+</aside>
+
+<script>/*
+ * Liquid Glass: bộ kính lỏng dùng chung cho web, không cần thư viện nào.
+ * Nạp bằng <script src> hoặc `import './liquid-glass.js'`, rồi dùng window.LiquidGlass.
+ *
+ *   const glass = LiquidGlass.create({ prefs: LiquidGlass.PRESETS.chuan });
+ *   glass.setWallpaper({ day: url, night: url2 });
+ *   glass.set({ blur: 12, fill: 40 });
+ *
+ * Đánh dấu trong HTML:
+ *   data-glass="pane"  ô nội dung nằm trong trang    -> 1 canvas WebGL chung, nằm dưới các ô
+ *   data-glass="nav"   thanh bên, sau lưng chỉ có hình nền -> canvas riêng, cuộn không phải vẽ lại
+ *   data-glass="bar"   thanh nổi có nội dung trôi qua dưới -> backdrop-filter + bản đồ SVG
+ *   data-glass="pop"   bảng bung ra, hộp thoại             -> backdrop-filter + bản đồ SVG
+ */
+(() => {
+  const DEFAULTS = {
+    on: true,
+    panes: 'liquid', // 'liquid' = ô là kính lỏng, 'solid' = thẻ gần đặc
+    blur: 0, //         mờ hình sau ô, px (0-40)
+    fill: 45, //        độ đặc của ô, % (0-90)
+    rim: 34, //         bề rộng dải bẻ cong, px (12-56; 1mm ~ 3,8px)
+    clear: 60, //       độ trong của nav / bar / pop, % (0-100)
+    lens: true, //      bật bẻ cong
+    bend: 1.35, //      độ lệch ở sát mép, tính theo bề rộng dải
+    bendPow: 2.4, //    độ dốc: lớn = phần bẻ dồn ra mép
+    dispersion: 0.06, // tách màu ở mép (0 = không)
+    saturate: 1.25, //  bù độ rực bị lớp phủ làm nhạt
+    light: 1, //        độ mạnh viền bắt sáng
+    solid: 10, //       khi panes = 'solid': thẻ trong bao nhiêu % (0-25)
+    wallBlur: 0, //     mờ chính hình nền, px (0-24)
+  };
+  // 'chuan' là bộ số đang dùng thật. Các bộ còn lại là điểm xuất phát để chỉnh tiếp.
+  const PRESETS = {
+    chuan: {},
+    trongVeo: { fill: 40, rim: 40, clear: 80, dispersion: 0.09 },
+    suongMo: { blur: 18, fill: 38, rim: 30, clear: 40 },
+    deDoc: { blur: 24, fill: 68, rim: 24, clear: 25 },
+    nheMay: { panes: 'solid', lens: false, clear: 35 },
+  };
+
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const root = document.documentElement;
+
+  /* ---------- Hình học của dải bẻ cong ---------- */
+  const bendAt = (u, p) => (u <= 0 ? 0 : p.bend * Math.pow(Math.min(1, u), p.bendPow));
+  /** Ô nhỏ thì dải cong hẹp lại, để giữa ô luôn còn chỗ phẳng cho chữ. */
+  const rimFor = (rim, w, h) => Math.min(rim, Math.min(w, h) * 0.4);
+
+  /** Khoảng cách tới mép (âm ở trong) và hướng ra ngoài của hình chữ nhật bo góc. */
+  function roundRect(px, py, w, h, r) {
+    const cx = px - w / 2, cy = py - h / 2;
+    const qx = Math.abs(cx) - (w / 2 - r), qy = Math.abs(cy) - (h / 2 - r);
+    const sx = cx < 0 ? -1 : 1, sy = cy < 0 ? -1 : 1;
+    if (qx > 0 && qy > 0) {
+      const len = Math.hypot(qx, qy) || 1;
+      return { d: len - r, nx: (sx * qx) / len, ny: (sy * qy) / len };
+    }
+    return qx > qy ? { d: qx - r, nx: sx, ny: 0 } : { d: qy - r, nx: 0, ny: sy };
+  }
+
+  /* ---------- Bộ vẽ WebGL2 ---------- */
+  const VS = `#version 300 es
+in vec2 a; uniform vec4 uRect; uniform vec2 uSize; out vec2 vP;
+void main(){ vP = uRect.xy - 1. + a * (uRect.zw + 2.); vec2 c = vP / uSize * 2. - 1.; gl_Position = vec4(c.x, -c.y, 0., 1.); }`;
+  const FS = `#version 300 es
+precision highp float;
+in vec2 vP; out vec4 o;
+uniform vec4 uRect, uCover; uniform vec2 uOrigin; uniform vec3 uTint;
+uniform float uR, uRim, uFill, uDark, uBend, uPow, uDisp, uSat, uLight;
+uniform sampler2D uGlass, uLum;
+const vec3 Y = vec3(.3, .59, .11);
+float sd(vec2 q, float r){ return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+vec2 uv(vec2 p){ return (p + uOrigin - uCover.xy) / uCover.zw + .5; }
+void main(){
+  vec2 hf = uRect.zw * .5, c = vP - uRect.xy - hf, s = vec2(c.x < 0. ? -1. : 1., c.y < 0. ? -1. : 1.);
+  float d = sd(abs(c) - hf + uR, uR);
+  float a = clamp(.5 - d, 0., 1.);
+  if (a <= 0.) discard;
+  // Hướng bẻ tính theo hình bo rộng hơn viền thật, để dải cong uốn mềm qua góc, không gãy chéo
+  float rr = min(max(uR, uRim * 1.25), min(hf.x, hf.y));
+  vec2 q = abs(c) - hf + rr, m = max(q, 0.);
+  float dd = sd(q, rr);
+  vec2 n = length(m) > 0. ? normalize(m) * s : (q.x > q.y ? vec2(s.x, 0.) : vec2(0., s.y));
+  float u = clamp(1. + dd / max(uRim, 1.), 0., 1.);
+  vec2 sh = -n * uRim * uBend * pow(u, uPow);
+  // Cả tấm là một miếng kính: hình đã mờ ĐỀU từ trước (uGlass), ở đây chỉ bẻ cong.
+  // Đừng trộn bản nét ở mép với bản mờ ở giữa: nhìn như mặt kính bị trầy.
+  vec3 col = vec3(texture(uGlass, uv(vP + sh * (1. - uDisp))).r, texture(uGlass, uv(vP + sh)).g, texture(uGlass, uv(vP + sh * (1. + uDisp))).b);
+  col = mix(vec3(dot(col, Y)), col, uSat);
+  // Chỗ hình nền ngược sáng với chữ thì kính tự đặc thêm. Xét theo chỗ ĐỨNG, không theo điểm đã bẻ, để lớp phủ không loang ở mép
+  float g = dot(texture(uLum, uv(vP)).rgb, Y);
+  float need = uDark > .5 ? smoothstep(.3, .75, g) : 1. - smoothstep(.25, .7, g);
+  col = mix(col, uTint, mix(uFill, max(uFill, min(.78, uFill * 1.65)), need));
+  // Viền bắt sáng: đèn chiếu xéo, sáng ở góc trên trái và dưới phải
+  float lit = pow(abs(dot(n, normalize(vec2(-.55, -.84)))), 2.5);
+  float line = smoothstep(1.8, .2, -d), glow = u * u * u;
+  col += uLight * ((uDark > .5 ? .5 : .75) * line * (.25 + .75 * lit) + (uDark > .5 ? .03 : .045) * glow * lit);
+  col -= uLight * (uDark > .5 ? .04 : .025) * glow * (1. - lit);
+  o = vec4(clamp(col, 0., 1.) * a, a);
+}`;
+
+  class Painter {
+    constructor(canvas) {
+      const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
+      if (!gl) throw new Error('webgl2');
+      this.canvas = canvas; this.gl = gl; this.loc = {}; this.tex = []; this.aspect = 1.6; this.ready = false;
+      const prog = (this.prog = gl.createProgram());
+      for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(prog, sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || 'shader');
+      }
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('shader');
+      gl.useProgram(prog);
+      for (const k of ['uRect', 'uSize', 'uR', 'uRim', 'uFill', 'uDark', 'uTint', 'uOrigin', 'uCover', 'uBend', 'uPow', 'uDisp', 'uSat', 'uLight', 'uGlass', 'uLum']) this.loc[k] = gl.getUniformLocation(prog, k);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(prog, 'a');
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
+    /** glass: hình nhìn qua kính (đã mờ đều). lum: bản rất mờ, chỉ để xét sáng / tối. */
+    setWall(glass, lum) {
+      const { gl } = this;
+      this.tex.forEach((t) => gl.deleteTexture(t));
+      this.tex = [glass, lum].map((src, i) => {
+        const t = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + i);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+        return t;
+      });
+      this.aspect = glass.width / glass.height;
+      this.ready = true;
+    }
+    /** Số đo theo px màn hình. rects tính từ góc canvas; origin = góc canvas so với góc màn hình; view = khung đặt hình nền (cover). */
+    draw(rects, size, origin, view, look) {
+      const { gl, canvas, loc } = this;
+      const W = Math.max(1, Math.round(size.w * size.dpr)), H = Math.max(1, Math.round(size.h * size.dpr));
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      gl.viewport(0, 0, W, H);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (!this.ready) return;
+      const ih = Math.max(view.h, view.w / this.aspect);
+      gl.uniform2f(loc.uSize, size.w, size.h);
+      gl.uniform2f(loc.uOrigin, origin.x, origin.y);
+      gl.uniform4f(loc.uCover, view.w / 2, view.h / 2, ih * this.aspect, ih);
+      gl.uniform3f(loc.uTint, ...look.tint);
+      for (const [k, v] of [['uFill', look.fill], ['uDark', look.dark ? 1 : 0], ['uBend', look.rim ? look.bend : 0], ['uPow', look.bendPow], ['uDisp', look.dispersion], ['uSat', look.saturate], ['uLight', look.light]]) gl.uniform1f(loc[k], v);
+      gl.uniform1i(loc.uGlass, 0);
+      gl.uniform1i(loc.uLum, 1);
+      for (const b of rects) {
+        gl.uniform4f(loc.uRect, b.x, b.y, b.w, b.h);
+        gl.uniform1f(loc.uR, Math.min(b.r, b.w / 2, b.h / 2));
+        gl.uniform1f(loc.uRim, rimFor(look.rim || 10, b.w, b.h)); // tắt bẻ cong vẫn giữ vệt sáng mép mảnh
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
+    destroy() { this.tex.forEach((t) => this.gl.deleteTexture(t)); this.gl.deleteProgram(this.prog); }
+  }
+
+  /* ---------- Bản đồ bẻ cong cho kính CSS (bar, pop) ---------- */
+  const maps = new Map(); // nhớ vài bản gần nhất
+  function lensMap(w, h, radius, rim, p) {
+    const key = [w, h, radius, rim, p.bend, p.bendPow].join();
+    if (maps.has(key)) return maps.get(key);
+    const r = Math.min(Math.max(radius, rim * 1.25), w / 2, h / 2), N = 128;
+    const table = Array.from({ length: N + 1 }, (_, i) => rim * bendAt(1 - i / N, p));
+    const max = Math.max(...table);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx || !max) return null;
+    const img = ctx.createImageData(w, h);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+      const { d, nx, ny } = roundRect(x + 0.5, y + 0.5, w, h, r);
+      const m = d >= 0 ? 1 : -d < rim ? table[Math.round((-d / rim) * N)] / max : 0;
+      img.data[i] = 128 - nx * m * 127; // đỏ = lệch ngang, 128 = không lệch
+      img.data[i + 1] = 128 - ny * m * 127; // xanh lá = lệch dọc
+      img.data[i + 2] = 128;
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const map = { url: c.toDataURL(), scale: max * 2 };
+    if (maps.size > 24) maps.delete(maps.keys().next().value);
+    maps.set(key, map);
+    return map;
+  }
+  /** Chỉ trình duyệt nhân Chromium nhận bộ lọc SVG trong backdrop-filter; nơi khác là kính mờ. */
+  const lensSupported = () => /Chrome\//.test(navigator.userAgent) && CSS.supports('backdrop-filter', 'url(#a)');
+
+  /* ---------- Xét hình nền: chữ trắng hay đen, kính cần đặc tới đâu ---------- */
+  const lin = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const luminance = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  /** Độ đặc nhỏ nhất (%) để chữ đạt tương phản ratio:1 trên MỌI điểm màu phía sau. */
+  function minFill(px, glass, text, ratio = 5.5) {
+    const lt = luminance(...text);
+    for (let a = 20; a < 95; a += 2) {
+      let ok = true;
+      for (let i = 0; i < px.length && ok; i += 4) {
+        const mix = (k) => (glass[k] * a + px[i + k] * (100 - a)) / 100;
+        ok = contrast(lt, luminance(mix(0), mix(1), mix(2))) >= ratio;
+      }
+      if (ok) return a;
+    }
+    return 95;
+  }
+
+  const loadImage = (url) => new Promise((ok, bad) => {
+    const img = new Image();
+    if (/^https?:/.test(url)) img.crossOrigin = 'anonymous'; // không có CORS thì WebGL không đọc được ảnh
+    img.onload = () => ok(img);
+    img.onerror = () => bad(new Error('Không mở được hình nền: ' + url.slice(0, 80)));
+    img.src = url;
+  });
+  function hexRgb(v, d) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec((v || '').trim());
+    if (!m) return d;
+    const n = parseInt(m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1], 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  /** Mức phóng giao diện (html { zoom }). Lấy thẳng từ CSS, đừng chia cho offsetWidth: số đã làm tròn, kính sẽ rung. */
+  const uiZoom = () => Number(getComputedStyle(root).zoom) || 1;
+
+  /** Vẽ img (hoặc nền chuyển màu) ra canvas, mờ đều blur px, phủ dim nếu có. */
+  function softCanvas(img, sky, max, blur, dim) {
+    const iw = img?.naturalWidth || 1600, ih = img?.naturalHeight || 1000;
+    const k = Math.min(1, max / Math.max(iw, ih)), w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+    const make = (a, b) => { const c = document.createElement('canvas'); c.width = a; c.height = b; return [c, c.getContext('2d', { willReadFrequently: max <= 200 })]; };
+    const [c, ctx] = make(w, h);
+    const fill = (cx, a, b, m) => {
+      if (img) return cx.drawImage(img, -m, -m, a + m * 2, b + m * 2);
+      const g = cx.createLinearGradient(a * 0.4, 0, a * 0.6, b);
+      sky.forEach((v, i) => g.addColorStop([0, 0.46, 1][i], v));
+      cx.fillStyle = g;
+      cx.fillRect(0, 0, a, b);
+    };
+    const r = blur * k;
+    if (r >= 0.5 && !('filter' in ctx && !softCanvas.noFilter)) {
+      // Safari không có ctx.filter: thu nhỏ từng nửa rồi phóng lại cũng ra ảnh mờ mịn
+      let [s, sx] = make(w, h);
+      fill(sx, w, h, 0);
+      for (let f = r; f > 1; f /= 2) { const [n, nx] = make(Math.max(4, s.width >> 1), Math.max(4, s.height >> 1)); nx.drawImage(s, 0, 0, n.width, n.height); s = n; }
+      while (s.width * 2 < w) { const [n, nx] = make(s.width * 2, s.height * 2); nx.imageSmoothingQuality = 'high'; nx.drawImage(s, 0, 0, n.width, n.height); s = n; }
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(s, 0, 0, w, h);
+    } else {
+      if (r) ctx.filter = `blur(${r}px)`;
+      fill(ctx, w, h, r * 2); // vẽ tràn mép để viền không bị tối
+      ctx.filter = 'none';
+    }
+    if (dim) { ctx.fillStyle = dim; ctx.fillRect(0, 0, w, h); }
+    return c;
+  }
+
+  /* ---------- Bộ điều khiển ---------- */
+  function create(opts = {}) {
+    const o = {
+      host: document.body, //  khối chứa các ô; trang cuộn trong khối riêng thì đưa khối NỘI DUNG của nó vào đây
+      isNight: () => { const t = root.getAttribute('data-theme'); return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); },
+      navMedia: '(min-width: 761px)', // hẹp hơn thì nav nằm dưới đáy, đè lên nội dung: dùng kính CSS
+      tint: { light: [255, 255, 255], dark: [18, 23, 38] },
+      dim: 'rgba(7,11,24,.58)', // phủ lên ảnh chỉ có bản ngày khi giao diện Tối
+      spare: 260, //    vẽ dư trên và dưới màn hình, px, để cuộn nhanh không lộ chỗ trống
+      maxPixels: 5e6, // trần điểm ảnh, để màn hình 4K không nặng máy
+      onChange: null,
+      ...opts,
+    };
+    let prefs = { ...DEFAULTS, ...o.prefs }, wall = {}, img = null, night = o.isNight(), navMin = 60, gone = false, wallNo = 0;
+    const offs = [];
+    const on = (t, ev, fn, op) => { t.addEventListener(ev, fn, op); offs.push(() => t.removeEventListener(ev, fn, op)); };
+    const moving = () => root.hasAttribute('data-lg-moving');
+    const wide = matchMedia(o.navMedia);
+    const url = () => (night && wall.night) || wall.day || '';
+    const dim = () => (night && wall.day && !wall.night ? o.dim : '');
+    const sky = () => ['--lg-sky-1', '--lg-sky-2', '--lg-sky-3'].map((v) => getComputedStyle(root).getPropertyValue(v).trim() || '#dde6f4');
+    const look = (p) => ({ bend: p.bend, bendPow: p.bendPow, dispersion: p.dispersion, saturate: p.saturate, light: p.light });
+
+    // Mốc màn hình: đặt ngoài mọi khối có transform, nếu không position: fixed sẽ tính theo khối đó
+    const probe = Object.assign(document.createElement('i'), { className: 'lg-view', ariaHidden: 'true' });
+    const layer = Object.assign(document.createElement('div'), { className: 'lg-layer', ariaHidden: 'true' });
+    const cv = layer.appendChild(document.createElement('canvas'));
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    defs.setAttribute('class', 'lg-defs'); defs.setAttribute('width', 0); defs.setAttribute('height', 0); defs.setAttribute('aria-hidden', 'true');
+    document.body.prepend(probe, defs);
+    o.host.classList.add('lg-host');
+    o.host.prepend(layer);
+
+    let painter = null;
+    const fallback = () => { painter = null; apply(); };
+    try { if (o.noWebGL) throw 0; painter = new Painter(cv); on(cv, 'webglcontextlost', fallback); } catch { painter = null; }
+
+    /* --- Ô nội dung: 1 canvas đặt TRONG trang nên mép kính dính vào ô khi cuộn --- */
+    let panes = [], stale = true, frame = 0, until = 0;
+    const PANE = '[data-glass="pane"]';
+    const ro = new ResizeObserver(() => (moving() ? paintNow() : kick()));
+    const collect = () => {
+      stale = false;
+      ro.disconnect();
+      ro.observe(o.host);
+      panes = [...o.host.querySelectorAll(PANE)]
+        .filter((el) => !el.parentElement.closest('[data-glass="pane"], [data-glass="pop"]')) // không chồng kính lên kính
+        .map((el) => { ro.observe(el); return { el, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 }; });
+    };
+    function paint() {
+      frame = 0;
+      if (gone || !painter || !prefs.on || prefs.panes !== 'liquid') return;
+      if (stale) collect();
+      const b = layer.getBoundingClientRect(), v = probe.getBoundingClientRect(), k = uiZoom();
+      const size = { w: v.width, h: v.height + o.spare * 2, dpr: 1 };
+      size.dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(o.maxPixels / (size.w * size.h)));
+      const left = v.left, top = v.top - o.spare;
+      cv.style.width = `${size.w / k}px`;
+      cv.style.height = `${size.h / k}px`;
+      cv.style.transform = `translate(${(left - b.left) / k}px, ${(top - b.top) / k}px)`;
+      const rects = [];
+      for (const { el, r } of panes) {
+        const e = el.getBoundingClientRect();
+        if (e.width < 4 || e.height < 4 || e.bottom < top || e.top > top + size.h) continue;
+        rects.push({ x: e.left - left, y: e.top - top, w: e.width, h: e.height, r: r * k });
+      }
+      painter.draw(rects, size, { x: left - v.left, y: top - v.top }, { w: v.width, h: v.height }, {
+        ...look(prefs), rim: prefs.lens ? prefs.rim * k : 0, dark: night,
+        fill: Math.min(0.95, (prefs.fill / 100) * (night ? 1.1 : 1)),
+        tint: (night ? o.tint.dark : o.tint.light).map((c) => c / 255),
+      });
+      if (performance.now() < until || o.host.querySelector('[data-lg-live]')) frame = requestAnimationFrame(paint);
+    }
+    /** Vẽ lại ở khung hình tới; ms > 0 thì vẽ tiếp trong lúc các ô còn đang chuyển động. */
+    function kick(ms = 0) {
+      until = Math.max(until, performance.now() + ms);
+      if (!frame && !moving()) frame = requestAnimationFrame(paint);
+    }
+    /** Vẽ ngay trong khung hình này: dùng khi tự dời ô bằng JS. */
+    function paintNow() { cancelAnimationFrame(frame); paint(); }
+
+    /* --- Thanh bên: sau lưng chỉ có hình nền đứng yên, vẽ một lần dùng mãi --- */
+    const navs = [];
+    const navSync = () => {
+      for (let i = navs.length - 1; i >= 0; i--) if (!navs[i].el.isConnected) { navs[i].end(); navs.splice(i, 1); }
+      for (const el of document.querySelectorAll('[data-glass="nav"]')) {
+        if (!painter || navs.some((n) => n.el === el)) continue;
+        const c = Object.assign(document.createElement('canvas'), { className: 'lg-nav', ariaHidden: 'true' });
+        el.prepend(c);
+        try {
+          const n = { el, c, p: new Painter(c) };
+          c.addEventListener('webglcontextlost', () => el.removeAttribute('data-lg-canvas'));
+          const r = new ResizeObserver(() => { if (!moving()) navPaint(n); });
+          r.observe(el);
+          n.end = () => { r.disconnect(); n.p.destroy(); c.remove(); el.removeAttribute('data-lg-canvas'); };
+          navs.push(n);
+        } catch { c.remove(); }
+      }
+    };
+    function navPaint({ el, c, p }) {
+      const use = prefs.on && painter && p.ready && wide.matches;
+      el.toggleAttribute('data-lg-canvas', Boolean(use));
+      if (!use) return;
+      const b = el.getBoundingClientRect(), v = probe.getBoundingClientRect(), k = uiZoom();
+      if (!b.width || !b.height) return;
+      const css = getComputedStyle(el), clear = prefs.clear / 100;
+      const tint = hexRgb(css.getPropertyValue('--lg-nav-bg'), night ? [10, 17, 32] : [255, 255, 255]);
+      const w = Math.max(260 * k, b.width); // rộng dư để lúc thu / mở không phải đổi cỡ canvas
+      c.style.width = `${w / k}px`;
+      c.style.height = `${b.height / k}px`;
+      p.draw([{ x: 0, y: 0, w: b.width, h: b.height, r: (parseFloat(css.borderTopLeftRadius) || 0) * k }],
+        { w, h: b.height, dpr: Math.min(devicePixelRatio || 1, 2) }, { x: b.left - v.left, y: b.top - v.top }, { w: v.width, h: v.height },
+        { ...look(prefs), rim: prefs.lens ? prefs.rim * k : 0, fill: url() ? Math.max(navMin / 100, 0.88 - 0.6 * clear) : 0.9 - 0.3 * clear, dark: luminance(...tint) < 0.2, tint: tint.map((x) => x / 255) });
+    }
+
+    /* --- Thanh nổi và bảng bung ra: kính CSS, thêm bản đồ SVG để bẻ cong --- */
+    const lensed = new Map();
+    let lensFrame = 0, lensNo = 0;
+    const lensRo = new ResizeObserver(() => lensSoon());
+    const lensSoon = () => { cancelAnimationFrame(lensFrame); lensFrame = requestAnimationFrame(lensSync); };
+    function lensSync() {
+      const use = prefs.on && prefs.lens && lensSupported();
+      const els = new Set(document.querySelectorAll('[data-glass="bar"], [data-glass="pop"], [data-glass="nav"]:not([data-lg-canvas])'));
+      for (const [el, f] of lensed) if (!els.has(el)) { lensRo.unobserve(el); f.node.remove(); el.style.removeProperty('--lg-lens'); lensed.delete(el); }
+      for (const el of els) {
+        if (!lensed.has(el)) {
+          const node = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
+          node.id = `lg-lens-${++lensNo}`;
+          for (const [a, v] of [['x', 0], ['y', 0], ['width', '100%'], ['height', '100%'], ['color-interpolation-filters', 'sRGB']]) node.setAttribute(a, v);
+          defs.append(node);
+          lensed.set(el, { node, key: '' });
+          lensRo.observe(el);
+        }
+        const f = lensed.get(el), w = el.offsetWidth, h = el.offsetHeight;
+        if (!use || !w || !h || w * h > 900000) { el.style.removeProperty('--lg-lens'); continue; }
+        const rim = rimFor(prefs.rim, w, h), map = lensMap(w, h, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, rim, prefs);
+        if (!map) { el.style.removeProperty('--lg-lens'); continue; }
+        if (f.key !== map.url) {
+          f.key = map.url;
+          f.node.innerHTML = `<feImage href="${map.url}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${map.scale}" xChannelSelector="R" yChannelSelector="G"/>`;
+        }
+        el.style.setProperty('--lg-lens', `url("#${f.node.id}")`);
+      }
+    }
+
+    /* --- Hình nền --- */
+    async function loadWall() {
+      const no = ++wallNo;
+      night = o.isNight();
+      const u = url();
+      let next = null;
+      if (u) { try { next = await loadImage(u); } catch (e) { console.warn(e.message); } }
+      if (gone || no !== wallNo) return;
+      img = next;
+      if (img) {
+        root.style.setProperty('--lg-wall', `${dim() ? `linear-gradient(${dim()} 0 100%), ` : ''}url("${u}")`);
+        root.style.setProperty('--lg-wall-ratio', (img.naturalWidth / img.naturalHeight || 1.6).toFixed(4));
+        const ctx = softCanvas(img, null, 160, 0, dim()).getContext('2d', { willReadFrequently: true }), W = ctx.canvas.width, H = ctx.canvas.height;
+        try {
+          const left = ctx.getImageData(0, 0, Math.ceil(W * 0.28), Math.ceil(H * 0.62)).data; // chỗ nav đứng
+          const top = ctx.getImageData(Math.floor(W * 0.1), 0, Math.ceil(W * 0.9), Math.ceil(H * 0.24)).data; // chỗ tiêu đề đứng
+          const light = minFill(left, [255, 255, 255], [13, 21, 34]), dark = minFill(left, [10, 17, 32], [255, 255, 255]);
+          let sum = 0, hard = 0;
+          for (let i = 0; i < top.length; i += 4) sum += 0.2126 * top[i] + 0.7152 * top[i + 1] + 0.0722 * top[i + 2];
+          const tone = sum / (top.length / 4) / 255 < 0.5 ? 'dark' : 'light', ink = tone === 'dark' ? 1 : luminance(16, 24, 38);
+          for (let i = 0; i < top.length; i += 4) if (contrast(luminance(top[i], top[i + 1], top[i + 2]), ink) < 4) hard++;
+          const navDark = night || dark < light; // giao diện Tối thì nav luôn là kính tối
+          navMin = navDark ? dark : light;
+          root.setAttribute('data-lg-wall', tone);
+          root.setAttribute('data-lg-nav', navDark ? 'dark' : 'light');
+          root.toggleAttribute('data-lg-busy', hard > top.length / 4 / 50);
+          root.style.setProperty('--lg-nav-min', `${navMin}%`);
+        } catch { // ảnh khác tên miền, không có CORS
+          img = null;
+          console.warn('Hình nền không cho đọc điểm ảnh (thiếu CORS). Tải ảnh về cùng tên miền.');
+        }
+      }
+      if (!img) { for (const a of ['data-lg-wall', 'data-lg-busy', 'data-lg-nav']) root.removeAttribute(a); root.style.removeProperty('--lg-wall'); }
+      textures();
+    }
+    function textures() {
+      if (!painter) return lensSoon();
+      const pair = (soft) => [
+        softCanvas(img, sky(), soft ? clamp(5000 / soft, 400, 2048) : 2048, prefs.wallBlur + soft, dim()), // càng mờ càng cần ít điểm ảnh
+        softCanvas(img, sky(), 200, prefs.wallBlur + 26, dim()),
+      ];
+      painter.setWall(...pair(prefs.blur));
+      if (navs.length) { const c = pair(20 - 18 * (prefs.clear / 100)); for (const n of navs) { n.p.setWall(...c); navPaint(n); } }
+      lensSoon();
+      kick(300);
+    }
+    function apply() {
+      root.toggleAttribute('data-lg', prefs.on);
+      root.setAttribute('data-lg-panes', prefs.panes === 'solid' ? 'solid' : painter ? 'liquid' : 'css');
+      for (const [k, v] of [['--lg-clear', prefs.clear / 100], ['--lg-pane-blur', `${prefs.blur}px`], ['--lg-pane-fill', `${prefs.fill}%`], ['--lg-solid', `${100 - prefs.solid}%`], ['--lg-wall-blur', `${prefs.wallBlur}px`], ['--lg-light', prefs.light]]) root.style.setProperty(k, v);
+      stale = true;
+      for (const n of navs) navPaint(n);
+      lensSoon();
+      kick(300);
+      o.onChange?.({ ...prefs });
+    }
+
+    /* --- Theo dõi trang --- */
+    const mo = new MutationObserver((list) => {
+      const real = list.filter((m) => !layer.contains(m.target) && !defs.contains(m.target) && !m.target.classList?.contains('lg-nav'));
+      if (!real.length) return;
+      if (real.some((m) => m.type === 'childList')) {
+        stale = true;
+        const n = navs.length;
+        navSync();
+        if (navs.length !== n) textures();
+        lensSoon();
+      }
+      kick(real.some((m) => m.type === 'attributes') ? 320 : 0);
+    });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden'] });
+    const theme = new MutationObserver(() => void loadWall());
+    theme.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
+    on(matchMedia('(prefers-color-scheme: dark)'), 'change', () => void loadWall());
+    on(window, 'scroll', () => kick(), { passive: true, capture: true });
+    on(window, 'resize', () => { kick(); requestAnimationFrame(() => navs.forEach(navPaint)); });
+    on(wide, 'change', () => { navs.forEach(navPaint); lensSoon(); });
+    // Bấm vào kính thì sáng lên từ đầu ngón tay
+    let lit = null;
+    const dark = () => lit?.removeAttribute('data-lg-lit');
+    on(window, 'pointerdown', (e) => {
+      lit = e.target.closest?.('[data-glass="bar"], [data-glass="nav"]');
+      if (!lit) return;
+      const b = lit.getBoundingClientRect(), k = uiZoom();
+      lit.style.setProperty('--lg-mx', `${(e.clientX - b.left) / k}px`);
+      lit.style.setProperty('--lg-my', `${(e.clientY - b.top) / k}px`);
+      lit.setAttribute('data-lg-lit', '');
+    });
+    on(window, 'pointerup', dark);
+    on(window, 'pointercancel', dark);
+
+    navSync();
+    apply();
+    void loadWall();
+
+    return {
+      get prefs() { return { ...prefs }; },
+      get engine() { return painter ? 'webgl' : 'css'; },
+      set(p) {
+        const old = prefs;
+        prefs = { ...prefs, ...p };
+        apply();
+        if (old.blur !== prefs.blur || old.clear !== prefs.clear || old.wallBlur !== prefs.wallBlur) textures();
+      },
+      /** { day, night }: đường dẫn ảnh. Chỉ có day thì giao diện Tối tự phủ tối. {} = nền chuyển màu --lg-sky-*. */
+      setWallpaper(w) { wall = w || {}; return loadWall(); },
+      kick,
+      /** Gọi ngay sau khi tự dời ô / đổi bề ngang nav bằng JS, trong cùng khung hình. */
+      frame() { paintNow(); navs.forEach(navPaint); },
+      destroy() {
+        gone = true;
+        cancelAnimationFrame(frame); cancelAnimationFrame(lensFrame);
+        ro.disconnect(); lensRo.disconnect(); mo.disconnect(); theme.disconnect();
+        offs.forEach((f) => f());
+        navs.forEach((n) => n.end());
+        for (const el of lensed.keys()) el.style.removeProperty('--lg-lens');
+        painter?.destroy();
+        layer.remove(); probe.remove(); defs.remove();
+        o.host.classList.remove('lg-host');
+        for (const a of ['data-lg', 'data-lg-panes', 'data-lg-wall', 'data-lg-nav', 'data-lg-busy']) root.removeAttribute(a);
+      },
+    };
+  }
+
+  /* ---------- Thu / mở thanh bên, không rung ---------- */
+  /** Lò xo tắt dần, không nảy: bắt đầu từ từ, đi nhanh rồi êm dần. 0 -> 1. */
+  function glide(t) {
+    const f = (x) => 1 - (1 + 8.5 * x) * Math.exp(-8.5 * x);
+    return t >= 1 ? 1 : t <= 0 ? 0 : f(t) / f(1);
+  }
+  let stopSlide = null;
+  /**
+   * nav và main nằm cạnh nhau trong một khối flex. change() đổi trạng thái (thêm / bỏ class...).
+   * Trang dàn lại đúng 1 lần theo cỡ cuối; nội dung trượt bằng transform, nav bù lề đúng phần chênh.
+   * Dời tới đâu vẽ kính tới đó trong cùng khung hình. Đừng giao cho CSS transition / WAAPI:
+   * chúng chạy nhịp riêng của card đồ họa, kính vẽ bằng canvas sẽ lệch với ô và rung.
+   */
+  function slide({ nav, main, change, glass, ms = 340, bars = '[data-glass="bar"]' }) {
+    stopSlide?.();
+    const k = uiZoom(), start = nav.getBoundingClientRect().width / k;
+    change();
+    const width = nav.getBoundingClientRect().width / k;
+    if (Math.abs(start - width) < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return glass?.frame();
+    // Không đặt transform thẳng lên main: nó gom cả khối vào một lớp, thanh nổi sẽ chui xuống dưới lớp phủ mép trên
+    const split = (el) => [...el.children].filter((c) => !c.classList.contains('lg-layer')).flatMap((c) => (!c.matches(bars) && c.querySelector(bars) ? split(c) : [c]));
+    const margin = parseFloat(getComputedStyle(nav).marginRight) || 0, mainWidth = getComputedStyle(main).width;
+    const parts = split(main), px = 1 / ((devicePixelRatio || 1) * k);
+    const put = (t) => {
+      const w = Math.round((start + (width - start) * glide(t)) / px) * px; // chẵn điểm ảnh thật
+      nav.style.width = `${w}px`;
+      nav.style.marginRight = `${margin + width - w}px`;
+      for (const el of parts) el.style.transform = `translateX(${w - width}px)`;
+      glass?.frame();
+    };
+    let raf = 0, t0 = 0;
+    root.setAttribute('data-lg-moving', '');
+    main.style.flex = 'none';
+    main.style.width = mainWidth;
+    const done = () => {
+      stopSlide = null;
+      cancelAnimationFrame(raf);
+      root.removeAttribute('data-lg-moving');
+      for (const p of ['width', 'margin-right']) nav.style.removeProperty(p);
+      for (const p of ['flex', 'width']) main.style.removeProperty(p);
+      for (const el of parts) el.style.removeProperty('transform');
+      glass?.frame();
+    };
+    const step = (now) => {
+      t0 ||= now;
+      const t = (now - t0) / ms;
+      if (t >= 1) return done();
+      put(t);
+      raf = requestAnimationFrame(step);
+    };
+    stopSlide = done;
+    put(0);
+    raf = requestAnimationFrame(step);
+  }
+
+  globalThis.LiquidGlass = { ...globalThis.LiquidGlass, create, slide, glide, DEFAULTS, PRESETS, minFill, contrast, luminance, bendAt, rimFor, roundRect, lensSupported, softCanvas };
+})();
+</script>
+<script>/*
+ * Bốn cảnh nền vẽ bằng SVG, mỗi cảnh có bản ngày và bản đêm cùng đường nét. Không cần tải ảnh.
+ * Nạp sau liquid-glass.js:  glass.setWallpaper(LiquidGlass.scene('nui'))
+ */
+(() => {
+  /** Số giả ngẫu nhiên cố định theo hạt giống, để cảnh lần nào cũng như nhau. */
+  function rng(seed) {
+    let s = seed;
+    return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  }
+  const W = 1600, H = 1000;
+  const svg = (defs, body) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs>${defs}</defs>${body}</svg>`;
+  const grad = (id, stops) =>
+    `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+
+  /** Dải đồi: đường cong ghép từ vài sóng. */
+  function ridge(y, amp, freq, phase, rough = 0, seed = 7) {
+    const r = rng(seed);
+    let d = `M0 ${H}`;
+    for (let x = 0; x <= W; x += 20) {
+      const v = y + Math.sin(x * freq + phase) * amp + Math.sin(x * freq * 2.3 + phase * 1.7) * amp * 0.45 + (r() - 0.5) * rough;
+      d += `L${x} ${v.toFixed(1)}`;
+    }
+    return `${d}L${W} ${H}Z`;
+  }
+
+  /** Bầu trời sao, thưa dần về phía chân trời. */
+  function stars(n, bottom, seed) {
+    const r = rng(seed);
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const y = r() ** 1.5 * bottom;
+      out += `<circle cx="${(r() * W).toFixed(0)}" cy="${y.toFixed(0)}" r="${(0.8 + r() * 1.5).toFixed(1)}" fill="#e9efff" opacity="${((0.35 + r() * 0.6) * (1 - (y / bottom) * 0.6)).toFixed(2)}"/>`;
+    }
+    return out;
+  }
+  const HALO = '<radialGradient id="h"><stop offset="0" stop-color="#dfe8ff" stop-opacity=".38"/><stop offset=".35" stop-color="#b9c9f5" stop-opacity=".13"/><stop offset="1" stop-color="#b9c9f5" stop-opacity="0"/></radialGradient>';
+  const moon = (x, y, s) => `<circle cx="${x}" cy="${y}" r="${s * 5}" fill="url(#h)"/><circle cx="${x}" cy="${y}" r="${s}" fill="#f1efe0"/><circle cx="${x - s * 0.28}" cy="${y - s * 0.2}" r="${s * 0.2}" fill="#dcdacb"/><circle cx="${x + s * 0.3}" cy="${y + s * 0.26}" r="${s * 0.27}" fill="#e0decf"/>`;
+
+  // Mỗi cảnh có bản ngày và bản đêm (dùng khi giao diện Tối), cùng đường nét, khác ánh sáng.
+  const SCENES = {
+    // Bình minh trên núi / trăng lên trên núi
+    nui(night) {
+      const cols = night ? ['#33406f', '#2b3661', '#242d53', '#1b2344', '#131a35', '#0b1126'] : ['#f0a98a', '#d98283', '#a9637c', '#6c4a6d', '#3d3858', '#1f2744'];
+      const hills = cols.map((c, i) => `<path fill="${c}" d="${ridge(470 + i * 92, 62 - i * 5, 0.0042 + i * 0.0009, i * 1.9 + 0.6, 12 - i, 11 + i)}"/>`).join('');
+      if (night) return svg(HALO + grad('s', [[0, '#080d20'], [0.3, '#131c40'], [0.52, '#34406f'], [0.64, '#5a5484']]), `<rect width="${W}" height="${H}" fill="url(#s)"/>${stars(170, 430, 23)}${moon(1090, 300, 48)}${hills}`);
+      return svg(grad('s', [[0, '#5f8fc4'], [0.32, '#a9c4dd'], [0.52, '#fbd9b0'], [0.66, '#f8b48c']]), `<rect width="${W}" height="${H}" fill="url(#s)"/><circle cx="1090" cy="395" r="78" fill="#fff3d6"/>${hills}`);
+    },
+    // Ruộng bậc thang / mùa nước đổ dưới trăng
+    ruong(night) {
+      const tones = night ? ['#2f5266', '#1d4044', '#173a38', '#27495c', '#12302f', '#0f2a2c', '#375c70', '#18393a'] : ['#e7d774', '#c6cf58', '#93b844', '#5f9c3f', '#3d8043', '#2a6645', '#dfe7a0', '#78ab44'];
+      let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>${night ? stars(130, 260, 31) + moon(1180, 130, 36) : ''}<path fill="${night ? '#1d3247' : '#8fb7b0'}" d="${ridge(250, 46, 0.005, 1)}"/><path fill="${night ? '#16293a' : '#5d948a'}" d="${ridge(310, 40, 0.006, 3)}"/>`;
+      for (let i = 0; i < 17; i++) {
+        const p = ridge(370 + i * 39 + i * i * 0.5, 44 + i * 1.5, 0.0046, 0.6 + i * 0.16);
+        body += `<path fill="${tones[(i * 3) % tones.length]}" stroke="${night ? '#86aebb' : '#f7f3c8'}" stroke-width="${night ? 2 : 4}"${night ? ` stroke-opacity="${(0.55 - i * 0.022).toFixed(2)}"` : ''} d="${p}"/>`;
+      }
+      return svg(night ? HALO + grad('s', [[0, '#070e1e'], [0.4, '#1f3a55']]) : grad('s', [[0, '#bfe0ee'], [0.4, '#f4f3da']]), body);
+    },
+    // Biển và cánh buồm / biển đêm, thuyền lên đèn
+    bien(night) {
+      const c = night ? ['#1c4560', '#173b55', '#12324a', '#0f2a40', '#0c2236', '#091b2d', '#061424'] : ['#4fc3cf', '#33aebf', '#1f97ae', '#14809b', '#0f6a87', '#0b5573', '#08425e'];
+      const lamp = '<circle cx="84" cy="2" r="34" fill="#ffcf7a" opacity=".2"/><circle cx="84" cy="2" r="6" fill="#ffdf9e"/>';
+      const sail = (x, y, s, col) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -120L0 0L78 0Z" fill="${col}"/><path d="M-8 -96L-8 0L-52 0Z" fill="${night ? '#8d97ad' : '#fff8ea'}"/><path d="M-62 10L92 10L70 34L-42 34Z" fill="${night ? '#1d1520' : '#5a2f25'}"/>${night ? lamp : ''}</g>`;
+      const red = night ? '#8a4a4c' : '#f26a4b', gold = night ? '#94794c' : '#f5b83d';
+      let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>${night ? stars(190, 420, 53) + moon(1330, 170, 46) : '<circle cx="360" cy="230" r="70" fill="#fffbe6"/>'}`;
+      const r = rng(61);
+      c.forEach((col, i) => {
+        body += `<path fill="${col}" stroke="${night ? '#9cc6dc' : '#d9f6f4'}" stroke-opacity="${night ? (0.4 - i * 0.045).toFixed(2) : 0.75 - i * 0.08}" stroke-width="${night ? 3 : 5}" d="${ridge(440 + i * 82, 13 + i * 4, 0.011 - i * 0.0009, i * 2.2)}"/>`;
+        // Vệt trăng trên mặt nước
+        if (night) for (let k = 0; k < 5; k++) { const w = 26 + r() * (46 + i * 14); body += `<rect x="${(1330 - w / 2 + (r() - 0.5) * (40 + i * 18)).toFixed(0)}" y="${(466 + i * 82 + k * 13).toFixed(0)}" width="${w.toFixed(0)}" height="3" rx="1.5" fill="#e6ecf8" opacity="${(0.42 - i * 0.045).toFixed(2)}"/>`; }
+        if (i === 0) body += sail(1130, 430, 1, red) + sail(560, 440, 0.55, gold);
+        if (i === 2) body += sail(820, 640, 1.5, gold);
+      });
+      return svg(night ? HALO + grad('s', [[0, '#060b1c'], [0.45, '#23476a']]) : grad('s', [[0, '#8fd3ee'], [0.45, '#e8f8f4']]), body);
+    },
+    // Trên mây, nhìn từ máy bay (ngày / đêm)
+    bay(night) {
+      const r = rng(41);
+      const cols = night ? ['#2b3a62', '#263458', '#212d4e', '#1b2644', '#161f3a', '#111930'] : ['#bcd6f2', '#cfe1f6', '#dfebf9', '#ebf3fc', '#f5f9fe', '#ffffff'];
+      let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>${night ? stars(230, 470, 67) + moon(1180, 170, 44) : ''}`;
+      for (let row = 0; row < 6; row++) {
+        const y = 470 + row * 100, col = cols[row];
+        for (let x = -60; x < W + 80; x += 75 + r() * 60) body += `<circle cx="${x.toFixed(0)}" cy="${(y + (r() - 0.5) * 50).toFixed(0)}" r="${(58 + r() * 52).toFixed(0)}" fill="${col}"/>`;
+        body += `<rect x="0" y="${y + 30}" width="${W}" height="${H}" fill="${col}"/>`;
+      }
+      const wing = night ? ['#55648a', '#2c3757', '#8c3b41'] : ['#f4f7fb', '#9db4cf', '#e2483d'];
+      body += `<path d="M1600 560L1010 430Q985 424 1000 440L1600 700Z" fill="${wing[0]}"/><path d="M1600 640L1000 440L1600 700Z" fill="${wing[1]}"/><path d="M1012 432L996 352L1034 436Z" fill="${wing[2]}"/>`;
+      if (night) body += '<circle cx="1000" cy="436" r="40" fill="#ff6b5e" opacity=".22"/><circle cx="1000" cy="436" r="6" fill="#ffb0a6"/>';
+      return svg(night ? HALO + grad('s', [[0, '#050a1a'], [0.35, '#111c3f'], [0.6, '#33457a']]) : grad('s', [[0, '#1c5fb5'], [0.35, '#4d95dc'], [0.6, '#a8d0f2']]), body);
+    },
+  };
+
+  const urls = {};
+  const blob = (id, night) => (urls[id + night] ??= URL.createObjectURL(new Blob([SCENES[id](night)], { type: 'image/svg+xml' })));
+  const SCENE_LABELS = { nui: 'Bình minh', ruong: 'Ruộng bậc thang', bien: 'Biển', bay: 'Trên mây' };
+  /** { day, night } để đưa thẳng vào setWallpaper. */
+  const scene = (id) => ({ day: blob(id, false), night: blob(id, true) });
+  globalThis.LiquidGlass = { ...globalThis.LiquidGlass, scene, SCENE_LABELS };
+})();
+</script>
+<script>
+const $ = (s) => document.querySelector(s), LG = window.LiquidGlass;
+const I = {
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  tools: 'M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z',
+  runs: 'M4 5h16v14H4zM7.5 10l2.5 2-2.5 2M12 15h4',
+  send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
+  drive: 'M3 13h18v6H3zM5 13l3-8h8l3 8M7 16h.01M11 16h.01',
+  rename: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+};
+const svg = (d) => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const NAV = [['home', 'Trang chủ', 1], ['tools', 'Công cụ'], ['runs', 'Đang chạy'], ['send', 'Gửi file', 0, 1], ['drive', 'Ổ mạng'], ['rename', 'Đổi tên']];
+const navHtml = NAV.map(([k, t, cur, badge]) => `<a class="lg-item nav-item" href="#" title="${t}" ${cur ? 'aria-current="page"' : ''}>${svg(I[k])}<span>${t}</span>${badge ? '<i class="badge" aria-hidden="true"></i>' : ''}</a>`).join('')
+  + `<a class="nav-user lg-item" href="#" title="Tài khoản"><span class="avatar" aria-hidden="true">JN</span><span>junnio</span></a>`;
+document.querySelectorAll('[data-nav]').forEach((n) => (n.innerHTML = navHtml));
+
+const TOOLS = [['Xuất hoá đơn', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7'], ['Đồng bộ kho', 'M4 12a8 8 0 0 1 14-5l2-2v6h-6l2-2a5 5 0 0 0-9 3M20 12a8 8 0 0 1-14 5l-2 2v-6h6l-2 2a5 5 0 0 0 9-3'], ['Báo cáo tuần', 'M5 20V11M12 20V4M19 20v-6'], ['In tem', 'M7 8V3h10v5M5 8h14v8H5zM8 14h8v7H8z']];
+const tools = TOOLS.map(([n, d]) => `<button class="tool lg-inner">${svg(d)}<span>${n}</span></button>`).join('');
+const letter = (l, n) => `<div class="letter lg-inner"><strong>${l}</strong><span class="sub">${n}</span></div>`;
+const CARDS = [
+  ['s4', `<div class="row"><div style="flex:1"><h1>Đã kết nối mạng công ty</h1><p class="sub">junnio-pc · 100.89.0.35</p></div><button class="lg-btn">4 máy online</button></div>`],
+  ['s2', `<h2>Hộp thư</h2><p><strong>3 file mới</strong> từ minh-ketoan</p><div class="row"><button class="lg-btn primary">Mở</button><button class="lg-btn">Bỏ qua</button></div>`],
+  ['s6', `<h2>Ổ mạng</h2><div class="letters">${letter('P:', 'Polym Share')}${letter('R:', 'Polym Release')}${letter('T:', 'Polym Tool')}</div>`],
+  ['s4', `<h2>Công cụ ghim</h2><div class="tools">${tools}</div>`],
+  ['s2', `<h2>Thông báo</h2><p class="sub">Thứ Sáu bảo trì máy chủ từ 18:00, ổ mạng ngắt khoảng 15 phút.</p>`],
+  ['s6', `<div class="row" style="gap:28px;flex-wrap:wrap"><label class="toggle"><input type="checkbox" checked><span>Chạy nền khi đóng cửa sổ</span></label><label class="toggle"><input type="checkbox" checked><span>Nhận file</span></label></div>`],
+];
+// A1: mỗi ô là một tấm kính. A2: đã nằm trong tấm kính lớn nên ô chỉ tô nhẹ, không chồng kính lên kính.
+$('[data-home="pane"]').innerHTML = CARDS.map(([s, h]) => `<section class="card ${s}" data-glass="pane">${h}</section>`).join('');
+$('[data-home="inner"]').innerHTML = CARDS.map(([s, h]) => `<section class="card lg-inner ${s}">${h}</section>`).join('');
+
+const glass = (window.glass = LG.create({ prefs: LG.PRESETS.chuan }));
+
+const shell = $('.a1 .shell'), side = $('.a1 .side'), main = $('.a1 .main');
+let wideWanted = false, sliding = false;
+function sync() {
+  if (sliding || wideWanted === shell.classList.contains('wide')) return;
+  sliding = true;
+  LG.slide({ nav: side, main, glass, change: () => shell.classList.toggle('wide', wideWanted) });
+  setTimeout(() => { sliding = false; sync(); }, 260);
+}
+side.addEventListener('mouseenter', () => { wideWanted = true; sync(); });
+side.addEventListener('mouseleave', () => { wideWanted = false; sync(); });
+side.addEventListener('focusin', () => { wideWanted = true; sync(); });
+side.addEventListener('focusout', (e) => { if (!side.contains(e.relatedTarget)) { wideWanted = false; sync(); } });
+
+let wall = 'nui';
+const LS = { a1: 'A1 · Lưới + cột hover', a2: 'A2 · Một tấm kính (kiểu Drag Box)' };
+const NOTES = {
+  a1: 'Rê chuột vào cột trái: mở rộng, icon trên chữ dưới, tài khoản ở chân cột.',
+  a2: 'Cả cửa sổ là một tấm kính. Trong app, nền "Trong suốt" sẽ cho thấy desktop phía sau như ảnh tham khảo.',
+};
+function draw() {
+  const chip = (id, label, on) => `<button class="lg-btn ${on ? 'on' : ''}" data-v="${id}" aria-pressed="${!!on}">${label}</button>`;
+  const l = document.body.dataset.l;
+  $('#ls').innerHTML = Object.entries(LS).map(([k, t]) => chip(k, t, l === k)).join('');
+  $('#walls').innerHTML = [...Object.entries(LG.SCENE_LABELS), ['tron', 'Không ảnh']].map(([k, t]) => chip(k, t, wall === k)).join('');
+  const night = document.documentElement.dataset.theme === 'dark';
+  $('#modes').innerHTML = chip('theme', night ? 'Tối' : 'Sáng', night) + chip('flat', 'Phẳng', glass.prefs.panes === 'solid');
+  $('#note').textContent = NOTES[l];
+}
+$('#ls').onclick = (e) => { const v = e.target.dataset.v; if (v) { document.body.dataset.l = v; window.scrollTo(0, 0); draw(); } };
+$('#walls').onclick = (e) => { const v = e.target.dataset.v; if (v) { wall = v; void glass.setWallpaper(v === 'tron' ? {} : LG.scene(v)); draw(); } };
+$('#modes').onclick = (e) => {
+  const v = e.target.dataset.v, d = document.documentElement;
+  if (v === 'theme') d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark';
+  if (v === 'flat') glass.set({ panes: glass.prefs.panes === 'solid' ? 'liquid' : 'solid' });
+  draw();
+};
+$('#pick h2').onclick = () => $('#pick').classList.toggle('min');
+document.addEventListener('click', (e) => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
+void glass.setWallpaper(LG.scene(wall));
+draw();
+</script>
+</body>
+</html>

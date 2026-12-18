@@ -30,7 +30,7 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::sync::watch;
 
 use crate::logging::latest_log_file;
-use crate::settings::Settings;
+use crate::settings::{Appearance, Settings};
 
 pub const STATE_EVENT: &str = "state-changed";
 pub const DRIVES_EVENT: &str = "drives-changed";
@@ -91,10 +91,41 @@ pub fn background_get(ctx: State<'_, Ctx>) -> bool {
 }
 
 #[tauri::command]
+pub fn pins_get(ctx: State<'_, Ctx>) -> Option<Vec<String>> {
+    ctx.settings.pinned_tools()
+}
+
+#[tauri::command]
+pub fn pins_set(ids: Option<Vec<String>>, ctx: State<'_, Ctx>) {
+    if let Err(e) = ctx.settings.set_pinned_tools(ids) {
+        tracing::warn!(error = %e, "không lưu được công cụ ghim, chỉ áp dụng tới lúc thoát");
+    }
+}
+
+#[tauri::command]
 pub fn background_set(enabled: bool, ctx: State<'_, Ctx>) {
     if let Err(e) = ctx.settings.set_run_in_background(enabled) {
         tracing::warn!(error = %e, "không lưu được cài đặt chạy nền, chỉ áp dụng tới lúc thoát");
     }
+}
+
+#[tauri::command]
+pub fn appearance_get(ctx: State<'_, Ctx>) -> Appearance {
+    ctx.settings.appearance()
+}
+
+#[tauri::command]
+pub fn appearance_set(appearance: Appearance, window: tauri::WebviewWindow, ctx: State<'_, Ctx>) {
+    let appearance = appearance.sanitized();
+    crate::appearance::apply_effects(&window, &appearance);
+    if let Err(e) = ctx.settings.set_appearance(appearance) {
+        tracing::warn!(error = %e, "không lưu được cài đặt giao diện, chỉ áp dụng tới lúc thoát");
+    }
+}
+
+#[tauri::command]
+pub fn appearance_caps() -> crate::appearance::Caps {
+    crate::appearance::caps()
 }
 
 #[tauri::command]

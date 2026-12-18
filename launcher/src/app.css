@@ -18,14 +18,42 @@
   --neutral-bg: #f5f5f5;
   --ok-bg: #e6f4ec;
   --mono: "Cascadia Mono", Consolas, monospace;
+  /* One motion language for everything clickable: same timing, same spring, same press depth. */
+  --spring: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --tap:
+    background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease,
+    filter 0.16s ease, opacity 0.16s ease, transform 0.25s var(--spring);
+  --press: scale(0.96);
+  --press-card: scale(0.98);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --panel: #171717;
+  --text: #ededed;
+  --muted: #a3a3a3;
+  --border: #262626;
+  --hover: #1f1f1f;
+  --link: color-mix(in srgb, var(--accent) 55%, white);
+  --ok: #4cc38a;
+  --err: #ff8a8a;
+  --warn-bg: #3a2f14;
+  --err-bg: #3d1d1d;
+  --neutral-bg: #1f1f1f;
+  --ok-bg: #173126;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0a0a0a;
     --panel: #171717;
     --text: #ededed;
@@ -47,6 +75,8 @@
 }
 
 body {
+  /* keeps the status bar's top margin inside body, or the viewport-tall glass layer overflows by it */
+  display: flow-root;
   margin: 0;
   background: var(--bg);
   color: var(--text);
@@ -72,6 +102,19 @@ button {
   background: var(--panel);
   color: var(--text);
   cursor: pointer;
+  transition: var(--tap);
+}
+
+button:active:not(:disabled) {
+  transform: var(--press);
+}
+
+/* Set by lib/appearance.svelte.ts from the motion choice and Windows' animation effects. */
+:root[data-reduce-motion] *,
+:root[data-reduce-motion] *::before,
+:root[data-reduce-motion] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
 }
 
 button.primary {
@@ -79,6 +122,16 @@ button.primary {
   border-color: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+button.primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 4px 16px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
 :focus-visible {
@@ -88,6 +141,7 @@ button.primary {
 
 button:hover:not(:disabled):not(.primary):not(.link) {
   background: var(--hover);
+  border-color: color-mix(in srgb, var(--text) 22%, transparent);
 }
 
 button:disabled {
@@ -101,11 +155,90 @@ button.link {
   color: var(--link);
   padding: 8px 4px;
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+button.link:hover:not(:disabled) {
+  color: var(--text);
+  text-decoration-color: currentColor;
 }
 
 input {
   font: inherit;
   width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+input[type="checkbox"][role="switch"] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  cursor: pointer;
+  transition: var(--tap);
+}
+
+input[type="checkbox"][role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.28s var(--spring);
+}
+
+input[type="checkbox"][role="switch"]:checked {
+  background: var(--accent);
+}
+
+input[type="checkbox"][role="switch"]:checked::before {
+  transform: translateX(16px);
+}
+
+input[type="checkbox"][role="switch"]:active::before {
+  width: 22px;
+}
+
+input[type="checkbox"][role="switch"]:checked:active::before {
+  transform: translateX(12px);
+}
+
+input[type="checkbox"][role="switch"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  input[type="checkbox"][role="switch"] {
+    border: 1px solid CanvasText;
+  }
+  input[type="checkbox"][role="switch"]::before {
+    background: CanvasText;
+  }
+  input[type="checkbox"][role="switch"]:checked {
+    background: Highlight;
+  }
+}
+
+:root:not([data-lg]) select {
+  font: inherit;
   min-height: 36px;
   padding: 6px 10px;
   border-radius: var(--radius);
@@ -151,4 +284,73 @@ label {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Liquid glass (specs/011). Doubled [data-lg] beats the vendor's dark block, which loads later. */
+:root[data-lg][data-lg] {
+  --lg-accent: var(--accent);
+  --lg-on-accent: var(--on-accent);
+  --text: var(--lg-text);
+  --muted: var(--lg-muted);
+  --panel: color-mix(in srgb, var(--lg-surface) 55%, transparent);
+  --hover: color-mix(in srgb, var(--lg-text) 8%, transparent);
+  --border: color-mix(in srgb, var(--lg-text) 14%, transparent);
+}
+
+:root:not([data-lg]) [data-glass="pane"],
+:root:not([data-lg]) [data-glass="pop"] {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+:root:not([data-lg]) :is([data-glass="nav"], [data-glass="bar"]) {
+  background: var(--panel);
+}
+
+/* Content scrolled above the sticky page headers (top 66px) must not show behind or under the status bar. */
+:root[data-lg][data-lg] .lg-fade-top {
+  animation: none;
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(#000 64px, transparent 66px);
+  mask-image: linear-gradient(#000 64px, transparent 66px);
+}
+
+/* nothing to paint over on the see-through background */
+:root[data-lg][data-lg][data-wall="transparent"] .lg-fade-top {
+  display: none;
+}
+
+:root:not([data-lg]) .lg-fade-top {
+  display: block;
+  position: fixed;
+  z-index: 11;
+  inset: 0 0 auto;
+  height: 66px;
+  background: var(--bg);
+  pointer-events: none;
+}
+
+:root[data-lg][data-wall="transparent"] {
+  --lg-nav-min: 0%;
+}
+
+:root[data-lg][data-wall="transparent"] .page {
+  --head-bg: color-mix(in srgb, var(--lg-surface) var(--clear-fill, 70%), transparent);
+}
+
+:root[data-lg][data-wall="transparent"] body {
+  background: transparent;
+}
+
+:root[data-lg][data-wall="transparent"] body::before {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  [data-glass] {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
 }

@@ -6,6 +6,7 @@ describe("transfers", () => {
     expect(initials("Nguyễn Văn Bình")).toBe("NB");
     expect(initials("an")).toBe("A");
     expect(initials("", "chi.tran@cty.vn")).toBe("CT");
+    expect(initials("Long Hoàng (HT01)")).toBe("LH");
     expect(initials("  ", "")).toBe("?");
     expect(initials("đức anh")).toBe("ĐA");
   });

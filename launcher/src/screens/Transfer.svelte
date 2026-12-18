@@ -146,24 +146,25 @@
 </script>
 
 <section class="transfer">
-  <h1>Gửi file</h1>
+  <header class="head">
+    <h1>Gửi file</h1>
+    <label class="toggle">
+      <input type="checkbox" role="switch" checked={view.receiving} onchange={(e) => toggle(e.currentTarget.checked)} />
+      <span>Nhận file</span>
+    </label>
+  </header>
+  <p class="save muted">
+    <span class="dir" title={view.receive_dir}>Lưu file nhận vào: {view.receive_dir}</span>
+    <button class="link" onclick={changeDir}>Đổi thư mục</button>
+  </p>
 
   {#if view.invite}
-    <div class="card invite" role="status">
+    <div class="invite lg-inner" role="status">
       <span>Bật nhận file để đồng nghiệp gửi trực tiếp cho bạn</span>
       <button class="primary" onclick={() => toggle(true)}>Bật</button>
       <button class="link" aria-label="Đóng" onclick={() => ipc.receiveInviteDismiss()}><X size={16} /></button>
     </div>
   {/if}
-
-  <div class="settings">
-    <label class="toggle">
-      <input type="checkbox" checked={view.receiving} onchange={(e) => toggle(e.currentTarget.checked)} />
-      <span>Nhận file</span>
-    </label>
-    <span class="muted dir" title={view.receive_dir}>Lưu vào: {view.receive_dir}</span>
-    <button onclick={changeDir}>Đổi thư mục</button>
-  </div>
 
   {#if error}
     {@const e = error}
@@ -178,95 +179,108 @@
     />
   {/if}
 
-  <PeerList
-    peers={directory.peers}
-    others={directory.others}
-    selected={target}
-    {loading}
-    failed={dirFailed}
-    onselect={(t) => {
-      target = t;
-      error = null;
-    }}
-    onrefresh={load}
-  />
+  <div class="cols">
+    <div class="people">
+      <PeerList
+        peers={directory.peers}
+        others={directory.others}
+        selected={target}
+        {loading}
+        failed={dirFailed}
+        onselect={(t) => {
+          target = t;
+          error = null;
+        }}
+        onrefresh={load}
+      />
+    </div>
 
-  {#if target}
-    <div class="card drop" class:dragging>
-      <p>Kéo-thả file vào đây hoặc</p>
-      <button onclick={async () => add(await ipc.filesPick())}>Chọn file</button>
-      {#if note}<p class="notice">{note}</p>{/if}
-      {#if files.length > 0}
-        <ul>
-          {#each files as f (f.path)}
+    <div class="work">
+      {#if target}
+        <div class="drop lg-inner" class:dragging>
+          <h2>Gửi cho {name}</h2>
+          <div class="pick">
+            <span class="muted">Kéo-thả file vào đây hoặc</span>
+            <button onclick={async () => add(await ipc.filesPick())}>Chọn file</button>
+          </div>
+          {#if note}<p class="notice">{note}</p>{/if}
+          {#if files.length > 0}
+            <ul class="files-list">
+              {#each files as f (f.path)}
+                <li>
+                  <span class="name">{f.name}</span>
+                  <span class="muted">{formatBytes(f.size)}</span>
+                  <button class="link" aria-label="Bỏ {f.name}" onclick={() => (files = files.filter((x) => x.path !== f.path))}>
+                    <X size={14} />
+                  </button>
+                </li>
+              {/each}
+            </ul>
+            <p class="muted">{files.length} file · {formatBytes(total)}</p>
+          {/if}
+          <div class="send">
+            {#if direct}
+              <button class="primary" disabled={busy || files.length === 0} onclick={send}>Gửi</button>
+            {:else}
+              <button
+                class="primary"
+                disabled={busy || files.length === 0 || !directory.share_ready || !mailTo}
+                onclick={sendInbox}>Gửi vào hộp thư</button
+              >
+              <p class="muted">
+                {#if directory.share_ready}
+                  {name} sẽ nhận khi mở launcher. File trong hộp thư nằm trên ổ chung và tự xoá sau 30 ngày
+                {:else}
+                  Ổ chung chưa sẵn sàng
+                {/if}
+              </p>
+            {/if}
+          </div>
+        </div>
+      {:else}
+        <div class="drop empty">
+          <p class="muted">Chọn người nhận ở danh sách bên trái để gửi file</p>
+        </div>
+      {/if}
+
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === "active"} class:active={tab === "active"} onclick={() => (tab = "active")}>
+          Đang gửi/nhận
+        </button>
+        <button role="tab" aria-selected={tab === "history"} class:active={tab === "history"} onclick={showHistory}>
+          Lịch sử
+        </button>
+      </div>
+      {#if tab === "active"}
+        {#if view.active.length === 0}
+          <p class="muted">Chưa có lần gửi hoặc nhận nào</p>
+        {/if}
+        {#each view.active as t (t.id)}
+          <TransferCard {t} oninbox={directory.share_ready ? () => toInbox(t.id) : undefined} />
+        {/each}
+      {:else}
+        {#if history.length === 0}
+          <p class="muted">Chưa có lịch sử</p>
+        {/if}
+        <ul class="history">
+          {#each history as e (e.id)}
             <li>
-              <span class="name">{f.name}</span>
-              <span class="muted">{formatBytes(f.size)}</span>
-              <button class="link" aria-label="Bỏ {f.name}" onclick={() => (files = files.filter((x) => x.path !== f.path))}>
-                <X size={14} />
-              </button>
+              <span class="dir">{e.direction === "Send" ? "Gửi cho" : "Nhận từ"} {e.peer_name}</span>
+              <span class="files" title={e.files.map((f) => f.name).join(", ")}>
+                {e.files.length} file: {e.files.map((f) => f.name).join(", ")}
+              </span>
+              <span class="muted">{formatBytes(e.total)} · {formatLocal(new Date(e.at * 1000).toISOString())}</span>
+              <span class="status">{HISTORY_TEXT[e.status]}</span>
+              {#if e.direction === "Receive" && e.status === "Done"}
+                <button class="link" onclick={() => reveal(e)}>Mở thư mục</button>
+              {/if}
+              {#if gone === e.id}<span class="err">File không còn ở vị trí cũ</span>{/if}
             </li>
           {/each}
         </ul>
-        <p class="muted">{files.length} file · {formatBytes(total)}</p>
       {/if}
-      <div class="actions">
-        {#if direct}
-          <button class="primary" disabled={busy || files.length === 0} onclick={send}>Gửi</button>
-        {:else}
-          <button
-            class="primary"
-            disabled={busy || files.length === 0 || !directory.share_ready || !mailTo}
-            onclick={sendInbox}>Gửi vào hộp thư</button
-          >
-          <p class="muted">
-            {#if directory.share_ready}
-              {name} sẽ nhận khi mở launcher. File trong hộp thư nằm trên ổ chung và tự xoá sau 30 ngày
-            {:else}
-              Ổ chung chưa sẵn sàng
-            {/if}
-          </p>
-        {/if}
-      </div>
     </div>
-  {/if}
-
-  <div class="tabs" role="tablist">
-    <button role="tab" aria-selected={tab === "active"} class:active={tab === "active"} onclick={() => (tab = "active")}>
-      Đang gửi/nhận
-    </button>
-    <button role="tab" aria-selected={tab === "history"} class:active={tab === "history"} onclick={showHistory}>
-      Lịch sử
-    </button>
   </div>
-  {#if tab === "active"}
-    {#if view.active.length === 0}
-      <p class="muted">Chưa có lần gửi hoặc nhận nào</p>
-    {/if}
-    {#each view.active as t (t.id)}
-      <TransferCard {t} oninbox={directory.share_ready ? () => toInbox(t.id) : undefined} />
-    {/each}
-  {:else}
-    {#if history.length === 0}
-      <p class="muted">Chưa có lịch sử</p>
-    {/if}
-    <ul class="history">
-      {#each history as e (e.id)}
-        <li>
-          <span class="dir">{e.direction === "Send" ? "Gửi cho" : "Nhận từ"} {e.peer_name}</span>
-          <span class="files" title={e.files.map((f) => f.name).join(", ")}>
-            {e.files.length} file: {e.files.map((f) => f.name).join(", ")}
-          </span>
-          <span class="muted">{formatBytes(e.total)} · {formatLocal(new Date(e.at * 1000).toISOString())}</span>
-          <span class="status">{HISTORY_TEXT[e.status]}</span>
-          {#if e.direction === "Receive" && e.status === "Done"}
-            <button class="link" onclick={() => reveal(e)}>Mở thư mục</button>
-          {/if}
-          {#if gone === e.id}<span class="err">File không còn ở vị trí cũ</span>{/if}
-        </li>
-      {/each}
-    </ul>
-  {/if}
 </section>
 
 <style>
@@ -275,45 +289,111 @@
     flex-direction: column;
     gap: 12px;
   }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .head h1 {
+    margin: 0;
+  }
+  .save {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+  }
+  .save .link {
+    min-height: 0;
+    padding: 0 4px;
+    flex: none;
+  }
+  .dir {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .invite {
     display: flex;
     align-items: center;
     gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--hover);
   }
   .invite span {
     flex: 1;
-  }
-  .settings {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .dir {
-    flex: 1;
-    overflow-wrap: anywhere;
   }
   .toggle {
     display: flex;
     align-items: center;
     gap: 8px;
     margin: 0;
+    font-weight: 600;
+    cursor: pointer;
   }
-  .toggle input {
-    width: 20px;
-    height: 20px;
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  /* The send box stays in view while the contact list scrolls. */
+  .work {
+    position: sticky;
+    top: calc(var(--head-h, 0px) - 8px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  @media (max-width: 720px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .work {
+      position: static;
+    }
   }
   .drop {
     border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    align-items: flex-start;
+    gap: 10px;
   }
   .drop.dragging {
     border-color: var(--accent);
   }
+  .drop.empty {
+    min-height: 120px;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+  .drop h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
   .drop p {
     margin: 0;
+  }
+  .pick,
+  .send {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .send p {
+    flex: 1;
+    min-width: 200px;
+    font-size: 13px;
   }
   ul {
     list-style: none;
@@ -337,6 +417,7 @@
     display: flex;
     gap: 4px;
     border-bottom: 1px solid var(--border);
+    margin-top: 6px;
   }
   .tabs button {
     border: none;

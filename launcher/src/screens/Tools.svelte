@@ -1,5 +1,6 @@
 <script lang="ts">
-  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
+  import RefreshButton from "../components/RefreshButton.svelte";
+  import { pinnedIds, togglePin } from "../lib/pins.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { ipc, type ToolCard, type ToolsView } from "../lib/ipc";
   import { filterTools } from "../lib/search";
@@ -19,7 +20,7 @@
 <section class="tools">
   <div class="head">
     <h1>Công cụ</h1>
-    <button onclick={() => ipc.toolsRefresh()}><RefreshCw size={16} /> Làm mới</button>
+    <RefreshButton run={() => ipc.toolsRefresh()} />
   </div>
   {#if tools.config_error}
     <div class="banner" role="status">
@@ -29,7 +30,7 @@
         Cấu hình công cụ có lỗi (dòng {tools.config_error.lines.join(", ")})
       {/if}
       <span class="banner-actions">
-        <button onclick={() => ipc.toolsRefresh()}>Làm mới</button>
+        <RefreshButton run={() => ipc.toolsRefresh()} />
         <button onclick={copy}>Copy thông tin gửi admin</button>
         {#if copied}<span class="muted">Đã copy</span>{/if}
       </span>
@@ -44,14 +45,14 @@
   <input type="search" placeholder="Tìm công cụ…" aria-label="Tìm công cụ" bind:value={query} />
   {#if found}
     {#if found.length > 0}
-      <ToolGrid tools={found} running={tools.running} ready={tools.drive_ready} {onstarted} />
+      <ToolGrid tools={found} running={tools.running} ready={tools.drive_ready} {onstarted} pinned={pinnedIds(tools)} onpin={(id) => togglePin(tools, id)} />
     {:else}
       <p class="muted">Không tìm thấy công cụ nào</p>
     {/if}
   {:else}
     {#each tools.categories as cat (cat.id)}
-      <h2>{cat.name}</h2>
-      <ToolGrid tools={cat.tools} running={tools.running} ready={tools.drive_ready} {onstarted} />
+      <h2>{cat.name} <span class="count">{cat.tools.length}</span></h2>
+      <ToolGrid tools={cat.tools} running={tools.running} ready={tools.drive_ready} {onstarted} pinned={pinnedIds(tools)} onpin={(id) => togglePin(tools, id)} />
     {/each}
   {/if}
   {/if}
@@ -83,8 +84,21 @@
     justify-content: space-between;
   }
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 15px;
-    margin: 8px 0 0;
+    font-weight: 650;
+    margin: 10px 0 0;
+  }
+  .count {
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
     color: var(--muted);
+    background: color-mix(in srgb, var(--text) 8%, transparent);
   }
 </style>

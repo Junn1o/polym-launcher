@@ -4,7 +4,7 @@ export type Target = { kind: "peer"; peer: PeerEntry } | { kind: "user"; user: U
 
 // One or two letters for the round avatar: first letters of the first and last word, or of the email.
 export function initials(name: string, email = ""): string {
-  const words = (name.trim() || email.split("@")[0] || "?").split(/[\s._-]+/).filter(Boolean);
+  const words = (name.trim() || email.split("@")[0] || "?").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const first = words[0]?.[0] ?? "?";
   const last = words.length > 1 ? words[words.length - 1][0] : "";
   return (first + last).toLocaleUpperCase("vi");

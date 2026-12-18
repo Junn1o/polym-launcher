@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ArrowLeftRight from "@lucide/svelte/icons/arrow-left-right";
+  import FolderOpen from "@lucide/svelte/icons/folder-open";
+  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
   import ErrorPanel from "./ErrorPanel.svelte";
   import { errorCode, ipc, type DriveStatus, type ErrorCode } from "../lib/ipc";
@@ -41,21 +44,34 @@
 
 <article class="drive {drive.state}">
   <div class="row">
-    <strong class="letter">{drive.letter}:</strong>
-    <div class="info">
-      <span class="name">{info.name}</span>
-      <span class="muted">{info.access}</span>
-      <p class="state">{STATE_TEXT[drive.state]}</p>
-    </div>
-    <div class="actions">
-      {#if drive.state === "connected"}
-        <button onclick={() => ipc.drivesOpen(drive.kind)}>Mở</button>
-      {/if}
+    <button
+      class="open"
+      disabled={drive.state !== "connected"}
+      onclick={() => ipc.drivesOpen(drive.kind)}
+      aria-label="Mở ổ {drive.letter}: {info.name}"
+      title={drive.state === "connected" ? "Mở trong Explorer" : undefined}
+    >
+      <span class="tile"><span class="letter">{drive.letter}:</span></span>
+      <span class="text">
+        <span class="name">{info.name} <span class="access">{info.access}</span></span>
+        <span class="desc state">{STATE_TEXT[drive.state]}</span>
+      </span>
+      {#if drive.state === "connected"}<span class="go" aria-hidden="true"><FolderOpen size={14} /></span>{/if}
+    </button>
+    <div class="acts">
       {#if !inPanel}
-        <button disabled={!online || busy} onclick={() => ipc.drivesReconnect(drive.kind)}>Kết nối lại</button>
+        <button
+          class="icon"
+          disabled={!online || busy}
+          onclick={() => ipc.drivesReconnect(drive.kind)}
+          aria-label="Kết nối lại ổ {drive.letter}:"
+          title="Kết nối lại"><RefreshCw size={16} aria-hidden="true" /></button
+        >
       {/if}
       {#if !(inPanel && drive.error?.code === "DRIVE_LETTER_TAKEN")}
-        <button class="link" disabled={busy} onclick={startPick}>Đổi ký tự ổ</button>
+        <button class="icon" disabled={busy} onclick={startPick} aria-label="Đổi ký tự ổ {drive.letter}:" title="Đổi ký tự ổ"
+          ><ArrowLeftRight size={16} aria-hidden="true" /></button
+        >
       {/if}
     </div>
   </div>
@@ -74,16 +90,16 @@
         <p class="muted">Không còn ký tự ổ trống trên máy</p>
       {:else}
         <label>
-          Ký tự mới
-          <select bind:value={chosen}>
+          <span class="muted">Ký tự mới</span>
+          <select class="lg-field" bind:value={chosen}>
             {#each free as l (l)}
               <option value={l}>{l}:</option>
             {/each}
           </select>
         </label>
-        <button onclick={change}>Đổi</button>
+        <button class="primary" onclick={change}>Đổi</button>
       {/if}
-      <button class="link" onclick={() => (picking = false)}>Huỷ</button>
+      <button onclick={() => (picking = false)}>Huỷ</button>
       {#if changeError}
         <ErrorPanel code={changeError} letter={drive.letter} drive={drive.kind} onretry={change} />
       {/if}
@@ -93,29 +109,64 @@
 
 <style>
   .drive {
-    border-top: 1px solid var(--border);
-    padding: 12px 0;
-    max-width: 680px;
+    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+    transition: var(--tap);
   }
-  .drive:last-of-type {
-    border-bottom: 1px solid var(--border);
+  .drive:not(.error):has(.open:hover:not(:disabled)) {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .drive:has(.open:active:not(:disabled)) {
+    transform: var(--press-card);
+  }
+  .drive.error {
+    border-color: color-mix(in srgb, var(--err) 45%, transparent);
   }
   .row {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
+    display: flex;
     align-items: center;
-    column-gap: 12px;
+    padding-right: 8px;
   }
-  .drive.error .state {
-    color: var(--err);
-    font-weight: 600;
+  .open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 14px;
+    background: none;
+    color: var(--text);
+    text-align: left;
+  }
+  .drive .open:hover:not(:disabled) {
+    background: none;
+  }
+  .drive .open:active:not(:disabled) {
+    transform: none;
+  }
+  .drive .open:disabled {
+    opacity: 1;
+  }
+  .tile {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--text) 7%, transparent);
   }
   .letter {
     font-family: var(--mono);
-    font-size: 34px;
-    letter-spacing: -0.12em;
-    font-weight: 600;
-    line-height: 1;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.08em;
+    color: var(--muted);
   }
   .drive.connected .letter {
     color: var(--ok);
@@ -123,27 +174,99 @@
   .drive.error .letter {
     color: var(--err);
   }
+  .text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
   .name {
     font-weight: 600;
-    margin-right: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .state {
-    margin: 0;
-    font-size: 13px;
+  .access {
+    margin-left: 4px;
+    font-weight: 400;
+    font-size: 12.5px;
     color: var(--muted);
   }
-  .actions,
+  .desc {
+    color: var(--muted);
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .drive.error .state {
+    color: var(--err);
+    font-weight: 600;
+  }
+  .go {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+    opacity: 0;
+    transform: translateX(-4px) scale(0.85);
+    transition: var(--tap);
+  }
+  .open:is(:hover, :focus-visible) .go {
+    opacity: 1;
+    transform: none;
+  }
+  .acts {
+    display: flex;
+    gap: 2px;
+  }
+  .drive .icon {
+    width: 34px;
+    height: 34px;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+  }
+  .drive .icon:hover:not(:disabled) {
+    color: var(--text);
+  }
+  .drive > :global(:not(.row)) {
+    margin: 0 12px 12px;
+  }
   .pick {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
   }
-  .actions {
-    justify-content: flex-end;
-    margin-top: 0;
+  .pick label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 auto 0 0;
+    font-weight: 400;
   }
-  .pick {
-    margin: 10px 0 0 68px;
+  .pick p {
+    margin: 0 auto 0 0;
+  }
+  /* same height and corners as the buttons beside it, in glass and flat modes */
+  .pick select.lg-field {
+    min-width: 84px;
+    min-height: 36px;
+    padding: 6px 30px 6px 12px;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-weight: 600;
   }
 </style>

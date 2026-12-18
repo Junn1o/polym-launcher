@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod appearance;
 mod commands;
 #[cfg(windows)]
 mod drives_win;
@@ -38,6 +39,12 @@ use crate::keystore::OsStore;
 use crate::settings::Settings;
 
 fn main() {
+    // Debug builds open WebView2 to CDP on localhost for UI checks; release builds never do.
+    #[cfg(debug_assertions)]
+    if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
+        // SAFETY: first statement of main, before any other thread exists.
+        unsafe { std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--remote-debugging-port=9222") };
+    }
     let log_dir = logging::log_dir();
     let _ = std::fs::create_dir_all(&log_dir);
     let _log_guard = logging::init(&log_dir);
@@ -117,6 +124,9 @@ fn main() {
                 settings,
                 rename: commands::RenameCtx::new(host_os()),
             });
+            if let Some(w) = app.get_webview_window("main") {
+                appearance::apply_effects(&w, &app.state::<commands::Ctx>().settings.appearance());
+            }
             build_tray(app.handle())?;
             Ok(())
         })
@@ -124,6 +134,11 @@ fn main() {
             commands::app_ready,
             commands::background_get,
             commands::background_set,
+            commands::pins_get,
+            commands::pins_set,
+            commands::appearance_get,
+            commands::appearance_set,
+            commands::appearance_caps,
             commands::login_start,
             commands::login_reopen_browser,
             commands::register_open,
@@ -392,6 +407,9 @@ pub(crate) fn show_main(app: &AppHandle) {
     let Some(cfg) = app.config().app.windows.first() else { return };
     match WebviewWindowBuilder::from_config(app, cfg).and_then(|b| b.build()) {
         Ok(w) => {
+            if let Some(c) = app.try_state::<commands::Ctx>() {
+                appearance::apply_effects(&w, &c.settings.appearance());
+            }
             if let Some(t) = app.try_state::<commands::Ctx>().and_then(|c| c.tools.as_ref().map(|t| t.view()))
             {
                 let _ = w.set_title(&t.ui.title);

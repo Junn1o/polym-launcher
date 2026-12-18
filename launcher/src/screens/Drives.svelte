@@ -12,9 +12,11 @@
       Kết nối lại tất cả
     </button>
   </div>
-  {#each drives.drives as drive (drive.kind)}
-    <DriveCard {drive} {online} busy={drives.busy} />
-  {/each}
+  <div class="list">
+    {#each drives.drives as drive (drive.kind)}
+      <DriveCard {drive} {online} busy={drives.busy} />
+    {/each}
+  </div>
 </section>
 
 <style>
@@ -22,7 +24,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    max-width: 680px;
     margin-bottom: 16px;
+  }
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 8px;
   }
 </style>
