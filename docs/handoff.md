@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-19 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: PR mở, 27/41 task)
+# Bàn giao phiên làm việc — 2026-12-19 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: PR mở, 38/41 task)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -85,6 +85,19 @@ Quyết định (spec/plan):
 - Cửa sổ mặc định 800 × 638 (người dùng chọn). Bản debug tự mở CDP 9222 (`main.rs`, `cfg(debug_assertions)`).
 - Kiểm 2026-12-19: vitest 44/44, svelte-check 0, `cargo test -p polym-launcher` 7 đạt, clippy `-D warnings` sạch,
   fmt sạch. Chưa chạy test các crate khác (không đổi).
+
+Phiên 2026-12-19 (chiều, T015–T020, T028, T036–T038, T040; 3 task còn mở):
+- Màn luồng ngoài (Welcome, Register, …, UpdateRequired) bọc một lần trong `App.svelte`: `main.outer
+  data-glass="pane"`. Hộp thoại và thông báo "đã cập nhật" là `pop`. Danh sách máy online giữ bung trong ô.
+- FR-016: quy tắc `:has(.error-panel button.primary)` trong `app.css` hạ nút chính khác cùng vùng.
+- Token `--tile` (thẻ con); kính tối lót nền tối cho thẻ. `--muted` khai lại trong `[data-glass]` để nhận mực đậm của
+  vendor; `--link`, `--ok` dùng `light-dark()` ở kính. Probe tương phản ở `G:/…/uicheck/contrast.mjs` (cần app dev
+  mở CDP 9222; `ONLY=glass/light node contrast.mjs`).
+- Chấm "máy online" chỉ nhấp 3 lần (đứng yên không vẽ khung). Bố cục hẹp (200 %): lưới `minmax(min(300px, 100%), 1fr)`.
+- Số đo: `docs/spikes.md` mục 011. Bộ cài 5,45 MiB. Lần build này ghi đè `Polym_0.2.4_x64-setup.exe` trong thư mục
+  bundle (file `.sig` cạnh nó giờ không khớp; bản phát hành thật trên server không đổi).
+- Còn: T035 (khung lộ desktop lúc khởi động, cần người dùng nhìn), T039 (E2E 002–009 đầy đủ), T041 (người dùng cuộn
+  thử). Tiêu đề và mô tả PR từ nay viết tiếng Anh (người dùng dặn).
 
 Câu hỏi đang chờ người dùng:
 1. Nền Trong suốt: giữ 30 % (sửa test + ghi R5), 50 %, hay 70 % (bỏ stash)?
