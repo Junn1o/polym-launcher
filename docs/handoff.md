@@ -527,6 +527,9 @@ Số đo 003 (bản release, Windows): bộ cài NSIS 4,15 MiB; `polym-launcher.
   Cài đặt: `%LOCALAPPDATA%\Polym\settings.json`.
 - Đo RAM: đoạn PowerShell ở `specs/002-register-and-approve/quickstart.md` mục 4. Script `.ps1` bị execution
   policy chặn: chạy `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`.
+- **Bản debug tự mở CDP cổng 9222** (`main.rs`, `cfg(debug_assertions)`). MCP `chrome-devtools` (scope local,
+  `--browserUrl http://127.0.0.1:9222`) nối thẳng vào app dev: chụp, bấm, đọc console. Script dự phòng:
+  `G:/DATA/Project/ProjectCache/polym-launcher/uicheck/shot.mjs`.
 - **Tự test UI không cần người dùng bấm:** mở launcher với
   `$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222"; Start-Process <exe>` (cài ở
   `%LOCALAPPDATA%\Polym\polym-launcher.exe`), `npm i playwright-core` trong scratchpad, `chromium.connectOverCDP
