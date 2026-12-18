@@ -6,6 +6,10 @@
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import Megaphone from "@lucide/svelte/icons/megaphone";
   import Pin from "@lucide/svelte/icons/pin";
+  import KeyRound from "@lucide/svelte/icons/key-round";
+  import Package from "@lucide/svelte/icons/package";
+  import Palette from "@lucide/svelte/icons/palette";
+  import RefreshButton from "../components/RefreshButton.svelte";
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import House from "@lucide/svelte/icons/house";
@@ -100,21 +104,18 @@
     }
   }
   let editing = $state(false);
-  let checking = $state(false);
   let checkNote = $state("");
 
   // US1 #6: a new version opens the dialog (or the lock screen); otherwise say we are current.
   async function checkUpdate() {
-    checking = true;
     checkNote = "";
     try {
       const v = await ipc.updateCheck();
       if (v.available && !v.available.required) openDialog();
       else if (!v.available) checkNote = UPDATE_TEXT.latest(v.current);
-    } catch {
+    } catch (e) {
       checkNote = UPDATE_TEXT.checkFailed;
-    } finally {
-      checking = false;
+      throw e;
     }
   }
 
@@ -130,6 +131,9 @@
     [NO_IMAGE, "Không ảnh"],
     [TRANSPARENT, "Trong suốt"],
   ]);
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const thumb = (id: string) =>
+    id in LiquidGlass.SCENE_LABELS ? `url(${LiquidGlass.scene(id)[dark ? "night" : "day"]})` : undefined;
   const machineFlat = $derived(look.decision.mode === "flat" && look.decision.reason !== "user" ? look.decision.reason : null);
   const isGlass = $derived(look.decision.mode === "glass");
 
@@ -314,94 +318,128 @@
         {:else if page === "account"}
           <section class="account">
             <h1>Tài khoản</h1>
-            {#if !snapshot.account}
-              <p class="muted">Chưa đọc được thông tin tài khoản. Launcher sẽ thử lại ở lần kết nối sau.</p>
-            {:else}
-              <p>Email: <strong>{snapshot.account.email}</strong></p>
-              <p>
-                Loại tài khoản:
-                <strong>{snapshot.account.idp === "local" ? "Email và mật khẩu" : "Google"}</strong>
-              </p>
-              {#if !snapshot.account.can_reset}
-                <p class="muted">{snapshot.account.idp === "local" ? ADMIN_TEXT : GOOGLE_TEXT}</p>
-              {:else if editing}
-                <NewPasswordForm
-                  submitLabel="Đổi"
-                  busyLabel="Đang đổi…"
-                  cancelLabel="Huỷ"
-                  onsubmit={(pw, confirm) => ipc.passwordReset(null, pw, confirm)}
-                  oncancel={() => (editing = false)}
-                />
-              {:else}
-                <div class="actions">
-                  <button class="primary" onclick={() => (editing = true)}>Đổi/Đặt lại mật khẩu</button>
+            <div class="acc-grid">
+              <article class="acard">
+                <div class="acard-head">
+                  <span class="tile avatar-tile" aria-hidden="true">{userInitials}</span>
+                  <div class="acard-title">
+                    <h2>{userName}</h2>
+                    {#if snapshot.account}<p class="muted">{snapshot.account.email}</p>{/if}
+                  </div>
                 </div>
-              {/if}
-            {/if}
-            <div class="version-block">
-              <p>Phiên bản <strong>{update.view?.current ?? ""}</strong></p>
-              <button disabled={checking} onclick={checkUpdate}>
-                {checking ? "Đang kiểm tra…" : "Kiểm tra cập nhật"}
-              </button>
-              {#if checkNote}<p class="muted">{checkNote}</p>{/if}
-            </div>
-            <div class="look">
-              <h2>Giao diện</h2>
-              <div class="look-row">
-                <span class="look-label">Kiểu</span>
-                <div class="lg-seg seg" role="group" aria-label="Kiểu giao diện">
-                  <button
-                    aria-pressed={look.appearance.mode === "glass"}
-                    disabled={!!machineFlat}
-                    onclick={() => setAppearance({ mode: "glass" })}>Kính</button
-                  >
-                  <button aria-pressed={look.appearance.mode === "flat"} onclick={() => setAppearance({ mode: "flat" })}
-                    >Phẳng</button
-                  >
+                {#if !snapshot.account}
+                  <p class="muted">Chưa đọc được thông tin tài khoản. Launcher sẽ thử lại ở lần kết nối sau.</p>
+                {:else}
+                  <div class="set-row">
+                    <span class="set-label">Loại tài khoản</span>
+                    <span>{snapshot.account.idp === "local" ? "Email và mật khẩu" : "Google"}</span>
+                  </div>
+                  <div class="set-row">
+                    <span class="set-label">Mật khẩu</span>
+                    {#if !snapshot.account.can_reset}
+                      <span class="muted">Không đổi qua launcher</span>
+                    {:else if !editing}
+                      <span><button onclick={() => (editing = true)}><KeyRound size={15} aria-hidden="true" />Đổi mật khẩu</button></span>
+                    {/if}
+                  </div>
+                  {#if !snapshot.account.can_reset}
+                    <p class="muted small">{snapshot.account.idp === "local" ? ADMIN_TEXT : GOOGLE_TEXT}</p>
+                  {/if}
+                  {#if snapshot.account.can_reset && editing}
+                    <NewPasswordForm
+                      submitLabel="Đổi"
+                      busyLabel="Đang đổi…"
+                      cancelLabel="Huỷ"
+                      onsubmit={(pw, confirm) => ipc.passwordReset(null, pw, confirm)}
+                      oncancel={() => (editing = false)}
+                    />
+                  {/if}
+                {/if}
+              </article>
+
+              <article class="acard">
+                <div class="acard-head">
+                  <span class="tile" aria-hidden="true"><Package size={20} /></span>
+                  <div class="acard-title">
+                    <h2>Phiên bản</h2>
+                    <p class="muted">Polym launcher</p>
+                  </div>
                 </div>
-              </div>
-              {#if machineFlat}<p class="muted">{BLOCK_TEXT[machineFlat]}</p>{/if}
-              <label class="look-row plain">
-                <span class="look-label">Độ mờ</span>
-                <input
-                  class="lg-range"
-                  type="range"
-                  min="0"
-                  max={MAX_BLUR}
-                  value={look.appearance.blur}
-                  disabled={!isGlass}
-                  onchange={(e) => setAppearance({ blur: Number(e.currentTarget.value) })}
-                />
-                <span class="muted">{look.appearance.blur}</span>
-              </label>
-              <div class="look-row">
-                <span class="look-label">Nền</span>
-                <div class="lg-seg seg wrap" role="group" aria-label="Hình nền">
-                  {#each walls as [id, label] (id)}
+                <strong class="version">{update.view?.current ?? ""}</strong>
+                <div class="acts">
+                  <RefreshButton run={checkUpdate} label="Kiểm tra cập nhật" />
+                </div>
+                {#if checkNote}<p class="muted small">{checkNote}</p>{/if}
+              </article>
+
+              <article class="acard wide">
+                <div class="acard-head">
+                  <span class="tile" aria-hidden="true"><Palette size={20} /></span>
+                  <div class="acard-title">
+                    <h2>Giao diện</h2>
+                    <p class="muted">Chỉ áp dụng trên máy này</p>
+                  </div>
+                  <button class="head-btn" onclick={resetAppearance}>Về mặc định</button>
+                </div>
+                <div class="set-row">
+                  <span class="set-label">Kiểu</span>
+                  <div class="lg-seg seg" role="group" aria-label="Kiểu giao diện">
                     <button
-                      aria-pressed={look.appearance.wallpaper === id}
-                      disabled={!isGlass || (id === TRANSPARENT && !look.caps.transparent_backdrop)}
-                      title={id === TRANSPARENT && !look.caps.transparent_backdrop ? TRANSPARENT_BLOCK_TEXT : undefined}
-                      onclick={() => setAppearance({ wallpaper: id })}>{label}</button
+                      aria-pressed={look.appearance.mode === "glass"}
+                      disabled={!!machineFlat}
+                      onclick={() => setAppearance({ mode: "glass" })}>Kính</button
                     >
-                  {/each}
-                </div>
-              </div>
-              {#if !look.caps.transparent_backdrop}<p class="muted">Trong suốt: {TRANSPARENT_BLOCK_TEXT}</p>{/if}
-              <div class="look-row">
-                <span class="look-label">Chuyển động</span>
-                <div class="lg-seg seg" role="group" aria-label="Chuyển động">
-                  {#each Object.entries(MOTION_LABELS) as [id, label] (id)}
-                    <button
-                      aria-pressed={look.appearance.motion === id}
-                      onclick={() => setAppearance({ motion: id as Motion })}>{label}</button
+                    <button aria-pressed={look.appearance.mode === "flat"} onclick={() => setAppearance({ mode: "flat" })}
+                      >Phẳng</button
                     >
-                  {/each}
+                  </div>
                 </div>
-              </div>
-              <div class="actions">
-                <button onclick={resetAppearance}>Về mặc định</button>
-              </div>
+                {#if machineFlat}<p class="muted small indent">{BLOCK_TEXT[machineFlat]}</p>{/if}
+                <label class="set-row">
+                  <span class="set-label">Độ mờ</span>
+                  <span class="range">
+                    <input
+                      class="lg-range"
+                      type="range"
+                      min="0"
+                      max={MAX_BLUR}
+                      value={look.appearance.blur}
+                      disabled={!isGlass}
+                      onchange={(e) => setAppearance({ blur: Number(e.currentTarget.value) })}
+                    />
+                    <span class="muted">{look.appearance.blur}</span>
+                  </span>
+                </label>
+                <div class="set-row top">
+                  <span class="set-label">Nền</span>
+                  <div class="swatches" role="group" aria-label="Hình nền">
+                    {#each walls as [id, label] (id)}
+                      {@const off = !isGlass || (id === TRANSPARENT && !look.caps.transparent_backdrop)}
+                      <button
+                        class="swatch"
+                        aria-pressed={look.appearance.wallpaper === id}
+                        disabled={off}
+                        title={id === TRANSPARENT && !look.caps.transparent_backdrop ? TRANSPARENT_BLOCK_TEXT : label}
+                        onclick={() => setAppearance({ wallpaper: id })}
+                      >
+                        <span class="thumb {id === NO_IMAGE ? 'none' : id === TRANSPARENT ? 'clear' : ''}" style:background-image={thumb(id)}></span>
+                        <span class="swatch-label">{label}</span>
+                      </button>
+                    {/each}
+                  </div>
+                </div>
+                <div class="set-row">
+                  <span class="set-label">Chuyển động</span>
+                  <div class="lg-seg seg" role="group" aria-label="Chuyển động">
+                    {#each Object.entries(MOTION_LABELS) as [id, label] (id)}
+                      <button
+                        aria-pressed={look.appearance.motion === id}
+                        onclick={() => setAppearance({ motion: id as Motion })}>{label}</button
+                      >
+                    {/each}
+                  </div>
+                </div>
+              </article>
             </div>
           </section>
         {/if}
@@ -902,32 +940,114 @@
     display: block;
     font-size: 13px;
   }
-  .look {
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
+  .acc-grid {
     display: grid;
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    align-items: start;
   }
-  .look p {
+  .acard {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px 14px;
+    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+  }
+  .acard.wide {
+    grid-column: 1 / -1;
+  }
+  .acard p {
     margin: 0;
   }
-  .look-row {
+  .acard-head {
     display: flex;
     align-items: center;
     gap: 12px;
-    flex-wrap: wrap;
+    margin-bottom: 6px;
   }
-  .look-row.plain {
+  .acard-title {
+    min-width: 0;
+    flex: 1;
+  }
+  .acard-title h2 {
+    font-size: 14px;
+    font-weight: 600;
     margin: 0;
-    font-weight: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .look-label {
-    width: 96px;
+  .acard-title p {
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tile {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+  }
+  .avatar-tile {
+    color: var(--on-accent);
+    background: var(--accent);
+    font-weight: 700;
+  }
+  .head-btn {
+    flex: none;
+  }
+  .version {
+    font-size: 26px;
+    font-weight: 650;
+    font-family: var(--mono);
+    letter-spacing: -0.02em;
+  }
+  .acts {
+    margin-top: 6px;
+  }
+  .small {
+    font-size: 12.5px;
+  }
+  .set-row {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 6px 0;
+    margin: 0;
+    font-weight: 400;
+    border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  }
+  .set-row.top {
+    align-items: start;
+    padding-top: 12px;
+  }
+  .set-label {
     font-weight: 600;
   }
-  .look-row input[type="range"] {
-    width: 220px;
+  .set-row button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .indent {
+    margin: -4px 0 6px 122px;
+  }
+  .range {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .range input {
+    width: 240px;
     min-height: 0;
     padding: 0;
     accent-color: var(--accent);
@@ -935,19 +1055,61 @@
   .seg {
     display: flex;
     gap: 4px;
-  }
-  .seg.wrap {
-    flex-wrap: wrap;
-    flex: 1;
+    justify-self: start;
   }
   .seg button[aria-pressed="true"] {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
   }
-  .version-block {
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 10px;
+  }
+  .swatches .swatch {
+    display: grid;
+    gap: 5px;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .swatch:hover:not(:disabled) {
+    background: none;
+    color: var(--text);
+  }
+  .thumb {
+    display: block;
+    aspect-ratio: 16 / 10;
+    border-radius: 10px;
+    background: center / cover no-repeat;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent);
+    transition: var(--tap);
+  }
+  .thumb.none {
+    background-image: linear-gradient(168deg, var(--lg-sky-1, #b9d3f0), var(--lg-sky-2, #e9eef7) 46%, var(--lg-sky-3, #f5e9e2));
+  }
+  .thumb.clear {
+    background-image: repeating-conic-gradient(
+      color-mix(in srgb, var(--text) 22%, transparent) 0 25%,
+      transparent 0 50%
+    );
+    background-size: 14px 14px;
+  }
+  .swatch[aria-pressed="true"] {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .swatch[aria-pressed="true"] .thumb {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .swatch:hover:not(:disabled) .thumb {
+    transform: translateY(-2px);
   }
 </style>
