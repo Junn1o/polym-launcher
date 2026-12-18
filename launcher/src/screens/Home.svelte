@@ -33,8 +33,9 @@
   import { openDialog, update } from "../lib/update.svelte";
   import { ADMIN_TEXT, GOOGLE_TEXT, messageFor } from "../lib/messages";
   import { currentGlass, look, resetAppearance, setAppearance } from "../lib/appearance.svelte";
-  import { BLOCK_TEXT, MAX_BLUR, MOTION_LABELS, NO_IMAGE, TRANSPARENT, TRANSPARENT_BLOCK_TEXT } from "../lib/appearance";
-  import type { Motion } from "../lib/ipc";
+  import { sceneLabels, sceneUrls } from "../lib/scenes";
+  import { BLOCK_TEXT, MAX_BLUR, MOTION_LABELS, THEME_LABELS, NO_IMAGE, TRANSPARENT, TRANSPARENT_BLOCK_TEXT } from "../lib/appearance";
+  import type { Motion, Theme } from "../lib/ipc";
   import Drives from "./Drives.svelte";
   import Pending from "./Pending.svelte";
   import Rename from "./Rename.svelte";
@@ -132,13 +133,15 @@
   let nav = $state<HTMLElement>();
 
   const walls = $derived([
-    ...Object.entries(LiquidGlass.SCENE_LABELS),
+    ...Object.entries(sceneLabels()),
     [NO_IMAGE, "Không ảnh"],
     [TRANSPARENT, "Trong suốt"],
   ]);
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  const thumb = (id: string) =>
-    id in LiquidGlass.SCENE_LABELS ? `url(${LiquidGlass.scene(id)[dark ? "night" : "day"]})` : undefined;
+  const dark = $derived(
+    look.appearance.theme === "dark" ||
+      (look.appearance.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches),
+  );
+  const thumb = (id: string) => (id in sceneLabels() ? `url(${sceneUrls(id)[dark ? "night" : "day"]})` : undefined);
   const machineFlat = $derived(look.decision.mode === "flat" && look.decision.reason !== "user" ? look.decision.reason : null);
   const isGlass = $derived(look.decision.mode === "glass");
 
@@ -424,6 +427,17 @@
                   </div>
                 </div>
                 {#if machineFlat}<p class="muted small indent">{BLOCK_TEXT[machineFlat]}</p>{/if}
+                <div class="set-row">
+                  <span class="set-label">Chủ đề</span>
+                  <div class="lg-seg seg" role="group" aria-label="Chủ đề">
+                    {#each Object.entries(THEME_LABELS) as [id, label] (id)}
+                      <button
+                        aria-pressed={look.appearance.theme === id}
+                        onclick={() => setAppearance({ theme: id as Theme })}>{label}</button
+                      >
+                    {/each}
+                  </div>
+                </div>
                 <label class="set-row">
                   <span class="set-label">Độ mờ</span>
                   <span class="range">

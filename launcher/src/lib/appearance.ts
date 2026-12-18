@@ -1,6 +1,6 @@
-import type { Appearance, AppearanceCaps, Motion } from "./ipc";
+import type { Appearance, AppearanceCaps, Motion, Theme } from "./ipc";
 
-export const DEFAULT_APPEARANCE: Appearance = { mode: "glass", blur: 0, wallpaper: "nui", motion: "system" };
+export const DEFAULT_APPEARANCE: Appearance = { mode: "glass", blur: 0, wallpaper: "nui", motion: "system", theme: "system" };
 export const MAX_BLUR = 40;
 export const TRANSPARENT = "transparent";
 export const NO_IMAGE = "none";
@@ -38,7 +38,7 @@ export const TRANSPARENT_BLOCK_TEXT = "Chỉ có trên Windows 11 khi bật hi�
 
 // Pane opacity on the "Trong suốt" background: enough for 4.5:1 on a white or a black desktop (research R5).
 export const TRANSPARENT_PANE_OPACITY = 70;
-// --lg-clear for nav, bar and pop there; their fill is 88% - 60% * clear.
+// --lg-clear (0-100) for nav, bar and pop there; their fill is 88% - 60% * clear / 100.
 export const TRANSPARENT_CLEAR = 0;
 
 export function sanitize(a: Partial<Appearance> | null | undefined, scenes: string[]): Appearance {
@@ -47,11 +47,14 @@ export function sanitize(a: Partial<Appearance> | null | undefined, scenes: stri
   const w = a?.wallpaper ?? "";
   const wallpaper = w === TRANSPARENT || w === NO_IMAGE || scenes.includes(w) ? w : DEFAULT_APPEARANCE.wallpaper;
   const motion: Motion = a?.motion === "on" || a?.motion === "off" ? a.motion : "system";
-  return { mode, blur, wallpaper, motion };
+  const theme: Theme = a?.theme === "light" || a?.theme === "dark" ? a.theme : "system";
+  return { mode, blur, wallpaper, motion, theme };
 }
 
 // "on" keeps animations even when Windows turns animation effects off.
 export const reduceMotion = (motion: Motion, systemReduce: boolean) =>
   motion === "off" || (motion === "system" && systemReduce);
+
+export const THEME_LABELS: Record<Theme, string> = { system: "Theo Windows", light: "Sáng", dark: "Tối" };
 
 export const MOTION_LABELS: Record<Motion, string> = { system: "Theo Windows", on: "Luôn bật", off: "Tắt" };

@@ -11,6 +11,7 @@ import {
   type Env,
 } from "./appearance";
 import { ipc, type Appearance, type AppearanceCaps } from "./ipc";
+import { sceneLabels, sceneUrls } from "./scenes";
 
 const ROOT = document.documentElement;
 const FORCED = "(forced-colors: active)";
@@ -54,7 +55,7 @@ function readEnv(webgl: boolean): Env {
   return { webgl, forcedColors: matchMedia(FORCED).matches, reducedTransparency: matchMedia(REDUCED).matches };
 }
 
-const scenes = () => Object.keys(LiquidGlass.SCENE_LABELS);
+const scenes = () => Object.keys(sceneLabels());
 const transparentOn = (a: Appearance) => a.wallpaper === TRANSPARENT && look.caps.transparent_backdrop;
 
 function drop() {
@@ -63,8 +64,16 @@ function drop() {
   ROOT.removeAttribute("data-wall");
 }
 
+function applyTheme() {
+  const t = look.appearance.theme;
+  if (t === "system") ROOT.removeAttribute("data-theme");
+  else ROOT.setAttribute("data-theme", t);
+  ROOT.style.colorScheme = t === "system" ? "" : t;
+}
+
 function apply() {
   applyMotion();
+  applyTheme();
   const a = look.appearance;
   look.decision = decideMode(a, look.env, look.caps, broken);
   if (look.decision.mode === "flat") return drop();
@@ -86,9 +95,10 @@ function apply() {
   } else {
     glass.set(prefs);
   }
+  ROOT.style.setProperty("--clear-fill", `${TRANSPARENT_PANE_OPACITY}%`);
   if (clear) ROOT.setAttribute("data-wall", TRANSPARENT);
   else ROOT.removeAttribute("data-wall");
-  void glass.setWallpaper(a.wallpaper === NO_IMAGE || clear ? {} : LiquidGlass.scene(a.wallpaper));
+  void glass.setWallpaper(a.wallpaper === NO_IMAGE || clear ? {} : sceneUrls(a.wallpaper));
 }
 
 // Lost GPU context (sleep, driver change): flat for the rest of the session, saved choice untouched (research R3).

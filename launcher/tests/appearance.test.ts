@@ -46,17 +46,21 @@ describe("sanitize", () => {
       blur: 40,
       wallpaper: "nui",
       motion: "system",
+      theme: "system",
     });
     expect(sanitize({ mode: "flat", blur: -4, wallpaper: "transparent" }, scenes)).toEqual({
       mode: "flat",
       blur: 0,
       wallpaper: "transparent",
       motion: "system",
+      theme: "system",
     });
     expect(sanitize({ wallpaper: "bien" }, scenes).wallpaper).toBe("bien");
     expect(sanitize({ wallpaper: "none" }, scenes).wallpaper).toBe("none");
     expect(sanitize({ motion: "on" }, scenes).motion).toBe("on");
     expect(sanitize({ motion: "fast" as never }, scenes).motion).toBe("system");
+    expect(sanitize({ theme: "light" }, scenes).theme).toBe("light");
+    expect(sanitize({ theme: "sepia" as never }, scenes).theme).toBe("system");
   });
 });
 
@@ -95,7 +99,7 @@ describe("transparent background contrast", () => {
   });
 
   it("nav and bar stay readable at 4.5:1", () => {
-    const fill = 88 - 60 * TRANSPARENT_CLEAR;
+    const fill = 88 - (60 * TRANSPARENT_CLEAR) / 100;
     for (const { glass, text } of looks) {
       expect(lg.minFill(desktops, glass, text, 4.5)).toBeLessThanOrEqual(fill);
     }

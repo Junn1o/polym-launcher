@@ -40,6 +40,15 @@ pub enum Motion {
     Off,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 // Per-machine look (specs/011 data-model.md). The scene name is checked on the web side, where the scene list lives.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Appearance {
@@ -48,6 +57,8 @@ pub struct Appearance {
     pub wallpaper: String,
     #[serde(default)]
     pub motion: Motion,
+    #[serde(default)]
+    pub theme: Theme,
 }
 
 pub const MAX_BLUR: u8 = 40;
@@ -55,7 +66,13 @@ const DEFAULT_WALLPAPER: &str = "nui";
 
 impl Default for Appearance {
     fn default() -> Self {
-        Self { mode: Mode::Glass, blur: 0, wallpaper: DEFAULT_WALLPAPER.into(), motion: Motion::System }
+        Self {
+            mode: Mode::Glass,
+            blur: 0,
+            wallpaper: DEFAULT_WALLPAPER.into(),
+            motion: Motion::System,
+            theme: Theme::System,
+        }
     }
 }
 
@@ -432,12 +449,19 @@ mod tests {
             blur: 12,
             wallpaper: "transparent".into(),
             motion: Motion::On,
+            theme: Theme::Dark,
         })
         .unwrap();
         let again = Settings::load(path.clone());
         assert_eq!(
             again.appearance(),
-            Appearance { mode: Mode::Flat, blur: 12, wallpaper: "transparent".into(), motion: Motion::On }
+            Appearance {
+                mode: Mode::Flat,
+                blur: 12,
+                wallpaper: "transparent".into(),
+                motion: Motion::On,
+                theme: Theme::Dark
+            }
         );
         assert!(!again.run_in_background());
 
@@ -445,7 +469,13 @@ mod tests {
             .unwrap();
         assert_eq!(
             Settings::load(path.clone()).appearance(),
-            Appearance { mode: Mode::Flat, blur: MAX_BLUR, wallpaper: "nui".into(), motion: Motion::System }
+            Appearance {
+                mode: Mode::Flat,
+                blur: MAX_BLUR,
+                wallpaper: "nui".into(),
+                motion: Motion::System,
+                theme: Theme::System
+            }
         );
 
         std::fs::write(&path, r#"{"run_in_background":false,"appearance":{"mode":"neon","blur":-3}}"#)
