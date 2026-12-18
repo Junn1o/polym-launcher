@@ -155,6 +155,17 @@
     currentGlass()?.kick(320);
   });
 
+  let pageEl = $state<HTMLElement>();
+  let headH = $state(0);
+  // The pane's scrollbar starts under the title row, whose height differs per page.
+  $effect(() => {
+    const head = pageEl?.querySelector<HTMLElement>(":scope > section > :is(.head, header, h1:first-child)");
+    if (!head) return void (headH = 0);
+    const ro = new ResizeObserver(() => (headH = head.offsetHeight));
+    ro.observe(head);
+    return () => ro.disconnect();
+  });
+
   let scrolled = $state(false);
   let scroller: Element | Window = window;
   const offset = (t: Element | Window) => (t instanceof Element ? t.scrollTop : window.scrollY);
@@ -260,7 +271,7 @@
     {/if}
     {#key page}
     {#if page !== "home"}
-      <div class="page" data-glass="pane" in:fly={enter()}>
+      <div class="page" data-glass="pane" in:fly={enter()} bind:this={pageEl} style:--head-h="{headH}px">
         {#if page === "tools" && tools}
           <Tools {tools} onstarted={started} />
         {:else if page === "runs"}
@@ -615,6 +626,23 @@
   .page {
     max-height: calc(100vh - 82px);
     overflow-y: auto;
+  }
+  :global(:root) .page::-webkit-scrollbar {
+    width: 10px;
+    background: transparent;
+  }
+  :global(:root) .page::-webkit-scrollbar-track {
+    background: transparent;
+    margin: calc(var(--head-h, 0px) + 4px) 0 12px;
+  }
+  :global(:root) .page::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 30%, transparent) content-box;
+    min-height: 44px;
+  }
+  :global(:root) .page::-webkit-scrollbar-thumb:hover {
+    border-width: 2px;
   }
   .page > :global(section > :is(.head, header, h1:first-child)) {
     position: sticky;
