@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { flushSync, tick } from "svelte";
+  import { tick } from "svelte";
   import { fly, slide } from "svelte/transition";
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
@@ -125,26 +125,7 @@
   );
 
   let nav = $state<HTMLElement>();
-  let mainEl = $state<HTMLElement>();
   let wide = $state(false);
-  let wideWanted = false;
-  let sliding = false;
-
-  // One slide at a time; the last hover/focus wish wins once the current one ends.
-  function sync() {
-    if (sliding || !nav || !mainEl || wideWanted === wide) return;
-    sliding = true;
-    LiquidGlass.slide({
-      nav,
-      main: mainEl,
-      glass: currentGlass(),
-      change: () => flushSync(() => (wide = wideWanted)),
-    });
-    setTimeout(() => {
-      sliding = false;
-      sync();
-    }, 260);
-  }
 
   const walls = $derived([
     ...Object.entries(LiquidGlass.SCENE_LABELS),
@@ -175,9 +156,11 @@
     currentGlass()?.kick(320);
   });
 
+  // The rail overlays the content when it opens, so the page never reflows (only its own slot stays 64 px).
   function want(v: boolean) {
-    wideWanted = v;
-    sync();
+    if (wide === v) return;
+    wide = v;
+    currentGlass()?.kick(420);
   }
 
   const showInbox = $derived(
@@ -230,7 +213,7 @@
       <button
         class="nav-item"
         aria-label={i.dot ? `${i.label}, có việc cần xem` : i.label}
-        title={i.label}
+        title={wide ? undefined : i.label}
         aria-current={page === i.id ? "page" : undefined}
         onclick={() => (page = i.id)}
       >
@@ -242,7 +225,7 @@
     <button
       class="nav-user"
       aria-label="Tài khoản: {userName}"
-      title="Tài khoản"
+      title={wide ? undefined : "Tài khoản"}
       aria-current={page === "account" ? "page" : undefined}
       onclick={() => (page = "account")}
     >
@@ -250,7 +233,7 @@
       <span class="nav-label">{userName}</span>
     </button>
   </nav>
-  <main class="main" bind:this={mainEl}>
+  <main class="main">
     {#if tools?.supported && unseen.length > 0}
     <section class="alerts" data-glass="pane">
     {#each unseen as r (r.id)}
@@ -529,8 +512,14 @@
     overflow: hidden;
     border-radius: 16px;
   }
+  .side {
+    transition:
+      width 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
+      margin-right 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
   .wide .side {
     width: 108px;
+    margin-right: -44px;
   }
   .pill {
     position: absolute;
