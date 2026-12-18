@@ -177,7 +177,21 @@
     scroller = window;
     scrolled = window.scrollY > 300;
   });
-  const toTop = () => scroller.scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
+  // WebView2 drops native smooth scrolling when Windows animation effects are off, so ease it by hand.
+  function toTop() {
+    const el = scroller;
+    const from = offset(el);
+    if (still() || from === 0) return el.scrollTo(0, 0);
+    const ms = Math.min(700, 250 + from / 4);
+    let t0 = 0;
+    const step = (now: number) => {
+      t0 ||= now;
+      const t = Math.min(1, (now - t0) / ms);
+      el.scrollTo(0, from * (1 - (1 - (1 - t) ** 3)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
 
   const showInbox = $derived(
     canSend && !!transfers.view && !transfers.view.inbox.hidden && transfers.view.inbox.by_sender.length > 0,
