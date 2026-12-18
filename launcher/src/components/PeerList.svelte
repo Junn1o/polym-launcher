@@ -95,8 +95,6 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    max-height: 260px;
-    overflow-y: auto;
   }
   .row {
     width: 100%;

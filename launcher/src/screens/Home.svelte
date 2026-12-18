@@ -17,6 +17,7 @@
   import { loadOnline, online } from "../lib/online.svelte";
   import { markSeen, runs } from "../lib/runs.svelte";
   import { transfers } from "../lib/transfers.svelte";
+  import { initials } from "../lib/transfers";
   import { UPDATE_TEXT } from "../lib/update";
   import { openDialog, update } from "../lib/update.svelte";
   import { ADMIN_TEXT, GOOGLE_TEXT, messageFor } from "../lib/messages";
@@ -115,15 +116,7 @@
   ipc.backgroundGet().then((v) => (background = v));
 
   const userName = $derived(snapshot.account?.name || snapshot.account?.email.split("@")[0] || "Tài khoản");
-  const initials = $derived(
-    userName
-      .split(/[\s._-]+/)
-      .filter(Boolean)
-      .map((w) => w[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase(),
-  );
+  const userInitials = $derived(initials(userName));
 
   let nav = $state<HTMLElement>();
 
@@ -245,7 +238,7 @@
       aria-current={page === "account" ? "page" : undefined}
       onclick={() => (page = "account")}
     >
-      <span class="avatar" aria-hidden="true">{initials}</span>
+      <span class="avatar" aria-hidden="true">{userInitials}</span>
       <span class="nav-label">{userName}</span>
     </button>
   </nav>
