@@ -42,6 +42,9 @@ Không còn mục NEEDS CLARIFICATION. Mỗi mục: Quyết định, Lý do, Ph�
 
 ## R5. Nền "Trong suốt" (FR-013, FR-013a)
 
+> Đổi 2026-12-19 (người dùng chọn): dùng Acrylic thay Mica để nhìn mờ xuyên cả cửa sổ phía sau; ô nội dung đặc 70 %
+> (`minFill` trên nền trắng/đen cần 54 % sáng, 66 % tối). Phần dưới là quyết định gốc.
+
 - **Quyết định**: chỉ Windows 11 (build ≥ 22000) có lựa chọn này. `tauri.windows.conf.json` đặt `"transparent": true`
   cho cửa sổ `main`; Rust áp `window.set_effects(Mica)` khi nền là Trong suốt và `set_effects(None)` khi không, ở
   `appearance_set` và trong `show_main` (cửa sổ được dựng lại sau khi chạy nền). Ở nền này `html` không vẽ nền,

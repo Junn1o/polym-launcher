@@ -37,7 +37,7 @@ export const BLOCK_TEXT: Record<Exclude<FlatReason, "user">, string> = {
 export const TRANSPARENT_BLOCK_TEXT = "Chỉ có trên Windows 11 khi bật hiệu ứng trong suốt.";
 
 // Pane opacity on the "Trong suốt" background: enough for 4.5:1 on a white or a black desktop (research R5).
-export const TRANSPARENT_PANE_OPACITY = 90;
+export const TRANSPARENT_PANE_OPACITY = 70;
 // --lg-clear for nav, bar and pop there; their fill is 88% - 60% * clear.
 export const TRANSPARENT_CLEAR = 0;
 

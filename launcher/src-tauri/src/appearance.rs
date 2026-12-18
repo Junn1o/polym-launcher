@@ -13,7 +13,7 @@ pub struct Caps {
 
 #[cfg(windows)]
 pub fn caps() -> Caps {
-    // Mica needs Windows 11; Acrylic on Windows 10 lags while the window is dragged (specs/011 research R5).
+    // Windows 11 only: Acrylic on Windows 10 lags while the window is dragged (specs/011 research R5).
     let build = win::reg_sz(win::HKLM, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber")
         .and_then(|s| s.trim().parse::<u32>().ok())
         .unwrap_or(0);
@@ -34,9 +34,10 @@ pub fn caps() -> Caps {
 #[cfg(windows)]
 pub fn apply_effects(window: &WebviewWindow, appearance: &Appearance) {
     use tauri::window::{Effect, EffectsBuilder};
-    let mica = appearance.wallpaper == TRANSPARENT && caps().transparent_backdrop;
-    let result = if mica {
-        window.set_effects(EffectsBuilder::new().effect(Effect::Mica).build())
+    // Acrylic blurs whatever is behind the window, other windows included; Mica only tints with the wallpaper.
+    let see_through = appearance.wallpaper == TRANSPARENT && caps().transparent_backdrop;
+    let result = if see_through {
+        window.set_effects(EffectsBuilder::new().effect(Effect::Acrylic).build())
     } else {
         window.set_effects(None)
     };
