@@ -395,8 +395,8 @@
               <ul id="online-list" class="online" transition:slide={open()}>
                 {#each online.peers as p (p.peer_id)}
                   <li>
-                    <span class="peer-name">{p.peer_name}</span>
-                    <span class="muted">{p.user_name}</span>
+                    <span class="peer-name" title={p.peer_name}>{p.peer_name}</span>
+                    <span class="muted" title={p.user_name}>{p.user_name}</span>
                     <span class="muted ip">{p.ip}</span>
                   </li>
                 {:else}
@@ -728,13 +728,18 @@
     margin: 0;
     padding: 0;
   }
+  /* Fixed columns so every row lines up whatever the name lengths; long names end in an ellipsis. */
   .online li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    gap: 12px;
+    grid-template-columns: 200px minmax(0, 1fr) 128px;
+    gap: 16px;
     padding: 6px 0;
     border-top: 1px solid var(--border);
-    overflow-wrap: anywhere;
+  }
+  .online li > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .online li:only-child.muted {
     display: block;
