@@ -618,7 +618,7 @@
   }
   .page > :global(section > :is(.head, header, h1:first-child)) {
     position: sticky;
-    top: 0;
+    top: -20px;
     z-index: 5;
     max-width: none;
     margin: -20px -24px 12px;

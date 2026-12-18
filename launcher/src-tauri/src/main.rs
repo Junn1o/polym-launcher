@@ -39,6 +39,12 @@ use crate::keystore::OsStore;
 use crate::settings::Settings;
 
 fn main() {
+    // Debug builds open WebView2 to CDP on localhost for UI checks; release builds never do.
+    #[cfg(debug_assertions)]
+    if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
+        // SAFETY: first statement of main, before any other thread exists.
+        unsafe { std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--remote-debugging-port=9222") };
+    }
     let log_dir = logging::log_dir();
     let _ = std::fs::create_dir_all(&log_dir);
     let _log_guard = logging::init(&log_dir);
