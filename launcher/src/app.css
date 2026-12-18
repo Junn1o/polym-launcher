@@ -216,6 +216,16 @@ input[type="checkbox"][role="switch"]:disabled {
   }
 }
 
+:root:not([data-lg]) select {
+  font: inherit;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+
 label {
   display: block;
   font-weight: 600;

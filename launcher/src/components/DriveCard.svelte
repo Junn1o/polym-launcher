@@ -90,16 +90,16 @@
         <p class="muted">Không còn ký tự ổ trống trên máy</p>
       {:else}
         <label>
-          Ký tự mới
-          <select bind:value={chosen}>
+          <span class="muted">Ký tự mới</span>
+          <select class="lg-field" bind:value={chosen}>
             {#each free as l (l)}
               <option value={l}>{l}:</option>
             {/each}
           </select>
         </label>
-        <button onclick={change}>Đổi</button>
+        <button class="primary" onclick={change}>Đổi</button>
       {/if}
-      <button class="link" onclick={() => (picking = false)}>Huỷ</button>
+      <button onclick={() => (picking = false)}>Huỷ</button>
       {#if changeError}
         <ErrorPanel code={changeError} letter={drive.letter} drive={drive.kind} onretry={change} />
       {/if}
@@ -247,11 +247,26 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
   }
   .pick label {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0;
+    gap: 10px;
+    margin: 0 auto 0 0;
+    font-weight: 400;
+  }
+  .pick p {
+    margin: 0 auto 0 0;
+  }
+  /* same height and corners as the buttons beside it, in glass and flat modes */
+  .pick select.lg-field {
+    min-width: 84px;
+    min-height: 36px;
+    padding: 6px 30px 6px 12px;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-weight: 600;
   }
 </style>
