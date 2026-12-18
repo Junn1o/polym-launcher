@@ -9,8 +9,8 @@
       {
         "label": "main",
         "title": "Polym",
-        "width": 960,
-        "height": 640,
+        "width": 800,
+        "height": 638,
         "minWidth": 800,
         "minHeight": 560,
         "center": true,
