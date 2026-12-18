@@ -62,9 +62,8 @@
 
 <style>
   .grid {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-width: 640px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px;
   }
 </style>

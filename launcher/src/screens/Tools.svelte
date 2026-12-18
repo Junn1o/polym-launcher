@@ -50,7 +50,7 @@
     {/if}
   {:else}
     {#each tools.categories as cat (cat.id)}
-      <h2>{cat.name}</h2>
+      <h2>{cat.name} <span class="count">{cat.tools.length}</span></h2>
       <ToolGrid tools={cat.tools} running={tools.running} ready={tools.drive_ready} {onstarted} />
     {/each}
   {/if}
@@ -83,8 +83,21 @@
     justify-content: space-between;
   }
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 15px;
-    margin: 8px 0 0;
+    font-weight: 650;
+    margin: 10px 0 0;
+  }
+  .count {
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
     color: var(--muted);
+    background: color-mix(in srgb, var(--text) 8%, transparent);
   }
 </style>
