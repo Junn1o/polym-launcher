@@ -74,10 +74,11 @@
     text-align: left;
     cursor: pointer;
   }
-  .run:hover:not(:disabled) {
+  /* beats the global button hover/press rules: the card itself carries those effects */
+  .tool .run:hover:not(:disabled) {
     background: none;
   }
-  .run:active:not(:disabled) {
+  .tool .run:active:not(:disabled) {
     transform: none;
   }
   .pin {
