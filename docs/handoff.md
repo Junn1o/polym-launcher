@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc — 2026-12-19 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: PR mở, 28/41 task)
+# Bàn giao phiên làm việc — 2026-12-19 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: PR mở, 27/41 task)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
@@ -53,7 +53,7 @@ Quyết định (spec/plan):
 - Bố cục A1 (`mockup-home.html`): bar kính trên cùng; rail trái 64 px / 108 px khi hover/focus (icon trên chữ dưới,
   tài khoản ở chân); Trang chủ lưới ô 6 cột. Màn khác giữ bố cục 009, chỉ đổi chất liệu.
 
-Đã làm (2026-12-18/19, tasks [X]: T001–T014, T021–T027, T029–T034; 41 task, còn 13):
+Đã làm (2026-12-18/19, tasks [X]: T001–T014, T021–T027, T029–T034; 41 task, còn 14):
 - Nền: `bfdb74c` (Rust `Appearance`, `appearance.rs`, lệnh `appearance_*`, `lib/appearance*.ts`, vendor kit). Bẫy:
   Vite 8 không minify `::picker(select)::-webkit-scrollbar` của vendor → `main.ts` nạp CSS vendor bằng `?raw`; khối
   `prefers-reduced-motion` của vendor bị cắt lúc nạp (chuỗi regex trong `main.ts`), `app.css` áp lại theo lựa chọn.
