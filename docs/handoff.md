@@ -1,12 +1,14 @@
-# Bàn giao phiên làm việc — 2026-12-18 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: đang implement, 20/41 task)
+# Bàn giao phiên làm việc — 2026-12-19 (001–010 đã merge; 0.2.4 đã phát hành; 011 liquid glass: PR mở, 28/41 task)
 
 Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước khi làm gì trên repo.
 
 ## 1. Trạng thái hiện tại
 
-- `master` ở `c6e2dae` (PR #13 009, PR #14 010 đã merge, CI xanh). Nhánh hiện tại `011-liquid-glass-ui` (mục 4h), tạo
-  từ `handoff-20261218` (2 commit handoff chưa vào `master`). Nhánh `009-unslop-ui`, `010-release-distribution` đã xoá
-  local + remote. `011-liquid-glass-ui` đã push (gồm 2 commit handoff); `handoff-20261218` chỉ có local, xoá được.
+- `master` ở `c6e2dae` (PR #13 009, PR #14 010 đã merge, CI xanh). Nhánh hiện tại `011-liquid-glass-ui` (mục 4h), đã
+  push, PR → `master` đã mở (người dùng yêu cầu 2026-12-19, xem mục 4h). Nhánh tạo từ `handoff-20261218` (2 commit
+  handoff chưa vào `master`, đi cùng PR này). `handoff-20261218` chỉ có local, xoá được.
+- `git stash@{0}` "trial: transparent panes 30%, clear 97": thử nghiệm nền Trong suốt chưa chốt (mục 4h). Đừng drop
+  khi chưa hỏi người dùng.
 - 008: E2E 11 bỏ (người dùng chọn 2026-12-18, cùng E2E 9). Không cần hỏi lại.
 - Server: 0.2.4 đã phát hành (`Polym_0.2.4_x64-setup.exe`, manifest `min_supported` 0.2.2, bản cũ
   `manifest.20261218-005409.json`, bản chuẩn `/tmp/manifest-024.good`). Gateway 010 đã deploy (mục 4g). Repo trên
@@ -18,7 +20,7 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
   `Swatinem/rust-cache@*`). Thêm action ngoài khác thì CI ra `startup_failure`: người dùng phải thêm vào danh sách.
 - Ổ C: còn ~76 GB trống. Build/test/log tạm vẫn đặt `TMP`/`TEMP` = `G:/DATA/Project/ProjectCache/polym-launcher/tmp`
   (memory `temp-off-c-drive`).
-- 008: E2E đạt 1–8, 10; 11 đang chạy; 9 bỏ; 12 không đạt khi ngắt lúc đang chép (R7 đã chấp nhận).
+- 008: E2E đạt 1–8, 10; 9 và 11 bỏ; 12 không đạt khi ngắt lúc đang chép (R7 đã chấp nhận).
 - Việc còn mở khác: 004 (mục 4b: `1219`, R4, đổi ký tự ổ, cài/gỡ NSIS thật). 007: mục 4e. 006: kịch bản P2P hai máy.
 - Thư mục build ở `G:\DATA\Project\ProjectCache\polym-launcher\target` (`.cargo/config.toml` chỉ có trên máy dev, bỏ
   qua qua `.git/info/exclude`). Bộ cài: `<target>\release-launcher\bundle\nsis\`.
@@ -30,8 +32,8 @@ Tài liệu này dành cho phiên làm việc tiếp theo. Đọc hết trước
 - Quy tắc comment ở `~/.claude/CLAUDE.md` mục `# Code comments`. `README.md` ở gốc repo: setup server, build, client,
   phát hành, xử lý sự cố.
 - Graphify CLI + Obsidian đã cài (`graphify-out/` trong `.git/info/exclude`); hook commit dựng lại đồ thị ở nền.
-  `/graphify --update` semantic đang chờ người dùng chọn (chỉ README hay trích lại hết). Phiên 2026-12-17/18 không
-  dùng graphify.
+  Người dùng chọn (2026-12-18): chỉ cập nhật phần code (AST, `graphify update .`), không trích tài liệu bằng LLM.
+  Đồ thị 2026-12-19: 5500 node, 10852 cạnh, 287 cộng đồng.
 - Plugin `lot-map`: `terminalView = "picture"` trong `~/.claude/settings.json` (người dùng yêu cầu).
 
 ## 4h. 011-liquid-glass-ui: giao diện kính lỏng (2026-12-18)
@@ -51,35 +53,49 @@ Quyết định (spec/plan):
 - Bố cục A1 (`mockup-home.html`): bar kính trên cùng; rail trái 64 px / 108 px khi hover/focus (icon trên chữ dưới,
   tài khoản ở chân); Trang chủ lưới ô 6 cột. Màn khác giữ bố cục 009, chỉ đổi chất liệu.
 
-Đã làm (commit `bfdb74c`, tasks đánh [X]: T001–T009, T021–T026, T029–T033):
-- Rust: `Appearance {mode, blur, wallpaper}` trong `settings.rs` (deserialize lỏng: hỏng thì chỉ appearance về mặc
-  định, test `appearance_defaults_cleans_and_round_trips`); `src/appearance.rs` (`caps()`, `apply_effects()`); lệnh
-  `appearance_get/set/caps`; áp Mica lúc khởi động và trong `show_main`. `tauri.windows.conf.json` thêm
-  `"transparent": true` (file này có sẵn `build`/`externalBin`, đã giữ nguyên). Clippy sạch.
-- Web: `lib/appearance.ts` (thuần: `decideMode`, `machineBlock`, `sanitize`, chữ giải thích, hằng nền Trong suốt),
-  `lib/appearance.svelte.ts` (store `look`, `startAppearance`, `setAppearance`, `resetAppearance`, `currentGlass`),
-  `tests/appearance.test.ts` (6 test). `App.svelte` gọi `startAppearance()` (host = `body`). `app.css` nối token +
-  kiểu phẳng cho `[data-glass]` + nền trong suốt + forced-colors.
-- Bẫy: Vite 8 (lightningcss) không minify được `::picker(select)::-webkit-scrollbar` của vendor → `main.ts` nạp CSS
-  vendor bằng `?raw` rồi chèn `<style>`. Không sửa vendor.
+Đã làm (2026-12-18/19, tasks [X]: T001–T014, T021–T027, T029–T034; 41 task, còn 13):
+- Nền: `bfdb74c` (Rust `Appearance`, `appearance.rs`, lệnh `appearance_*`, `lib/appearance*.ts`, vendor kit). Bẫy:
+  Vite 8 không minify `::picker(select)::-webkit-scrollbar` của vendor → `main.ts` nạp CSS vendor bằng `?raw`; khối
+  `prefers-reduced-motion` của vendor bị cắt lúc nạp (chuỗi regex trong `main.ts`), `app.css` áp lại theo lựa chọn.
+- Khung (`App.svelte`, `StatusBar.svelte`, `screens/Home.svelte`): cả trang cuộn (`.lg-fade-top` dùng `scroll(root)`),
+  host kính = `body`. Bar `sticky`. `body { display: flow-root }` (margin bar làm lớp kính dôi 10 px).
+- Rail (người dùng chốt sau 3 lần đổi): `position: fixed`, rộng cố định 76 px, icon trên chữ dưới, KHÔNG mở rộng khi
+  hover (mở rộng thì đẩy làm chữ xuống dòng hoặc che trang). Bo 20 px (bằng pane), mục bo 14 px. Vệt chọn trượt
+  (`.pill`). Lăn chuột trên rail = chuyển mục (ngưỡng 40, nghỉ 220 ms). Tràn thì rail tự cuộn.
+- Trang con: khung `.page` `data-glass="pane"` cao tối đa cửa sổ, cuộn bên trong; tiêu đề (`.head`/`header`/`h1` đầu
+  `section`) `sticky top:-20px` (Chrome trừ padding khung cuộn). `--head-h` đo bằng ResizeObserver để rãnh cuộn bắt
+  đầu dưới tiêu đề; dải nền vẽ đè lên rãnh cuộn (background `.page`). Nút lên đầu trang tự cuộn bằng rAF (WebView2 tắt
+  `behavior: smooth` khi Windows tắt Animation effects).
+- Trang chủ: lưới 6 cột, tiêu đề widget có ô icon accent + meta + "Xem ›"; danh sách máy online cột cố định
+  200 px / 1fr / 128 px, nút có chấm xanh + mũi tên, mở bằng `slide` + từng dòng `fly|global`.
+- "Ngôn ngữ thẻ" chung (Công cụ, Ổ mạng, Đổi tên, Tài khoản): nền `--text` 4 %, viền 8 %, bo 14 px, ô icon 44 px xám.
+  `ToolCard`/`DriveCard`: wrapper div + nút chính chiếm cả thẻ + nút phụ tuyệt đối (không lồng button).
+- Gửi file: 2 cột (danh bạ | khung gửi `sticky` + tab), header có công tắc Nhận file.
+- Chuyển động: token `--spring`, `--tap`, `--press` (0,96), `--press-card` (0,98) trong `app.css`; nút chính có hover
+  sáng + bóng accent. Công tắc `role="switch"` thay checkbox. `RefreshButton` (quay ≥ 0,7 s, ✓ khi xong).
+- Giao diện (T034, trang Tài khoản): Kiểu, Chủ đề (Theo Windows/Sáng/Tối → `data-theme`), Độ mờ, Nền (ô ảnh xem
+  trước), Chuyển động (Theo Windows/Luôn bật/Tắt; "Luôn bật" bọc `window.matchMedia` cho câu reduced-motion và đặt
+  `html[data-reduce-motion]`). `Appearance` thêm `motion`, `theme` (serde default).
+- Cảnh nền riêng "Hoàng hôn neon" (`lib/scenes.ts`, SVG ngày/đêm, không sửa vendor). Người dùng xin theme "GTA VI":
+  đã từ chối dùng tên/hình GTA, làm cảnh gốc thay thế.
+- Nền Trong suốt: Acrylic thay Mica (người dùng chọn, research R5 đã ghi), pane 70 %. `--lg-clear` của vendor là thang
+  0–100 (test đã sửa công thức). Thử nghiệm 30 % đang ở stash, người dùng chưa chốt (30 % làm 2 test tương phản đỏ).
+- Công cụ ghim: người dùng toàn quyền. `settings.json` `pinned_tools`: `null` = theo `[ui] home_pinned` của admin,
+  mảng = danh sách riêng. Lệnh `pins_get/pins_set`, `lib/pins.svelte.ts`.
+- Cửa sổ mặc định 800 × 638 (người dùng chọn). Bản debug tự mở CDP 9222 (`main.rs`, `cfg(debug_assertions)`).
+- Kiểm 2026-12-19: vitest 44/44, svelte-check 0, `cargo test -p polym-launcher` 7 đạt, clippy `-D warnings` sạch,
+  fmt sạch. Chưa chạy test các crate khác (không đổi).
 
-Công cụ ghim (người dùng chọn 2026-12-18): người dùng toàn quyền ghim/bỏ ghim. `settings.json` `pinned_tools`:
-`null` = theo `[ui] home_pinned` của admin, mảng = danh sách riêng (kể cả rỗng). Lệnh `pins_get/pins_set`,
-`lib/pins.svelte.ts`, nút ghim ở góc ô icon trên thẻ công cụ.
+Câu hỏi đang chờ người dùng:
+1. Nền Trong suốt: giữ 30 % (sửa test + ghi R5), 50 %, hay 70 % (bỏ stash)?
+2. Bỏ thanh tiêu đề Windows, dùng StatusBar làm title bar (`decorations: false`, nút cửa sổ tự vẽ, mất Snap Layouts)?
+3. CI: thay npm bằng bun? Đã giải thích (cần thêm `oven-sh/setup-bun` vào allowed actions; chỗ chậm có thể là
+   `apt/dnf install nodejs`); đề xuất đo thời gian từng bước trước, người dùng chưa trả lời.
 
-Trạng thái hiện tại của giao diện: kính đã bật được nhưng CHƯA có màn nào gắn `data-glass`, nên chữ 009 nằm thẳng
-trên hình nền (chưa đạt tương phản). Chưa chạy `tauri dev` để nhìn.
-
-Việc tiếp theo (theo `tasks.md`):
-1. T010 khung `App.svelte`: main cuộn riêng, host = khối nội dung trong main (đổi `startAppearance(el)`), StatusBar bar
-   (T011).
-2. T012–T014 rail + `LiquidGlass.slide` (dùng `currentGlass()`, `flushSync`), lưới A1 Trang chủ.
-3. T015–T019 gán `data-glass` cho màn/thẻ/hộp thoại theo `contracts/glass-layers.md`. Gợi ý: nút/ô nhập dùng kiểu
-   chung trong `app.css` dưới `:root[data-lg]` thay vì thêm `lg-btn` từng file.
-4. T027–T028 giảm chuyển động, so focus; T034 mục "Giao diện" ở trang Tài khoản (dùng `look`, `BLOCK_TEXT`,
-   `TRANSPARENT_BLOCK_TEXT`, `LiquidGlass.SCENE_LABELS`); T035 kiểm lộ desktop do cửa sổ `transparent` (fallback R5).
-5. T020, T036–T041: chạy `npm --prefix launcher run tauri dev`, kiểm bằng mắt sáng/tối, 2 nền, cuộn 300 px, hộp thoại,
-   `--disable-gpu`; đo bộ cài/RAM ghi `docs/spikes.md`; người dùng thử độ mượt trên máy thật.
+Việc còn lại (`tasks.md`): T015–T019 (luồng ngoài Welcome/Register/…, hộp thoại `pop`, thẻ con, 1 primary/vùng),
+T020/T036 quickstart, T028 so focus kính/phẳng, T035 khung lộ desktop với cửa sổ `transparent`, T037–T041 (tương
+phản, bộ cài/RAM, đứng yên 10 s, test toàn bộ, người dùng thử máy thật). Chưa kiểm: thẻ ổ khi lỗi trong lưới 2 cột,
+màn hẹp < 720 px, danh sách dropdown kính đang mở.
 
 ## 4e. 007-rename-device: đã làm và việc còn lại
 
