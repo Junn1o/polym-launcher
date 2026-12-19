@@ -83,7 +83,7 @@
     </button>
     {#if open}
       <div class="start-menu" class:banded={entries.length > 3}>
-        {#if entries.length > 3}<span class="band" aria-hidden="true">Flow</span>{/if}
+        {#if entries.length > 3}<span class="band" aria-hidden="true"><span>Flow</span></span>{/if}
         <ClassicMenu
           {entries}
           label="Menu Flow"
@@ -170,7 +170,7 @@
     position: relative;
   }
   .banded :global(.cmenu) {
-    padding-left: 25px;
+    padding-left: 28px;
   }
   .band {
     position: absolute;
@@ -178,18 +178,22 @@
     left: 3px;
     top: 3px;
     bottom: 3px;
-    width: 21px;
+    width: 24px;
     display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-bottom: 6px;
+    align-items: center;
+    justify-content: flex-start;
+    padding-bottom: 8px;
     background: linear-gradient(0deg, var(--c-title-a), var(--c-title-b));
     color: #fff;
-    font-weight: 700;
-    font-size: 16px;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
+    font-size: 24px;
+    line-height: 24px;
+    letter-spacing: 2px;
+    text-shadow: 2px 0 0 currentColor;
+    writing-mode: sideways-lr;
     pointer-events: none;
+  }
+  .band > span {
+    filter: url(#crisp-text);
   }
   .grip {
     width: 3px;

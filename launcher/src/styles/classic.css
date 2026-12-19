@@ -946,7 +946,8 @@
 }
 
 /* One size only: the pixel font sits on the pixel grid at 12px; 13px or 14px from 011 blur it and leave half pixels. */
-:root[data-look="classic"] body *:not(svg, svg *) {
+/* The start menu band is the one exception: 24px, exactly twice the pixel grid. */
+:root[data-look="classic"] body *:not(svg, svg *, .band, .band *) {
   font-size: 12px !important;
   line-height: 16px !important;
 }
