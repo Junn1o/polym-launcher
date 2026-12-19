@@ -130,7 +130,7 @@
 
 /* Buttons: raised bevel, pressed = bevel flipped and label nudged 1px. */
 :root[data-look="classic"] button:not([role="menuitem"]) {
-  min-height: 23px;
+  min-height: 22px;
   padding: 3px 12px;
   border: 0;
   border-radius: 0;
@@ -401,7 +401,7 @@
 :root[data-look="classic"] svg.lucide:is(.lucide-x) {
   background-image: var(--ci-close);
 }
-:root[data-look="classic"] svg.lucide:is(.lucide-send, .lucide-mail, .lucide-arrow-left-right) {
+:root[data-look="classic"] svg.lucide:is(.lucide-send, .lucide-mail) {
   background-image: var(--ci-transfer);
 }
 :root[data-look="classic"] svg.lucide:is(.lucide-refresh-cw) {
@@ -428,7 +428,7 @@
 :root[data-look="classic"] svg.lucide:is(.lucide-play) {
   background-image: var(--ci-play);
 }
-:root[data-look="classic"] svg.lucide:is(.lucide-pen-line) {
+:root[data-look="classic"] svg.lucide:is(.lucide-pen-line, .lucide-arrow-left-right) {
   background-image: var(--ci-rename);
 }
 :root[data-look="classic"] svg.lucide:is(.lucide-palette) {
@@ -523,7 +523,7 @@
   position: absolute;
   top: 18px;
   right: 0;
-  height: 21px;
+  height: 22px;
   min-height: 0;
   padding: 2px 8px;
 }
@@ -701,8 +701,8 @@
   border-radius: 0 !important;
 }
 :root[data-look="classic"] h1 {
-  font-size: 14px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 /* Sub pages: the window body itself, a toolbar strip on top, Explorer-like lists. */
@@ -764,7 +764,7 @@
   color: var(--c-text);
 }
 :root[data-look="classic"] button.icon {
-  width: 23px;
+  width: 22px;
   height: 22px;
   min-height: 0;
   padding: 2px;
@@ -892,4 +892,78 @@
 }
 :root[data-look="classic"] .peers button.row .who > * + * {
   color: var(--c-shadow);
+}
+
+/* Nothing moves on hover in the classic look: 011 lifts cards and thumbnails a pixel or two. */
+:root[data-look="classic"] :is(:hover, :focus-within):not(.band),
+:root[data-look="classic"] :is(:hover, :focus-within) *:not(.band) {
+  transform: none !important;
+  translate: none !important;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-thumb:hover {
+  border-width: 0 !important;
+}
+
+/* Pixel icons only line up with the pixel font at 16px on whole pixels. */
+:root[data-look="classic"] svg.lucide {
+  flex: none;
+  width: 16px !important;
+  height: 16px !important;
+}
+:root[data-look="classic"] .tool .tile .icon,
+:root[data-look="classic"] .tool .tile .icon > * {
+  width: 16px !important;
+  height: 16px !important;
+}
+:root[data-look="classic"] :is(button, .w-head) {
+  align-items: center;
+}
+
+/* The pixel font has no bold face; faux bold smears it off the pixel grid. Bold = the glyph drawn twice, 1px apart. */
+:root[data-look="classic"] * {
+  font-synthesis: none;
+}
+:root[data-look="classic"] :is(h1, h2, h3, h4, strong, b, th, legend, .name, .letter, .cname, .start, .tl, .brand, .drive-name) {
+  text-shadow: 1px 0 0 currentColor;
+  letter-spacing: 1px;
+}
+/* Selected rows: everything in them turns white on blue, grey captions included. */
+:root[data-look="classic"] .list > article button.open:is(:hover, :focus-visible) .text * {
+  color: var(--c-select-text) !important;
+}
+:root[data-look="classic"] button.drive:is(:hover, :focus-visible) * {
+  color: var(--c-select-text) !important;
+}
+
+/* One size only: the pixel font sits on the pixel grid at 12px; 13px or 14px from 011 blur it and leave half pixels. */
+:root[data-look="classic"] body *:not(svg, svg *) {
+  font-size: 12px !important;
+  line-height: 16px !important;
+}
+:root[data-look="classic"] .win-buttons .wb {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 0 0 3px;
+}
+:root[data-look="classic"] .win-buttons .wb:active:not(:disabled) {
+  padding: 1px 0 0 4px;
+}
+
+:root[data-look="classic"] .online-btn {
+  height: 22px;
+}
+:root[data-look="classic"] .online-btn .live {
+  width: 8px;
+  height: 8px;
+}
+:root[data-look="classic"] label.toggle {
+  align-items: flex-start;
+}
+:root[data-look="classic"] label.toggle input[type="checkbox"] {
+  margin-top: 2px;
+}
+:root[data-look="classic"] .set-row {
+  min-height: 0;
+  padding: 4px 0 3px;
 }
