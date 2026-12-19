@@ -30,7 +30,8 @@ Ngày: 2026-12-19. Mục "chưa xác minh" phải được spike T001–T003 ki�
   `allow-close`, `allow-is-maximized`, `allow-start-resize-dragging`.
 - **Đổi cỡ**: Windows: cửa sổ không viền của tao vẫn có vùng kéo mép/góc (hit-test của tao cho cửa sổ undecorated) và
   bóng cửa sổ Windows 11 (`shadow` mặc định bật). Fedora (GTK): **chưa xác minh** mép kéo được; dự phòng là 8 dải
-  `div` mỏng ở mép gọi `startResizeDragging(direction)`, chỉ bật khi không phóng to.
+  `div` mỏng ở mép gọi `startResizeDragging(direction)`, chỉ bật khi không phóng to. Bật hay không do cờ
+  `Caps.native_resize` từ Rust quyết định (hiến chương IX), UI không tự dò nền tảng.
 - **Snap**: kéo thanh qua `startDragging` dùng vòng lặp di chuyển của hệ điều hành nên kéo ra mép màn vẫn ghép nửa màn;
   Win+mũi tên và Alt+F4 vẫn chạy. Mất ô Snap Layouts khi rê lên nút phóng to (đã chấp nhận khi chọn C). **Chưa xác
   minh** trên máy dev: spike T002.

@@ -46,9 +46,10 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
   (`"classic"`) và test file có `"mode": "classic"` đọc bằng bản enum thiếu biến thể vẫn giữ device id (lenient)
 - [ ] T006 Thêm `Classic` vào `Mode` trong `launcher/src-tauri/src/settings.rs` (data-model.md `Appearance.mode`); trong
   `launcher/src-tauri/src/appearance.rs` `apply_effects` không bật Acrylic khi mode là `Classic`; T005 xanh
-- [ ] T007 Sửa `launcher/src/lib/ipc.ts` (`Appearance.mode` thêm `"classic"`, xuất type `Mode`) và
-  `launcher/src/lib/appearance.ts`: `sanitize`, `decideMode`, `Decision`, hằng `FRAME` theo
-  `specs/012-win98-theme/contracts/window-frame.md`; T004 xanh
+- [ ] T007 Sửa `launcher/src/lib/ipc.ts` (data-model.md `Appearance.mode` thêm `"classic"`, xuất type `Mode`) và
+  `launcher/src/lib/appearance.ts`: `sanitize`, `decideMode` và type theo data-model.md `Decision` (bảng lựa chọn × máy
+  bị chặn), hằng `FRAME` theo data-model.md `Frame` (cách dùng ở `specs/012-win98-theme/contracts/window-frame.md`);
+  T004 xanh
 - [ ] T008 Sửa `launcher/src/lib/appearance.svelte.ts` `apply()`: `classic` → `drop()` kính, đặt
   `html[data-look="classic"]`; glass/flat → bỏ thuộc tính; lưu `frame` hiện tại vào `look` (chưa gọi `setDecorations`
   vì cả ba đều `custom`)
@@ -62,9 +63,11 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
   Đóng → `close()`), `aria-label` tiếng Việt, kiểu 011 (lucide, Đóng hover đỏ)
 - [ ] T012 Sửa `launcher/src/components/StatusBar.svelte`: khi `frame === "custom"` thêm `data-tauri-drag-region` cho
   vùng nền (không cho nút/link) và `WindowButtons` ở phải; thanh vẫn `sticky` như 011
-- [ ] T013 Nếu T002 cho thấy Fedora cần: tạo `launcher/src/components/ResizeEdges.svelte` (8 dải 6 px gọi
-  `startResizeDragging`, ẩn khi phóng to), gắn trong `launcher/src/App.svelte` chỉ trên Linux; nếu không cần thì ghi lý
-  do vào research R2 và đánh dấu xong
+- [ ] T013 Nếu T002 cho thấy Fedora cần: thêm cờ `native_resize` vào `Caps` trong
+  `launcher/src-tauri/src/appearance.rs` (Windows `true`, khác `false`; hiến chương IX: quyết định nền tảng nằm ở Rust),
+  thêm vào `AppearanceCaps` trong `launcher/src/lib/ipc.ts`; tạo `launcher/src/components/ResizeEdges.svelte` (8 dải 6 px
+  gọi `startResizeDragging`, ẩn khi phóng to), gắn trong `launcher/src/App.svelte` khi `!look.caps.native_resize`. Nếu
+  không cần thì ghi lý do vào research R2 và đánh dấu xong
 - [ ] T014 Kiểm quickstart #4–#6 ở Phẳng và Kính qua chrome-devtools (`take_snapshot` tên 3 nút, `take_screenshot`
   thanh tiêu đề sáng/tối); `npm --prefix launcher run check`, `npm --prefix launcher run test`,
   `cargo test -p polym-launcher`, clippy `-D warnings`, fmt sạch
@@ -83,11 +86,12 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
   và Nền kèm chú thích "Không dùng với kiểu Cổ điển" (FR-016, giữ data-model.md `Appearance.blur`,
   `Appearance.wallpaper`)
 - [ ] T016 [US1] Tạo `launcher/src/styles/classic.css` (import trong `launcher/src/main.ts` sau `app.css`):
-  `@font-face` từ T001 + font thay thế, token sáng/tối theo `specs/012-win98-theme/contracts/classic-ui.md`, nền
+  `@font-face` từ T001 + font thay thế, token sáng/tối theo `specs/012-win98-theme/contracts/classic-ui.md` chọn theo
+  data-model.md `Appearance.theme` (qua `data-theme` + `prefers-color-scheme` như 011), nền
   `--c-face`, tắt nền cảnh/kính; mọi luật có tiền tố `:root[data-look="classic"]`
-- [ ] T017 [P] [US1] Trong `launcher/src/styles/classic.css`: nút (nổi khối, nhấn đảo viền, nút mặc định viền đậm), ô
+- [ ] T017 [US1] Trong `launcher/src/styles/classic.css`: nút (nổi khối, nhấn đảo viền, nút mặc định viền đậm), ô
   nhập/select/textarea lõm, công tắc `role="switch"` thành ô chọn vuông, thanh tiến trình khối, chú thích nền vàng
-- [ ] T018 [P] [US1] Trong `launcher/src/styles/classic.css`: `data-glass="pane"` thành khung nhóm (tiêu đề `h2`/`.w-head`
+- [ ] T018 [US1] Trong `launcher/src/styles/classic.css`: `data-glass="pane"` thành khung nhóm (tiêu đề `h2`/`.w-head`
   cắt viền), thẻ con `--tile`, tab nối thân (Gửi file, Đang chạy), thanh cuộn 16 px kiểu cổ điển
 - [ ] T019 [US1] Hộp thoại kiểu cổ điển cho `data-glass="pop"`: thanh tiêu đề xanh + nút Đóng (tái dùng icon T003), nút
   đáy phải, Enter = nút mặc định, Esc = Hủy, trong `launcher/src/components/ConfirmDialog.svelte`,
@@ -97,8 +101,9 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
   nổi khối 16×14
 - [ ] T021 [US1] Màn luồng ngoài và màn chính: rà từng file trong `launcher/src/screens/` qua chrome-devtools
   (`take_screenshot` sáng/tối), sửa chỗ vỡ chỉ bằng luật trong `launcher/src/styles/classic.css`; `ErrorPanel` giữ "Thử
-  lại" + "Copy thông tin gửi admin"
-- [ ] T022 [US1] Kiểm quickstart #1–#3, #10–#12; ghi ảnh/kết quả vào `docs/spikes.md` mục 012
+  lại" + "Copy thông tin gửi admin". Kiểm font thay thế (FR-010): chặn `classic.woff2` bằng chrome-devtools (chặn URL
+  hoặc đổi tên tạm), chụp màn, bố cục không vỡ
+- [ ] T022 [US1] Kiểm quickstart #1–#3, #10–#12, #24; ghi ảnh/kết quả vào `docs/spikes.md` mục 012
 
 **Checkpoint**: Cổ điển dùng được trọn vẹn (điều hướng vẫn là rail cũ khoác dáng cổ điển).
 
@@ -114,7 +119,7 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
   `launcher/src-tauri/src/commands.rs`, đăng ký ở `launcher/src-tauri/src/main.rs`, thêm vào `launcher/src/lib/ipc.ts`
 - [ ] T024 [US2] Tạo `launcher/src/components/StartMenu.svelte`: dải dọc chữ "Polym", mục từ `launcher/src/lib/nav.ts`
   (chỉ mục `on`, có chấm `dot`), gạch ngang, "Thoát" → `app_quit`; `role="menu"`, ↑↓ Home End Enter Esc, bấm ngoài
-  đóng, focus trả về nút; tôn trọng `data-reduce-motion`
+  đóng, focus trả về nút; chuyển động mở menu theo data-model.md `Appearance.motion` (tắt khi `data-reduce-motion`)
 - [ ] T025 [US2] Tạo `launcher/src/components/Taskbar.svelte`: nút "Polym" (mở StartMenu), nút màn đang mở (lún,
   `aria-current="page"`), vùng thông báo: icon kết nối theo `snapshot.status_bar.tone` + chú thích (chữ, số máy online,
   ổ mạng), nút cập nhật khi có, nút "Sửa" khi lỗi, đồng hồ HH:MM cập nhật mỗi phút (FR-018); `role="toolbar"`
@@ -139,7 +144,8 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 - [ ] T030 [US3] Tạo `launcher/src/components/MenuBar.svelte` theo contracts/classic-ui.md: Tệp (Làm mới khi màn có
   `RefreshButton`, Thoát), Xem (màn từ `lib/nav.ts`), Trợ giúp (Phiên bản x.y.z vô hiệu, Copy thông tin gửi admin dùng
-  hàm sẵn có); `role="menubar"`, Alt gạch chân, ←→ ↑↓ Enter Esc; lệnh vô hiệu khắc chìm
+  hàm sẵn có); `role="menubar"`, Alt gạch chân, ←→ ↑↓ Enter Esc; lệnh vô hiệu khắc chìm; chuyển động mở menu theo
+  data-model.md `Appearance.motion` (tắt khi `data-reduce-motion`)
 - [ ] T031 [US3] Gắn `MenuBar` dưới `StatusBar` ở Cổ điển trong `launcher/src/App.svelte`; "Làm mới" gọi đúng hàm của
   màn đang mở qua callback đăng ký từ màn (không thêm chức năng mới, FR-007)
 - [ ] T032 [US3] Kiểm quickstart #9 qua chrome-devtools
@@ -152,12 +158,13 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 **Independent Test**: quickstart #13–#15, #18.
 
-- [ ] T033 [P] [US4] Focus `outline: 1px dotted` lệch vào 3 px cho mọi phần tử tương tác ở Cổ điển trong
+- [ ] T033 [US4] Focus `outline: 1px dotted` lệch vào 3 px cho mọi phần tử tương tác ở Cổ điển trong
   `launcher/src/styles/classic.css`
-- [ ] T034 [P] [US4] `@media (forced-colors: active)` cho Cổ điển trong `launcher/src/styles/classic.css`: màu hệ thống
+- [ ] T034 [US4] `@media (forced-colors: active)` cho Cổ điển trong `launcher/src/styles/classic.css`: màu hệ thống
   `ButtonFace`/`ButtonText`/`Highlight`/`HighlightText`/`CanvasText`, viền nổi khối bằng `ButtonText`
 - [ ] T035 [US4] Màu nhấn admin ở Cổ điển (contracts/classic-ui.md): chỉ thay `--c-select` và đầu `--c-title` khi
-  `onAccent` cho chữ trắng ≥ 4,5:1, trong `launcher/src/App.svelte` hoặc `launcher/src/lib/appearance.svelte.ts`
+  `onAccent` cho chữ trắng ≥ 4,5:1, trong `launcher/src/lib/appearance.svelte.ts` (cạnh `apply()`, đọc `--accent` do
+  `App.svelte` đặt)
 - [ ] T036 [US4] Thêm chế độ `classic/light`, `classic/dark` vào probe
   `G:/DATA/Project/ProjectCache/polym-launcher/uicheck/contrast.mjs`; chạy, sửa token trong
   `launcher/src/styles/classic.css` tới khi 0 chữ < 4,5:1 (trừ lệnh vô hiệu); chốt số trong contracts/classic-ui.md
@@ -167,8 +174,9 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T038 [P] Rà tài sản (FR-011, quickstart #19): không chữ "Start"/"Windows"/"Microsoft" trong UI
-  (`rg -i "start|windows|microsoft" launcher/src --glob "*.svelte"` xem tay), giấy phép font trong
+- [ ] T038 [P] Rà tài sản (FR-011, quickstart #19): không chữ "Start"/"Windows"/"Microsoft" trong nhãn phần mới
+  (`rg -i "start|windows|microsoft" launcher/src/components/{Taskbar,StartMenu,MenuBar,WindowButtons}.svelte
+  launcher/src/styles/classic.css launcher/src/lib/nav.ts`; chữ có sẵn như "Theo Windows" được giữ), giấy phép font trong
   `launcher/src/assets/fonts/OFL.txt` và mục font trong `THIRD-PARTY` (tạo nếu chưa có)
 - [ ] T039 Đứng yên 10 s ở Cổ điển (`performance_start_trace`/`stop_trace`): không khung hình ngoài đồng hồ (quickstart
   #17); ghi `docs/spikes.md` mục 012
@@ -186,7 +194,7 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 ### Phase Dependencies
 
 - Phase 1 không phụ thuộc. T001 chặn T016; T002 chặn T010–T013; T003 chặn T019, T020, T024, T025.
-- Phase 2 phụ thuộc T002; chặn mọi user story.
+- T004–T009 không chờ Phase 1. Phase 2 chặn mọi user story.
 - US1 (Phase 3) sau Phase 2. US2 cần T016 (token) và T020 (thanh tiêu đề). US3 cần US2 (bố cục). US4 làm sau US1, tốt
   nhất sau US2/US3 để đo cả thành phần mới.
 - Polish sau mọi story.
@@ -201,14 +209,14 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 - T003 song song T001, T002.
 - T004 ‖ T005.
-- T017 ‖ T018 (cùng file nhưng khối riêng; gộp commit nếu sợ đụng).
 - T023 ‖ T024.
-- T033 ‖ T034; T038 ‖ T039.
+- T038 ‖ T039.
+- T017, T018, T033, T034 cùng sửa `classic.css`: làm tuần tự.
 
 ## Parallel Example: User Story 1
 
 ```text
-T017 nút / ô nhập / công tắc   ‖   T018 khung nhóm / tab / thanh cuộn
+T019 hộp thoại (ConfirmDialog / UpdateDialog / OfferDialog)   ‖   T020 thanh tiêu đề (StatusBar)
 ```
 
 ## Implementation Strategy

@@ -46,7 +46,7 @@ buộc), làm mỗi việc chính một lần; mọi việc thành công, mọi 
 ### User Story 2 - Điều hướng bằng thanh tác vụ và nút menu chính (Priority: P1)
 
 Ở giao diện Cổ điển, thanh điều hướng dọc bên trái được thay bằng bố cục thời 98: thanh tác vụ nằm dưới đáy cửa sổ, có
-nút menu chính ở góc trái (chữ "Polym" và icon riêng của Polym), các nút đại diện màn đang mở, và vùng thông báo bên phải
+nút menu chính ở góc trái (chữ "Polym" và icon riêng của Polym), nút của màn đang mở, và vùng thông báo bên phải
 (trạng thái kết nối, đồng hồ). Bấm nút menu chính mở menu dọc liệt kê các màn (Trang chủ, Ổ mạng, Công cụ, Gửi file, Đổi
 tên, Tài khoản) và mục Thoát.
 
@@ -68,8 +68,8 @@ tên, Tài khoản) và mục Thoát.
 ### User Story 3 - Nội dung mỗi màn nằm trong "cửa sổ" cổ điển (Priority: P2)
 
 Mỗi màn hiện như một cửa sổ cổ điển chiếm vùng làm việc: thanh tiêu đề xanh chuyển màu có icon và tên màn, thanh menu
-chữ ngay dưới (ví dụ "Tệp", "Xem", "Trợ giúp" với các lệnh có sẵn của màn đó như Làm mới, Về Polym), thân cửa sổ nền
-xám, thanh trạng thái lõm ở đáy cửa sổ khi màn có thông tin trạng thái. Trang chủ hiện các ô của 011 dưới dạng khung
+chữ ngay dưới (ví dụ "Tệp", "Xem", "Trợ giúp" với các lệnh có sẵn của màn đó như Làm mới, Phiên bản), thân cửa sổ nền
+xám. Thông tin trạng thái nằm ở vùng thông báo của thanh tác vụ (US2). Trang chủ hiện các ô của 011 dưới dạng khung
 nhóm cổ điển.
 
 **Why this priority**: Làm phong cách trọn vẹn, nhưng chức năng vẫn dùng được nếu chỉ có US1 + US2.
@@ -113,7 +113,6 @@ Contrast.
 
 - Phóng to 200 % hoặc cửa sổ hẹp < 720 px: thanh tác vụ không tràn; nút màn đang mở thu lại chỉ còn icon; menu chính
   vẫn mở được và không vượt ra ngoài cửa sổ.
-- Nhiều nút trên thanh tác vụ hơn chỗ: nút co lại, chữ cắt bằng "…", chú thích hiện tên đầy đủ.
 - Chủ đề Sáng/Tối/Theo Windows của 011: giao diện Cổ điển có một bảng màu sáng; chọn Tối thì dùng bảng màu tối riêng
   của Cổ điển (giữ nguyên hình khối, đổi màu) — xem Assumptions.
 - Độ mờ, Nền (cảnh, Không ảnh, Trong suốt) của 011 không áp dụng cho Cổ điển: các mục này bị ẩn hoặc mờ kèm chú thích
@@ -153,9 +152,10 @@ Contrast.
 - **FR-009**: Mọi chữ ở Cổ điển MUST đạt tương phản ≥ 4,5:1 với nền phía sau, ở bảng màu sáng và tối.
 - **FR-010**: Font dùng ở Cổ điển MUST hiển thị đúng toàn bộ chữ tiếng Việt có dấu, MUST có giấy phép mở cho phép đóng
   gói trong bộ cài, và MUST có font hệ thống thay thế khi không tải được.
-- **FR-011**: Feature MUST không chứa logo, icon, font, âm thanh, hình nền hay tài sản đồ hoạ nào của Microsoft, và MUST
-  không dùng chữ "Start", "Windows", "Microsoft" hay logo cửa sổ bốn màu trên giao diện. Icon dùng ở Cổ điển MUST là icon
-  tự vẽ cho dự án hoặc từ bộ icon có giấy phép mở.
+- **FR-011**: Feature MUST không chứa logo, icon, font, âm thanh, hình nền hay tài sản đồ hoạ nào của Microsoft. Nhãn
+  của phần mới (menu chính, thanh tác vụ, thanh menu, tên kiểu) MUST không dùng chữ "Start", "Windows", "Microsoft" hay
+  logo cửa sổ bốn màu. Chữ có sẵn từ 002–011 nhắc tới hệ điều hành (ví dụ "Theo Windows") giữ nguyên (FR-015). Icon dùng
+  ở Cổ điển MUST là icon tự vẽ cho dự án hoặc từ bộ icon có giấy phép mở.
 - **FR-012**: Ở Cổ điển, phần tử đang focus MUST có chỉ báo nhìn thấy rõ (khung chấm chấm), thứ tự focus MUST theo thứ
   tự đọc, và mọi việc làm được bằng chuột MUST làm được bằng bàn phím.
 - **FR-013**: Khi Windows bật High Contrast, Cổ điển MUST dùng màu hệ thống của High Contrast và giữ bố cục.

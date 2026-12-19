@@ -45,3 +45,4 @@ cargo clippy -p polym-launcher -- -D warnings; cargo fmt --check
 | 21 | E2E 002–009 với Cổ điển bật | đạt như trước | SC-002 |
 | 22 | Fedora: kéo, đổi cỡ, menu, font | như Windows | FR-019, IX |
 | 23 | Người dùng xem máy thật | xác nhận "đúng phong cách cuối thập niên 90" | SC-008 |
+| 24 | Giả máy không có tăng tốc đồ họa: `evaluate_script` ép `look.env.webgl = false` rồi gọi lại `setAppearance({ mode: "classic" })`; hoặc chạy với `--disable-gpu` qua `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` | Cổ điển hiện y như máy có GPU (so ảnh) | FR-017 |

@@ -28,7 +28,7 @@ export const FRAME: Record<Mode, "custom" | "native"> = { glass: "custom", flat:
 | Phóng to / thu về | `toggleMaximize()`; icon theo `isMaximized()` cập nhật ở sự kiện `onResized` |
 | Đóng | `close()` → `CloseRequested` sẵn có (ẩn xuống khay), không đổi hành vi |
 | Bàn phím | 3 nút là `<button>` có `aria-label` "Thu nhỏ", "Phóng to"/"Thu về", "Đóng"; Alt+F4, Win+mũi tên do hệ điều hành |
-| Đổi cỡ | Windows: mép của hệ điều hành; Fedora: `ResizeEdges` (8 dải 6 px gọi `startResizeDragging`) nếu spike T002 cho thấy cần; ẩn khi phóng to |
+| Đổi cỡ | Windows: mép của hệ điều hành; Fedora: `ResizeEdges` (8 dải 6 px gọi `startResizeDragging`) nếu spike T002 cho thấy cần, bật khi `appearance_caps().native_resize === false`; ẩn khi phóng to |
 
 Ở kiểu phẳng/kính, nút cửa sổ theo phong cách 011 (icon lucide, hover nền nhạt, nút Đóng hover đỏ). Ở Cổ điển: nút nổi
 khối 16×14 px trên thanh tiêu đề xanh.
