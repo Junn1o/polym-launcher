@@ -111,6 +111,11 @@
 :root[data-look="classic"] body {
   background: var(--c-face);
 }
+/* Only the page body scrolls; a window-level scroller also turns the title text to blurry greyscale AA. */
+:root[data-look="classic"],
+:root[data-look="classic"] body {
+  overflow: hidden;
+}
 
 /* No scene, no glass layers, no fade strip. */
 :root[data-look="classic"] .lg-fade-top {
@@ -737,7 +742,7 @@
 }
 :root[data-look="classic"] .list > article {
   border: 0;
-  background: none;
+  background: none !important;
   box-shadow: none;
 }
 :root[data-look="classic"] .list > article button.open {
@@ -927,6 +932,10 @@
 :root[data-look="classic"] :is(h1, h2, h3, h4, strong, b, th, legend, .name, .letter, .cname, .start, .tl, .brand, .drive-name) {
   text-shadow: 1px 0 0 currentColor;
   letter-spacing: 1px;
+}
+:root[data-look="classic"] .name .access {
+  text-shadow: none;
+  letter-spacing: normal;
 }
 /* Selected rows: everything in them turns white on blue, grey captions included. */
 :root[data-look="classic"] .list > article button.open:is(:hover, :focus-visible) .text * {
