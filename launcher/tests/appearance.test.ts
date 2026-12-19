@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   DEFAULT_APPEARANCE,
+  FRAME,
   TRANSPARENT_CLEAR,
   TRANSPARENT_PANE_OPACITY,
   decideMode,
@@ -34,6 +35,27 @@ describe("decideMode", () => {
 
   it("goes flat when the user picked flat", () => {
     expect(decideMode({ ...glass, mode: "flat" }, ok, caps)).toEqual({ mode: "flat", reason: "user" });
+  });
+});
+
+describe("classic", () => {
+  const classic = { ...glass, mode: "classic" as const };
+  it("is never pushed to flat by the machine", () => {
+    const blocked = { webgl: false, forcedColors: true, reducedTransparency: true };
+    expect(decideMode(classic, ok, caps)).toEqual({ mode: "classic" });
+    expect(decideMode(classic, blocked, { ...caps, transparency_effects: false }, true)).toEqual({ mode: "classic" });
+  });
+
+  it("keeps blur and wallpaper for a later switch back to glass", () => {
+    expect(sanitize({ ...classic, blur: 12, wallpaper: "bien" }, ["nui", "bien"])).toEqual({
+      ...classic,
+      blur: 12,
+      wallpaper: "bien",
+    });
+  });
+
+  it("draws its own frame in every style", () => {
+    expect(FRAME).toEqual({ glass: "custom", flat: "custom", classic: "custom" });
   });
 });
 

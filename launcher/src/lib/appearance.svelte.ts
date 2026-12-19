@@ -1,5 +1,6 @@
 import {
   DEFAULT_APPEARANCE,
+  FRAME,
   NO_IMAGE,
   TRANSPARENT,
   TRANSPARENT_CLEAR,
@@ -31,11 +32,18 @@ function applyMotion() {
   ROOT.toggleAttribute("data-reduce-motion", motionReduced);
 }
 
-export const look = $state<{ appearance: Appearance; caps: AppearanceCaps; env: Env; decision: Decision }>({
+export const look = $state<{
+  appearance: Appearance;
+  caps: AppearanceCaps;
+  env: Env;
+  decision: Decision;
+  frame: "custom" | "native";
+}>({
   appearance: DEFAULT_APPEARANCE,
   caps: { transparent_backdrop: false, transparency_effects: true },
   env: { webgl: false, forcedColors: false, reducedTransparency: false },
   decision: { mode: "flat", reason: "no-gpu" },
+  frame: "custom",
 });
 
 let glass: Glass | null = null;
@@ -76,7 +84,10 @@ function apply() {
   applyTheme();
   const a = look.appearance;
   look.decision = decideMode(a, look.env, look.caps, broken);
-  if (look.decision.mode === "flat") return drop();
+  look.frame = FRAME[look.decision.mode];
+  if (look.decision.mode === "classic") ROOT.setAttribute("data-look", "classic");
+  else ROOT.removeAttribute("data-look");
+  if (look.decision.mode !== "glass") return drop();
   const clear = transparentOn(a);
   // The desktop behind the window has no picture WebGL could bend: CSS glass only (research R5).
   if (glass && (glass.engine === "css") !== clear) drop();
@@ -140,3 +151,5 @@ export function setAppearance(patch: Partial<Appearance>) {
 }
 
 export const resetAppearance = () => setAppearance(DEFAULT_APPEARANCE);
+
+if (import.meta.env.DEV) Object.assign(window, { __polym: { look, setAppearance } });

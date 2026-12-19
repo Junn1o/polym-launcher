@@ -12,17 +12,13 @@
   import Package from "@lucide/svelte/icons/package";
   import Palette from "@lucide/svelte/icons/palette";
   import RefreshButton from "../components/RefreshButton.svelte";
-  import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
-  import House from "@lucide/svelte/icons/house";
-  import PenLine from "@lucide/svelte/icons/pen-line";
   import Send from "@lucide/svelte/icons/send";
-  import SquareTerminal from "@lucide/svelte/icons/square-terminal";
-  import Wrench from "@lucide/svelte/icons/wrench";
   import ErrorPanel from "../components/ErrorPanel.svelte";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
+  import { navItems, type PageId } from "../lib/nav";
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { loadOnline, online } from "../lib/online.svelte";
   import { markSeen, runs } from "../lib/runs.svelte";
@@ -48,7 +44,7 @@
     drives,
     tools,
   }: { snapshot: Snapshot; drives: DrivesSnapshot | null; tools: ToolsView | null } = $props();
-  let page = $state<"home" | "tools" | "runs" | "transfer" | "approve" | "drives" | "rename" | "account">("home");
+  let page = $state<PageId>("home");
   // Hidden on Fedora (supported = false) and when launcher.toml turns send_file off.
   const canSend = $derived(!!transfers.view?.supported && (tools?.features.send_file ?? true));
   // Mail waiting, or a transfer that failed or was cut and is still on screen.
@@ -245,15 +241,16 @@
   const showNews = $derived(!!tools?.supported && !!tools.ui.announcement);
 
   const items = $derived(
-    [
-      { id: "home", label: "Trang chủ", icon: House, on: true, dot: false },
-      { id: "tools", label: "Công cụ", icon: Wrench, on: !!tools?.supported, dot: unseen.length > 0 },
-      { id: "runs", label: "Đang chạy", icon: SquareTerminal, on: !!tools?.supported && hasTabs, dot: false },
-      { id: "transfer", label: "Gửi file", icon: Send, on: canSend, dot: attention },
-      { id: "approve", label: "Duyệt TK", icon: BadgeCheck, on: snapshot.approve_menu, dot: false },
-      { id: "drives", label: "Ổ mạng", icon: HardDrive, on: !!drives, dot: false },
-      { id: "rename", label: "Đổi tên", icon: PenLine, on: tools?.features.rename_desktop ?? true, dot: false },
-    ] as const,
+    navItems({
+      tools: !!tools?.supported,
+      toolAlerts: unseen.length > 0,
+      runs: !!tools?.supported && hasTabs,
+      send: canSend,
+      sendAlert: attention,
+      approve: snapshot.approve_menu,
+      drives: !!drives,
+      rename: tools?.features.rename_desktop ?? true,
+    }),
   );
 
   $effect(() => {

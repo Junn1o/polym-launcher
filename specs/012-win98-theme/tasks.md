@@ -21,7 +21,7 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 ## Phase 1: Setup (spike và tài sản)
 
-- [ ] T001 Spike font (research R1): tải bản phát hành chính thức Fusion Pixel Font 12 px, kiểm bằng `fonttools` đủ
+- [X] T001 Spike font (research R1): tải bản phát hành chính thức Fusion Pixel Font 12 px, kiểm bằng `fonttools` đủ
   134 chữ tiếng Việt dựng sẵn + dải U+1EA0–U+1EF9, cắt còn Latin + Latin-1 + Latin Extended-A/Additional + ký hiệu UI
   thành WOFF2 ≤ 150 KB ở `launcher/src/assets/fonts/classic.woff2`, chép giấy phép `launcher/src/assets/fonts/OFL.txt`,
   ghi phiên bản + SHA-256 + kết quả đếm glyph vào `specs/012-win98-theme/research.md` mục R1 (không đạt → Unifont →
@@ -30,7 +30,7 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
   `launcher/src-tauri/tauri.windows.conf.json`, kiểm qua chrome-devtools + thao tác tay: kéo `data-tauri-drag-region`,
   nhấp đúp, kéo ra mép màn (Snap), Win+←/→, Alt+F4, kéo mép/góc đổi cỡ, bóng cửa sổ; ghi kết quả "đã xác minh"/"không
   đạt" vào `specs/012-win98-theme/research.md` mục R2 (Fedora ghi "chưa xác minh" nếu chưa có máy)
-- [ ] T003 [P] Vẽ icon điểm ảnh 16×16 (và 32×32 cho thông tin/cảnh báo/lỗi) theo danh sách research R5, xuất map tên →
+- [X] T003 [P] Vẽ icon điểm ảnh 16×16 (và 32×32 cho thông tin/cảnh báo/lỗi) theo danh sách research R5, xuất map tên →
   SVG trong `launcher/src/lib/classicIcons.ts` (chỉ `<rect>`, `shape-rendering="crispEdges"`, màu qua `currentColor` và
   biến CSS)
 
@@ -38,23 +38,23 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 ## Phase 2: Foundational (chặn mọi user story)
 
-- [ ] T004 [P] Test trước (phải đỏ): thêm case vào `launcher/tests/appearance.test.ts` — `sanitize` giữ
+- [X] T004 [P] Test trước (phải đỏ): thêm case vào `launcher/tests/appearance.test.ts` — `sanitize` giữ
   data-model.md `Appearance.mode` = `"classic"` và giữ nguyên `Appearance.blur`, `Appearance.wallpaper`; giá trị lạ →
   `"glass"`; `decideMode` trả `{ mode: "classic" }` dù máy bị chặn kính (bảng data-model.md `Decision`); `FRAME` có đủ
   ba khoá và hôm nay đều `"custom"` (data-model.md `Frame`)
-- [ ] T005 [P] Test trước (phải đỏ): trong `launcher/src-tauri/src/settings.rs` thêm test round-trip `Mode::Classic`
+- [X] T005 [P] Test trước (phải đỏ): trong `launcher/src-tauri/src/settings.rs` thêm test round-trip `Mode::Classic`
   (`"classic"`) và test file có `"mode": "classic"` đọc bằng bản enum thiếu biến thể vẫn giữ device id (lenient)
-- [ ] T006 Thêm `Classic` vào `Mode` trong `launcher/src-tauri/src/settings.rs` (data-model.md `Appearance.mode`); trong
+- [X] T006 Thêm `Classic` vào `Mode` trong `launcher/src-tauri/src/settings.rs` (data-model.md `Appearance.mode`); trong
   `launcher/src-tauri/src/appearance.rs` `apply_effects` không bật Acrylic khi mode là `Classic`; T005 xanh
-- [ ] T007 Sửa `launcher/src/lib/ipc.ts` (data-model.md `Appearance.mode` thêm `"classic"`, xuất type `Mode`) và
+- [X] T007 Sửa `launcher/src/lib/ipc.ts` (data-model.md `Appearance.mode` thêm `"classic"`, xuất type `Mode`) và
   `launcher/src/lib/appearance.ts`: `sanitize`, `decideMode` và type theo data-model.md `Decision` (bảng lựa chọn × máy
   bị chặn), hằng `FRAME` theo data-model.md `Frame` (cách dùng ở `specs/012-win98-theme/contracts/window-frame.md`);
   T004 xanh
-- [ ] T008 Sửa `launcher/src/lib/appearance.svelte.ts` `apply()`: `classic` → `drop()` kính, đặt
+- [X] T008 Sửa `launcher/src/lib/appearance.svelte.ts` `apply()`: `classic` → `drop()` kính, đặt
   `html[data-look="classic"]`; glass/flat → bỏ thuộc tính; lưu `frame` hiện tại vào `look` (chưa gọi `setDecorations`
   vì cả ba đều `custom`). Chỉ khi `import.meta.env.DEV`: gắn `window.__polym = { look, setAppearance }` để kiểm qua
   chrome-devtools (quickstart bước chuẩn bị 5); bản release không có
-- [ ] T009 Tách danh sách màn từ `launcher/src/screens/Home.svelte` sang `launcher/src/lib/nav.ts` (data-model.md
+- [X] T009 Tách danh sách màn từ `launcher/src/screens/Home.svelte` sang `launcher/src/lib/nav.ts` (data-model.md
   `Mục điều hướng`: id, label, icon, classicIcon, điều kiện on, dot; thêm `account`); `Home.svelte` dùng lại, rail không
   đổi hành vi
 - [ ] T010 Khung tự vẽ cho cả ba kiểu (FR-019, FR-019b): `decorations: false` trong

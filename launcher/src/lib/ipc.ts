@@ -398,7 +398,8 @@ export type Motion = "system" | "on" | "off";
 
 export type Theme = "system" | "light" | "dark";
 
-export type Appearance = { mode: "glass" | "flat"; blur: number; wallpaper: string; motion: Motion; theme: Theme };
+export type Mode = "glass" | "flat" | "classic";
+export type Appearance = { mode: Mode; blur: number; wallpaper: string; motion: Motion; theme: Theme };
 
 export type AppearanceCaps = { transparent_backdrop: boolean; transparency_effects: boolean };
 

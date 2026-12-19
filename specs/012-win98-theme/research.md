@@ -16,6 +16,16 @@ Ngày: 2026-12-19. Mục "chưa xác minh" phải được spike T001–T003 ki�
   dòng trên ở `line-height` 1,3; kích thước sau cắt. Spike T001: tải bản phát hành chính thức, đếm glyph bằng
   `fonttools` theo danh sách dải trên, chụp câu mẫu qua CDP. Không đạt thì dùng Unifont; Unifont cũng không đạt thì dùng
   font thay thế hệ thống và ghi lại.
+- **Kết quả spike T001 (2026-12-19, đã xác minh)**: bản `2026.11.10`, gói
+  `fusion-pixel-font-12px-proportional-ttf.woff2-v2026.11.10.zip` (SHA-256
+  `5dec211c35db7d5aecfe7c482c672313fa122df98510261fea1894c82088d0b3`), file `fusion-pixel-12px-proportional-latin`.
+  Đủ toàn bộ chữ tiếng Việt dựng sẵn (gồm Ơ ơ Ư ư Đ đ) và dải U+1EA0–U+1EF9, thiếu 0. OFL không khai Reserved Font
+  Name nên giữ tên được. Cắt còn U+0020–007E, 00A0–017F, 01A0–01B0, 0300–0323, 1EA0–1EF9, 2000–206F, 20AB, 2190–2193,
+  2713, 25B2–25BC: `launcher/src/assets/fonts/classic.woff2` 7,6 KB (SHA-256
+  `792a7511ebaf0315e94b3dbb229b6896ef427b77fb92434f3cd108713670c0e8`). Kèm `OFL.txt` và giấy phép ba font nguồn
+  (`LICENSE-ark-pixel.txt`, `LICENSE-cubic-11.txt`, `LICENSE-galmuri.txt`). Số đo: unitsPerEm 1200, ascent 1300,
+  descent 300; chữ hoa có dấu chồng (Ấ, Ệ, Ở) cao 1400, vượt ascent 1 px ở cỡ 12 px, nên `line-height` ≥ 1,34
+  (16 px) để dấu không đè dòng trên. Kiểm bằng mắt ở T021.
 - **Ràng buộc**: font sau cắt ≤ 150 KB (SC-003 ≤ 0,5 MB cho cả feature). Hiển thị ở đúng bội số cỡ gốc (12/24 px) và
   `-webkit-font-smoothing: none` để nét không nhoè; ở phóng to 200 % tự thành 24 px.
 - **Alternatives**: vẽ font riêng (tốn công, rủi ro dấu); chỉ dùng font hệ thống (mất dáng 98).
