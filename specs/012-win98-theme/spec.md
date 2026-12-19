@@ -14,6 +14,7 @@
 - Q: Thanh tác vụ có một nút hay nhiều nút màn? → A: Mỗi màn đã mở một nút, đóng được bằng ×; Trang chủ luôn có và
   không đóng được (FR-005a, FR-005b).
 
+- Q: Có cho phóng to cửa sổ không? → A: Không, ở cả ba kiểu (người dùng chốt 2026-12-19).
 - Q: Khung cửa sổ của hệ điều hành ở Cổ điển? → A: Bỏ khung ở cả ba kiểu, thanh trạng thái làm thanh tiêu đề (phương
   án C). Giữ được đường quay về phương án B (chỉ Cổ điển tự vẽ khung) về sau (FR-019a).
 
@@ -175,13 +176,13 @@ Contrast.
 - **FR-018**: Khi giao diện đứng yên, Cổ điển MUST không vẽ lại khung hình (trừ đồng hồ ở vùng thông báo, cập nhật tối
   đa mỗi phút một lần).
 - **FR-019**: Ở cả ba kiểu (Phẳng, Kính, Cổ điển), launcher MUST bỏ khung cửa sổ của hệ điều hành và dùng thanh trạng
-  thái trên cùng làm thanh tiêu đề: kéo thanh để di chuyển cửa sổ, nhấp đúp để phóng to/thu về, có nút thu nhỏ, phóng
-  to/thu về, đóng tự vẽ theo phong cách của kiểu đang chọn. Cửa sổ MUST đổi cỡ được bằng cách kéo mép và góc. Ở Cổ điển,
+  thái trên cùng làm thanh tiêu đề: kéo thanh để di chuyển cửa sổ, có nút thu nhỏ và đóng tự vẽ theo phong cách của
+  kiểu đang chọn. Cửa sổ MUST không phóng to được (không nút, không nhấp đúp, không Win+↑, không kéo lên mép trên). Cửa sổ MUST đổi cỡ được bằng cách kéo mép và góc. Ở Cổ điển,
   thanh này mang dáng thanh tiêu đề xanh chuyển màu.
 - **FR-019a**: Việc dùng khung tự vẽ MUST là một lựa chọn theo từng kiểu, đổi được về sau mà không phải làm lại bố cục
   (để có thể chuyển sang phương án chỉ Cổ điển tự vẽ, Phẳng và Kính dùng lại khung hệ điều hành).
 - **FR-019b**: Nút cửa sổ tự vẽ MUST dùng được bằng bàn phím và có tên đọc được cho trình đọc màn hình; Alt+F4 và
-  Win+mũi tên MUST vẫn hoạt động.
+  Win+←/→ MUST vẫn hoạt động.
 
 ### Key Entities
 
