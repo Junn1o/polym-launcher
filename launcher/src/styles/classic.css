@@ -860,7 +860,7 @@
   border: 0;
   box-shadow: inset 0 -1px var(--c-light);
 }
-:root[data-look="classic"] [role="tab"] {
+:root[data-look="classic"] button[role="tab"] {
   position: relative;
   min-height: 0;
   margin: 2px 0 0;
@@ -869,13 +869,13 @@
   background: var(--c-face);
   box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
 }
-:root[data-look="classic"] [role="tab"][aria-selected="true"] {
+:root[data-look="classic"] button[role="tab"][aria-selected="true"] {
   z-index: 1;
   margin: 0 -2px -1px;
   padding: 3px 12px 4px;
   box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
 }
-:root[data-look="classic"] [role="tab"]:active:not(:disabled) {
+:root[data-look="classic"] button[role="tab"]:active:not(:disabled):not([aria-selected="true"]) {
   box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
   padding: 2px 10px;
 }
@@ -1016,4 +1016,41 @@
 }
 :root[data-look="classic"] button.icon:not([role="menuitem"]):active:not(:disabled) {
   padding: 2px 0 0 2px;
+}
+
+/* Pressed state per kind, so the generic 1px label nudge never meets a button with its own padding. */
+:root[data-look="classic"] button.w-go:active:not(:disabled) {
+  padding: 3px 7px 1px 9px;
+}
+/* List rows (drives, tools, people) and links do not sink: in 98 only real buttons do. */
+:root[data-look="classic"] button.drive:active:not(:disabled) {
+  padding: 2px 6px 2px 2px;
+  box-shadow: none;
+}
+:root[data-look="classic"] .tool button.run:active:not(:disabled) {
+  padding: 1px 4px 1px 26px;
+  box-shadow: none;
+}
+:root[data-look="classic"] .list > article button.open:active:not(:disabled) {
+  padding: 2px 4px;
+  box-shadow: none;
+}
+:root[data-look="classic"] .peers button.row:active:not(:disabled) {
+  padding: 2px 4px;
+  box-shadow: none;
+}
+:root[data-look="classic"] button.link:active:not(:disabled) {
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+:root[data-look="classic"] button[role="tab"]:active:not(:disabled) {
+  padding: 2px 10px;
+  box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
+}
+:root[data-look="classic"] button[role="tab"][aria-selected="true"]:active:not(:disabled) {
+  padding: 3px 12px 4px;
+}
+:root[data-look="classic"] button[role="tab"]:hover:not(:disabled) {
+  box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
 }
