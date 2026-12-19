@@ -1,6 +1,6 @@
 import type { Appearance, AppearanceCaps, Mode, Motion, Theme } from "./ipc";
 
-export const DEFAULT_APPEARANCE: Appearance = { mode: "glass", blur: 0, wallpaper: "nui", motion: "system", theme: "system" };
+export const DEFAULT_APPEARANCE: Appearance = { mode: "classic", blur: 0, wallpaper: "nui", motion: "off", theme: "system" };
 export const MAX_BLUR = 40;
 export const TRANSPARENT = "transparent";
 export const NO_IMAGE = "none";
@@ -46,11 +46,11 @@ export const TRANSPARENT_PANE_OPACITY = 70;
 export const TRANSPARENT_CLEAR = 0;
 
 export function sanitize(a: Partial<Appearance> | null | undefined, scenes: string[]): Appearance {
-  const mode: Mode = a?.mode === "flat" || a?.mode === "classic" ? a.mode : "glass";
+  const mode: Mode = a?.mode === "glass" || a?.mode === "flat" || a?.mode === "classic" ? a.mode : DEFAULT_APPEARANCE.mode;
   const blur = Math.min(MAX_BLUR, Math.max(0, Math.round(Number(a?.blur) || 0)));
   const w = a?.wallpaper ?? "";
   const wallpaper = w === TRANSPARENT || w === NO_IMAGE || scenes.includes(w) ? w : DEFAULT_APPEARANCE.wallpaper;
-  const motion: Motion = a?.motion === "on" || a?.motion === "off" ? a.motion : "system";
+  const motion: Motion = a?.motion === "system" || a?.motion === "on" || a?.motion === "off" ? a.motion : DEFAULT_APPEARANCE.motion;
   const theme: Theme = a?.theme === "light" || a?.theme === "dark" ? a.theme : "system";
   return { mode, blur, wallpaper, motion, theme };
 }

@@ -228,7 +228,7 @@ fn bundle_shows_the_failing_drive_only_when_there_is_one() {
     let plain = bundle.render();
     assert!(!plain.contains("Ổ:"), "{plain}");
     assert!(plain.starts_with(
-        "Mã lỗi: DRIVE_LETTER_TAKEN\nPolym launcher: 0.1.0\nHệ điều hành: test\nNetBird: không rõ\n---"
+        "Mã lỗi: DRIVE_LETTER_TAKEN\nFlow launcher: 0.1.0\nHệ điều hành: test\nNetBird: không rõ\n---"
     ));
 
     bundle.details = Some(drive_line('T', "polym-tool", Some("100.89.253.110"), Some(85)));

@@ -154,7 +154,7 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
     primary: "copy",
     retry: "Thử lại",
   },
-  P2P_OLD_VERSION: { text: "Máy của {N} cần cập nhật Polym", primary: "copy", retry: "Gửi lại" },
+  P2P_OLD_VERSION: { text: "Máy của {N} cần cập nhật Flow", primary: "copy", retry: "Gửi lại" },
   P2P_BUSY: {
     text: "Máy của {N} đang có nhiều lời mời gửi. Thử lại sau ít phút.",
     primary: "retry",
@@ -203,7 +203,7 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
     primary: "retry",
     retry: "Thử lại",
   },
-  RENAME_HELPER_MISSING: { text: "Thiếu thành phần đổi tên máy. Hãy cài lại Polym", primary: "copy", retry: "Thử lại" },
+  RENAME_HELPER_MISSING: { text: "Thiếu thành phần đổi tên máy. Hãy cài lại Flow", primary: "copy", retry: "Thử lại" },
 };
 
 export const NOT_PENDING_TEXT = "Tài khoản này đã được duyệt";

@@ -68,10 +68,10 @@ const DEFAULT_WALLPAPER: &str = "nui";
 impl Default for Appearance {
     fn default() -> Self {
         Self {
-            mode: Mode::Glass,
+            mode: Mode::Classic,
             blur: 0,
             wallpaper: DEFAULT_WALLPAPER.into(),
-            motion: Motion::System,
+            motion: Motion::Off,
             theme: Theme::System,
         }
     }
@@ -443,7 +443,7 @@ mod tests {
         std::fs::write(&path, r#"{"run_in_background":false,"device_id":"x"}"#).unwrap();
         let old = Settings::load(path.clone());
         assert_eq!(old.appearance(), Appearance::default(), "file cũ không có appearance");
-        assert_eq!(old.appearance().mode, Mode::Glass);
+        assert_eq!(old.appearance().mode, Mode::Classic);
         assert_eq!(old.appearance().wallpaper, "nui");
 
         old.set_appearance(Appearance {

@@ -56,7 +56,7 @@ impl DiagnosticBundle {
     pub fn render(&self) -> String {
         let details = self.details.as_deref().map(|d| format!("{d}\n")).unwrap_or_default();
         let text = format!(
-            "Mã lỗi: {}\nPolym launcher: {}\nHệ điều hành: {}\nNetBird: {}\n{details}--- 50 dòng log cuối ---\n{}",
+            "Mã lỗi: {}\nFlow launcher: {}\nHệ điều hành: {}\nNetBird: {}\n{details}--- 50 dòng log cuối ---\n{}",
             self.code,
             self.launcher_version,
             self.os,

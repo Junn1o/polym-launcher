@@ -425,7 +425,7 @@
                   <span class="tile" aria-hidden="true"><Package size={20} /></span>
                   <div class="acard-title">
                     <h2>Phiên bản</h2>
-                    <p class="muted">Polym launcher</p>
+                    <p class="muted">Flow launcher</p>
                   </div>
                 </div>
                 <strong class="version">{update.view?.current ?? ""}</strong>
@@ -450,14 +450,14 @@
                     <button
                       aria-pressed={look.appearance.mode === "glass"}
                       disabled={!!machineFlat}
-                      onclick={() => setAppearance({ mode: "glass" })}>Kính</button
+                      onclick={() => setAppearance({ mode: "glass", motion: "on" })}>Kính</button
                     >
-                    <button aria-pressed={look.appearance.mode === "flat"} onclick={() => setAppearance({ mode: "flat" })}
+                    <button aria-pressed={look.appearance.mode === "flat"} onclick={() => setAppearance({ mode: "flat", motion: "on" })}
                       >Phẳng</button
                     >
                     <button
                       aria-pressed={look.appearance.mode === "classic"}
-                      onclick={() => setAppearance({ mode: "classic" })}>Cổ điển</button
+                      onclick={() => setAppearance({ mode: "classic", motion: "off" })}>Cổ điển</button
                     >
                   </div>
                 </div>
@@ -617,7 +617,7 @@
               <input type="checkbox" role="switch" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
               <span>
                 Chạy nền khi đóng cửa sổ
-                <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
+                <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Flow</small>
               </span>
             </label>
             {#if canSend && transfers.view}

@@ -347,7 +347,7 @@ fn start_transfers(
 // While receiving, the tray icon carries a green dot and says so (spec FR-012).
 pub(crate) fn set_tray_receiving(app: &AppHandle, on: bool) {
     let Some(tray) = app.tray_by_id("main") else { return };
-    let _ = tray.set_tooltip(Some(if on { "Polym — đang nhận file" } else { "Polym" }));
+    let _ = tray.set_tooltip(Some(if on { "Flow — đang nhận file" } else { "Flow" }));
     if let Some(icon) = app.default_window_icon() {
         let _ = tray.set_icon(Some(if on { with_dot(icon) } else { icon.clone().to_owned() }));
     }
@@ -371,10 +371,10 @@ fn with_dot(icon: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Mở Polym", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Mở Flow", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
     let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("Polym")
+        .tooltip("Flow")
         .menu(&Menu::with_items(app, &[&open, &quit])?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| match e.id.as_ref() {

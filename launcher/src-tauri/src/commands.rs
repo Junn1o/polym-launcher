@@ -791,7 +791,7 @@ fn toast_failure(app: &AppHandle, run: &RunView) {
         .notification()
         .builder()
         .title(format!("{} gặp lỗi", run.tool_name))
-        .body("Mở Polym để xem chi tiết.")
+        .body("Mở Flow để xem chi tiết.")
         .show();
     if let Err(e) = sent {
         tracing::warn!(error = %e, "không hiện được thông báo");
@@ -909,7 +909,7 @@ pub fn forward_update(app: AppHandle, mut rx: watch::Receiver<UpdateView>) {
                 if !view.prompt && !a.required && a.version != toasted {
                     toasted.clone_from(&a.version);
                     let body = format!("Có bản mới {}", a.version);
-                    if let Err(e) = app.notification().builder().title("Polym").body(body).show() {
+                    if let Err(e) = app.notification().builder().title("Flow").body(body).show() {
                         tracing::warn!(error = %e, "không hiện được thông báo");
                     }
                 }

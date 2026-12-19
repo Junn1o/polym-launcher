@@ -104,7 +104,7 @@ describe("messages", () => {
     expect(messageFor("P2P_HASH_MISMATCH", undefined, undefined, { file: "a.xlsx" })!.text).toBe(
       "File a.xlsx bị lỗi khi truyền",
     );
-    expect(messageFor("P2P_OLD_VERSION", undefined, undefined, n)!.text).toBe("Máy của Bình cần cập nhật Polym");
+    expect(messageFor("P2P_OLD_VERSION", undefined, undefined, n)!.text).toBe("Máy của Bình cần cập nhật Flow");
     expect(ERRORS.P2P_INTERRUPTED.retry).toBe("Gửi tiếp");
     expect(messageFor("P2P_DECLINED")!.text).toBe("người nhận đã từ chối");
     for (const code of ALL) {

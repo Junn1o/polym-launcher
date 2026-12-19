@@ -79,14 +79,14 @@
       aria-pressed={open}
       onclick={() => (open = !open)}
     >
-      <span class="ti" aria-hidden="true">{@html iconSvg("logo")}</span>Polym
+      <span class="ti" aria-hidden="true">{@html iconSvg("logo")}</span>Flow
     </button>
     {#if open}
       <div class="start-menu" class:banded={entries.length > 3}>
-        {#if entries.length > 3}<span class="band" aria-hidden="true">Polym</span>{/if}
+        {#if entries.length > 3}<span class="band" aria-hidden="true">Flow</span>{/if}
         <ClassicMenu
           {entries}
-          label="Menu Polym"
+          label="Menu Flow"
           big
           onclose={(refocus) => {
             open = false;

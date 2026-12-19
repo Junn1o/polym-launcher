@@ -67,7 +67,7 @@ impl Notify for TauriNotify {
         });
         self.toast(
             &format!("{} muốn gửi bạn {} file", offer.user_name, offer.files.len()),
-            "Mở Polym để chấp nhận hoặc từ chối.",
+            "Mở Flow để chấp nhận hoặc từ chối.",
         );
     }
 
@@ -84,13 +84,13 @@ impl Notify for TauriNotify {
     }
 
     fn received(&self, sender: &str, files: usize, _dir: &Path) {
-        self.toast(&format!("Đã nhận {files} file từ {sender}"), "Mở Polym để mở thư mục.");
+        self.toast(&format!("Đã nhận {files} file từ {sender}"), "Mở Flow để mở thư mục.");
     }
 
     fn inbox(&self, inbox: &InboxView) {
         let files: usize = inbox.by_sender.iter().map(|s| s.files).sum();
         if files > 0 {
-            self.toast(&format!("Bạn có {files} file trong hộp thư"), "Mở Polym để lưu về máy.");
+            self.toast(&format!("Bạn có {files} file trong hộp thư"), "Mở Flow để lưu về máy.");
         }
     }
 
