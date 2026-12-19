@@ -1006,3 +1006,14 @@
   filter: grayscale(1);
   opacity: 0.6;
 }
+
+/* Icon-only buttons sink by 1px when pressed, not by the text buttons' 12px label offset. */
+:root[data-look="classic"] button.icon:not([role="menuitem"]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+:root[data-look="classic"] button.icon:not([role="menuitem"]):active:not(:disabled) {
+  padding: 2px 0 0 2px;
+}
