@@ -41,7 +41,7 @@ font + icon ≤ 170 KB
 | V. Chỉ qua VPN | Không chạm. **Đạt** |
 | VI. Nguồn cài đáng tin | Font tải từ bản phát hành chính thức, ghi checksum + giấy phép trong `research.md`/`THIRD-PARTY`. **Đạt** |
 | VII. Tra netbird-docs | Không gọi NetBird. **N/A** |
-| VIII. Người không rành máy | Nhãn tiếng Việt đời thường ("Cổ điển", "Tệp", "Xem", "Trợ giúp", "Thoát"); lỗi giữ "Thử lại" + "Copy thông tin gửi admin". **Đạt** |
+| VIII. Người không rành máy | Nhãn tiếng Việt đời thường ("Cổ điển", "File", "Menu", "Trợ giúp", "Thoát"); lỗi giữ "Thử lại" + "Copy thông tin gửi admin". **Đạt** |
 | IX. Windows trước, Fedora tương đương | Khung tự vẽ chạy cả hai; mép đổi cỡ Fedora có dự phòng (R2). **Đạt, chưa xác minh Fedora** |
 | X. Test-first phần rủi ro | Không thuộc phần rủi ro liệt kê; vẫn viết test `decideMode`/`sanitize`/`FRAME` trước code. **Đạt** |
 
@@ -90,7 +90,7 @@ launcher/
     │   ├── ResizeEdges.svelte       # chỉ Fedora khi cần (R2)
     │   ├── Taskbar.svelte           # thanh tác vụ + vùng thông báo + đồng hồ
     │   ├── StartMenu.svelte         # menu chính "Polym"
-    │   └── MenuBar.svelte           # thanh menu chữ Tệp / Xem / Trợ giúp
+    │   └── MenuBar.svelte           # thanh menu chữ File / Menu / Trợ giúp
     ├── screens/Home.svelte          # ẩn rail, render Taskbar khi classic; mục Giao diện: thêm "Cổ điển", ẩn Độ mờ / Nền
     └── App.svelte                   # Taskbar tối giản cho màn luồng ngoài khi classic
 ```

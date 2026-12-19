@@ -13,8 +13,8 @@
 
   const menus = $derived<{ label: string; key: string; at: number; entries: MenuEntry[] }[]>([
     {
-      label: "Tệp",
-      key: "T",
+      label: "File",
+      key: "F",
       at: 0,
       entries: [
         { label: "Làm mới", icon: "refresh", disabled: !screen.refresh, run: () => screen.refresh?.() },
@@ -24,8 +24,8 @@
       ],
     },
     {
-      label: "Xem",
-      key: "X",
+      label: "Menu",
+      key: "M",
       at: 0,
       entries: screen.go
         ? [
@@ -156,15 +156,7 @@
     background: none;
     box-shadow: none;
   }
-  .top:hover,
-  .top[aria-expanded="true"] {
-    box-shadow: inset -1px -1px var(--c-shadow), inset 1px 1px var(--c-light);
-  }
-  .top[aria-expanded="true"] {
-    box-shadow: inset -1px -1px var(--c-light), inset 1px 1px var(--c-shadow);
-    padding: 2px 6px 0 8px;
-  }
-  .top:focus-visible {
+  .top:is(:hover, :focus-visible, [aria-expanded="true"]) {
     outline: none;
     background: var(--c-select);
     color: var(--c-select-text);

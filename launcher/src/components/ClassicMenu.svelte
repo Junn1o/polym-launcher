@@ -64,6 +64,7 @@
         class:current={e.current}
         aria-disabled={e.disabled ? "true" : undefined}
         tabindex="-1"
+        onpointerenter={(ev) => !e.disabled && ev.currentTarget.focus()}
         onclick={() => {
           if (e.disabled) return;
           onclose(false);
@@ -107,7 +108,7 @@
     min-height: 32px;
     padding: 4px 24px 4px 6px;
   }
-  .cmenu button:is(:hover, :focus) {
+  :global(:root) .cmenu button[role="menuitem"]:is(:hover, :focus) {
     background: var(--c-select);
     color: var(--c-select-text);
     box-shadow: none;
@@ -117,7 +118,7 @@
     color: var(--c-shadow);
     text-shadow: 1px 1px var(--c-light);
   }
-  .cmenu button[aria-disabled="true"]:is(:hover, :focus) {
+  :global(:root) .cmenu button[role="menuitem"][aria-disabled="true"]:is(:hover, :focus) {
     background: none;
     color: var(--c-shadow);
   }

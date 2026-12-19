@@ -30,7 +30,7 @@ cargo clippy -p polym-launcher -- -D warnings; cargo fmt --check
 | 6 | Lặp 4–5 ở Phẳng và Kính | như trên, nút theo phong cách 011 | FR-019 |
 | 7 | Bấm "Polym", dùng ↑↓ Enter Esc, bấm ngoài | menu mở/đóng, mở đúng màn, focus trả về nút | US2, FR-006 |
 | 8 | Tới mọi màn chỉ bằng bàn phím | ≤ 4 lần nhấn từ nút "Polym" | SC-006 |
-| 9 | Alt trên màn Công cụ; mở Tệp, Xem, Trợ giúp | gạch chân; lệnh vô hiệu khắc chìm | US3, FR-007 |
+| 9 | Alt trên màn Công cụ; mở File, Menu, Trợ giúp | gạch chân; lệnh vô hiệu khắc chìm | US3, FR-007 |
 | 10 | Mỗi màn chính + luồng ngoài (Welcome, Register, Pending, Blocked, ErrorScreen, UpdateRequired) | `take_screenshot` đúng dáng; lỗi có "Thử lại" + "Copy thông tin gửi admin" | FR-004, FR-008 |
 | 11 | Hộp thoại cập nhật, ConfirmDialog, OfferDialog | thanh tiêu đề + nút Đóng; Enter = nút mặc định; Esc = Hủy | FR-008 |
 | 12 | Câu mẫu "Thiết lập ổ mạng – Người dùng ỦY QUYỀN" | đủ dấu, không đè dòng; `take_screenshot` phóng to | FR-010 |

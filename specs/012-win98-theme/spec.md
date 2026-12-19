@@ -71,7 +71,7 @@ tên, Tài khoản) và mục Thoát.
 ### User Story 3 - Nội dung mỗi màn nằm trong "cửa sổ" cổ điển (Priority: P2)
 
 Mỗi màn hiện như một cửa sổ cổ điển chiếm vùng làm việc: thanh tiêu đề xanh chuyển màu có icon và tên màn, thanh menu
-chữ ngay dưới (ví dụ "Tệp", "Xem", "Trợ giúp" với các lệnh có sẵn của màn đó như Làm mới, Phiên bản), thân cửa sổ nền
+chữ ngay dưới (ví dụ "File", "Menu", "Trợ giúp" với các lệnh có sẵn của màn đó như Làm mới, Phiên bản), thân cửa sổ nền
 xám. Thông tin trạng thái nằm ở vùng thông báo của thanh tác vụ (US2). Trang chủ hiện các ô của 011 dưới dạng khung
 nhóm cổ điển.
 
