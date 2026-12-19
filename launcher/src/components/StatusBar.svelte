@@ -41,6 +41,9 @@
   <header class="ctitle" data-tauri-drag-region={drag}>
     <span class="cicon" aria-hidden="true">{@html iconSvg("logo")}</span>
     <span class="cname" data-tauri-drag-region={drag}>{title}{screen.name ? ` – ${screen.name}` : ""}</span>
+    <span class="cstatus {tone}" title={drives ? `${text} · ${drives.text}` : text} data-tauri-drag-region={drag}
+      >{text}{#if drives} · <span class:cdrive-error={drives.tone === "error"}>{drives.text}</span>{/if}</span
+    >
     {#if look.frame === "custom"}<WindowButtons classic />{/if}
   </header>
 {:else}
@@ -83,6 +86,21 @@
   :global(:root[data-inactive]) .ctitle {
     background: linear-gradient(90deg, var(--c-title-off-a), var(--c-title-off-b));
   }
+  .cstatus {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0 6px 0 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 400;
+  }
+  .cstatus.warning,
+  .cstatus.error,
+  .cdrive-error {
+    font-weight: 700;
+    text-shadow: 1px 0 0 currentColor;
+  }
   .cicon {
     display: grid;
     flex: none;
@@ -90,7 +108,7 @@
     height: 16px;
   }
   .cname {
-    flex: 1;
+    flex: 1 0 auto;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
