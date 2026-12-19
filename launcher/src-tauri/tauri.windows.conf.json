@@ -8,12 +8,14 @@
     "windows": [
       {
         "label": "main",
-        "title": "Polym",
+        "title": "Flow",
         "width": 800,
         "height": 638,
         "minWidth": 800,
         "minHeight": 560,
         "center": true,
+        "decorations": false,
+        "maximizable": false,
         "transparent": true
       }
     ]

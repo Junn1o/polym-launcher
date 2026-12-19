@@ -1,7 +1,7 @@
 use serde::Serialize;
 use tauri::WebviewWindow;
 
-use crate::settings::Appearance;
+use crate::settings::{Appearance, Mode};
 
 pub const TRANSPARENT: &str = "transparent";
 
@@ -35,7 +35,9 @@ pub fn caps() -> Caps {
 pub fn apply_effects(window: &WebviewWindow, appearance: &Appearance) {
     use tauri::window::{Effect, EffectsBuilder};
     // Acrylic blurs whatever is behind the window, other windows included; Mica only tints with the wallpaper.
-    let see_through = appearance.wallpaper == TRANSPARENT && caps().transparent_backdrop;
+    let see_through = appearance.mode != Mode::Classic
+        && appearance.wallpaper == TRANSPARENT
+        && caps().transparent_backdrop;
     let result = if see_through {
         window.set_effects(EffectsBuilder::new().effect(Effect::Acrylic).build())
     } else {

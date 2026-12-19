@@ -85,6 +85,12 @@ pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(UPDATE_EVENT, ctx.update.view().borrow().clone());
 }
 
+// Same exit as the tray's "Thoát" item.
+#[tauri::command]
+pub fn app_quit(app: AppHandle) {
+    app.exit(0);
+}
+
 #[tauri::command]
 pub fn background_get(ctx: State<'_, Ctx>) -> bool {
     ctx.settings.run_in_background()
@@ -131,6 +137,11 @@ pub fn appearance_caps() -> crate::appearance::Caps {
 #[tauri::command]
 pub fn login_start(ctx: State<'_, Ctx>) {
     ctx.send(Command::LoginStart);
+}
+
+#[tauri::command]
+pub fn disconnect(ctx: State<'_, Ctx>) {
+    ctx.send(Command::Disconnect);
 }
 
 #[tauri::command]
@@ -780,7 +791,7 @@ fn toast_failure(app: &AppHandle, run: &RunView) {
         .notification()
         .builder()
         .title(format!("{} gặp lỗi", run.tool_name))
-        .body("Mở Polym để xem chi tiết.")
+        .body("Mở Flow để xem chi tiết.")
         .show();
     if let Err(e) = sent {
         tracing::warn!(error = %e, "không hiện được thông báo");
@@ -898,7 +909,7 @@ pub fn forward_update(app: AppHandle, mut rx: watch::Receiver<UpdateView>) {
                 if !view.prompt && !a.required && a.version != toasted {
                     toasted.clone_from(&a.version);
                     let body = format!("Có bản mới {}", a.version);
-                    if let Err(e) = app.notification().builder().title("Polym").body(body).show() {
+                    if let Err(e) = app.notification().builder().title("Flow").body(body).show() {
                         tracing::warn!(error = %e, "không hiện được thông báo");
                     }
                 }

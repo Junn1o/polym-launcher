@@ -75,6 +75,16 @@
   box-sizing: border-box;
 }
 
+/* An app, not a page: no text selection except what people copy (fields, logs, IPs, the receive folder). */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+:is(input, textarea, [contenteditable], pre, .ip, .dir[title]) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 body {
   /* keeps the status bar's top margin inside body, or the viewport-tall glass layer overflows by it */
   display: flow-root;

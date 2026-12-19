@@ -1,6 +1,7 @@
 <script lang="ts">
   import Check from "@lucide/svelte/icons/check";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
+  import { screen } from "../lib/screen.svelte";
 
   let {
     run,
@@ -11,6 +12,15 @@
   let spinning = $state(false);
   let done = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  // The classic menu bar's "Làm mới" presses the refresh button of the screen on show (FR-007: nothing new).
+  $effect(() => {
+    const mine = () => void click();
+    screen.refresh = mine;
+    return () => {
+      if (screen.refresh === mine) screen.refresh = null;
+    };
+  });
 
   // Spins at least 700 ms so a fast reload is still seen, then shows a tick.
   async function click() {

@@ -4,6 +4,8 @@
   import Terminal from "@lucide/svelte/icons/terminal";
   import type { Component } from "svelte";
   import { imageUrl, lucideLoader } from "../lib/icons";
+  import { look } from "../lib/appearance.svelte";
+  import { iconSvg } from "../lib/classicIcons";
   import type { ToolCard } from "../lib/ipc";
 
   let { tool, size = 40 }: { tool: ToolCard; size?: number } = $props();
@@ -35,6 +37,9 @@
 <span class="icon" style:width="{size}px" style:height="{size}px">
   {#if src && !broken}
     <img {src} alt="" width={size} height={size} onerror={() => (broken = true)} />
+  {:else if look.decision.mode === "classic"}
+    <!-- Line icons look out of place in the classic look: a pixel icon by tool kind instead. -->
+    <span class="pixel">{@html iconSvg(tool.kind === "python" ? "script" : tool.kind === "bat" ? "runs" : "app")}</span>
   {:else if Named}
     <Named size={size * 0.7} />
   {:else}
@@ -51,5 +56,10 @@
   }
   img {
     object-fit: contain;
+  }
+  .pixel {
+    display: grid;
+    width: 16px;
+    height: 16px;
   }
 </style>

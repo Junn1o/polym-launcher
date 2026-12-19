@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { fade, fly, slide } from "svelte/transition";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -9,20 +9,18 @@
   import Megaphone from "@lucide/svelte/icons/megaphone";
   import Pin from "@lucide/svelte/icons/pin";
   import KeyRound from "@lucide/svelte/icons/key-round";
+  import Unplug from "@lucide/svelte/icons/unplug";
   import Package from "@lucide/svelte/icons/package";
   import Palette from "@lucide/svelte/icons/palette";
   import RefreshButton from "../components/RefreshButton.svelte";
-  import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
-  import House from "@lucide/svelte/icons/house";
-  import PenLine from "@lucide/svelte/icons/pen-line";
   import Send from "@lucide/svelte/icons/send";
-  import SquareTerminal from "@lucide/svelte/icons/square-terminal";
-  import Wrench from "@lucide/svelte/icons/wrench";
   import ErrorPanel from "../components/ErrorPanel.svelte";
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
+  import { PAGE_LABELS, navItems, type PageId } from "../lib/nav";
+  import { closeOpen, screen, syncOpen } from "../lib/screen.svelte";
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { loadOnline, online } from "../lib/online.svelte";
   import { markSeen, runs } from "../lib/runs.svelte";
@@ -48,7 +46,7 @@
     drives,
     tools,
   }: { snapshot: Snapshot; drives: DrivesSnapshot | null; tools: ToolsView | null } = $props();
-  let page = $state<"home" | "tools" | "runs" | "transfer" | "approve" | "drives" | "rename" | "account">("home");
+  let page = $state<PageId>("home");
   // Hidden on Fedora (supported = false) and when launcher.toml turns send_file off.
   const canSend = $derived(!!transfers.view?.supported && (tools?.features.send_file ?? true));
   // Mail waiting, or a transfer that failed or was cut and is still on screen.
@@ -245,16 +243,43 @@
   const showNews = $derived(!!tools?.supported && !!tools.ui.announcement);
 
   const items = $derived(
-    [
-      { id: "home", label: "Trang chủ", icon: House, on: true, dot: false },
-      { id: "tools", label: "Công cụ", icon: Wrench, on: !!tools?.supported, dot: unseen.length > 0 },
-      { id: "runs", label: "Đang chạy", icon: SquareTerminal, on: !!tools?.supported && hasTabs, dot: false },
-      { id: "transfer", label: "Gửi file", icon: Send, on: canSend, dot: attention },
-      { id: "approve", label: "Duyệt TK", icon: BadgeCheck, on: snapshot.approve_menu, dot: false },
-      { id: "drives", label: "Ổ mạng", icon: HardDrive, on: !!drives, dot: false },
-      { id: "rename", label: "Đổi tên", icon: PenLine, on: tools?.features.rename_desktop ?? true, dot: false },
-    ] as const,
+    navItems({
+      tools: !!tools?.supported,
+      toolAlerts: unseen.length > 0,
+      runs: !!tools?.supported && hasTabs,
+      send: canSend,
+      sendAlert: attention,
+      approve: snapshot.approve_menu,
+      drives: !!drives,
+      rename: tools?.features.rename_desktop ?? true,
+    }),
   );
+
+  $effect(() => {
+    screen.items = items;
+    screen.page = page;
+    screen.name = PAGE_LABELS[page];
+    screen.go = (id) => (page = id);
+    screen.close = (id) => {
+      const r = closeOpen(screen.open, page, id);
+      screen.open = r.open;
+      page = r.page;
+    };
+  });
+  $effect(() => {
+    const on = new Set<PageId>(["account", ...items.filter((i) => i.on).map((i) => i.id)]);
+    const prev = untrack(() => screen.open);
+    const next = syncOpen(prev, page, (id) => on.has(id));
+    if (next.join() !== prev.join()) screen.open = next;
+  });
+  $effect(() => () => {
+    screen.items = [];
+    screen.page = null;
+    screen.go = null;
+    screen.refresh = null;
+    screen.open = [];
+    screen.close = null;
+  });
 
   $effect(() => {
     if (!snapshot.approve_menu && page === "approve") page = "home";
@@ -277,6 +302,7 @@
 {/snippet}
 
 <div class="shell">
+  {#if look.decision.mode !== "classic"}
   <nav
     class="side"
     data-glass="nav"
@@ -312,6 +338,7 @@
       <span class="nav-label">{userName}</span>
     </button>
   </nav>
+  {/if}
   <main class="main">
     {#if tools?.supported && unseen.length > 0}
     <section class="alerts" data-glass="pane">
@@ -387,6 +414,10 @@
                     />
                   {/if}
                 {/if}
+                <div class="set-row">
+                  <span class="set-label">Kết nối</span>
+                  <span><button onclick={() => ipc.disconnect()}><Unplug size={15} aria-hidden="true" />Ngắt kết nối</button></span>
+                </div>
               </article>
 
               <article class="acard">
@@ -394,7 +425,7 @@
                   <span class="tile" aria-hidden="true"><Package size={20} /></span>
                   <div class="acard-title">
                     <h2>Phiên bản</h2>
-                    <p class="muted">Polym launcher</p>
+                    <p class="muted">Flow launcher</p>
                   </div>
                 </div>
                 <strong class="version">{update.view?.current ?? ""}</strong>
@@ -419,10 +450,14 @@
                     <button
                       aria-pressed={look.appearance.mode === "glass"}
                       disabled={!!machineFlat}
-                      onclick={() => setAppearance({ mode: "glass" })}>Kính</button
+                      onclick={() => setAppearance({ mode: "glass", motion: "on" })}>Kính</button
                     >
-                    <button aria-pressed={look.appearance.mode === "flat"} onclick={() => setAppearance({ mode: "flat" })}
+                    <button aria-pressed={look.appearance.mode === "flat"} onclick={() => setAppearance({ mode: "flat", motion: "on" })}
                       >Phẳng</button
+                    >
+                    <button
+                      aria-pressed={look.appearance.mode === "classic"}
+                      onclick={() => setAppearance({ mode: "classic", motion: "off" })}>Cổ điển</button
                     >
                   </div>
                 </div>
@@ -438,39 +473,43 @@
                     {/each}
                   </div>
                 </div>
-                <label class="set-row">
-                  <span class="set-label">Độ mờ</span>
-                  <span class="range">
-                    <input
-                      class="lg-range"
-                      type="range"
-                      min="0"
-                      max={MAX_BLUR}
-                      value={look.appearance.blur}
-                      disabled={!isGlass}
-                      onchange={(e) => setAppearance({ blur: Number(e.currentTarget.value) })}
-                    />
-                    <span class="muted">{look.appearance.blur}</span>
-                  </span>
-                </label>
-                <div class="set-row top">
-                  <span class="set-label">Nền</span>
-                  <div class="swatches" role="group" aria-label="Hình nền">
-                    {#each walls as [id, label] (id)}
-                      {@const off = !isGlass || (id === TRANSPARENT && !look.caps.transparent_backdrop)}
-                      <button
-                        class="swatch"
-                        aria-pressed={look.appearance.wallpaper === id}
-                        disabled={off}
-                        title={id === TRANSPARENT && !look.caps.transparent_backdrop ? TRANSPARENT_BLOCK_TEXT : label}
-                        onclick={() => setAppearance({ wallpaper: id })}
-                      >
-                        <span class="thumb {id === NO_IMAGE ? 'none' : id === TRANSPARENT ? 'clear' : ''}" style:background-image={thumb(id)}></span>
-                        <span class="swatch-label">{label}</span>
-                      </button>
-                    {/each}
+                {#if look.appearance.mode === "classic"}
+                  <p class="muted small indent">Độ mờ và Nền không dùng với kiểu Cổ điển.</p>
+                {:else}
+                  <label class="set-row">
+                    <span class="set-label">Độ mờ</span>
+                    <span class="range">
+                      <input
+                        class="lg-range"
+                        type="range"
+                        min="0"
+                        max={MAX_BLUR}
+                        value={look.appearance.blur}
+                        disabled={!isGlass}
+                        onchange={(e) => setAppearance({ blur: Number(e.currentTarget.value) })}
+                      />
+                      <span class="muted">{look.appearance.blur}</span>
+                    </span>
+                  </label>
+                  <div class="set-row top">
+                    <span class="set-label">Nền</span>
+                    <div class="swatches" role="group" aria-label="Hình nền">
+                      {#each walls as [id, label] (id)}
+                        {@const off = !isGlass || (id === TRANSPARENT && !look.caps.transparent_backdrop)}
+                        <button
+                          class="swatch"
+                          aria-pressed={look.appearance.wallpaper === id}
+                          disabled={off}
+                          title={id === TRANSPARENT && !look.caps.transparent_backdrop ? TRANSPARENT_BLOCK_TEXT : label}
+                          onclick={() => setAppearance({ wallpaper: id })}
+                        >
+                          <span class="thumb {id === NO_IMAGE ? 'none' : id === TRANSPARENT ? 'clear' : ''}" style:background-image={thumb(id)}></span>
+                          <span class="swatch-label">{label}</span>
+                        </button>
+                      {/each}
+                    </div>
                   </div>
-                </div>
+                {/if}
                 <div class="set-row">
                   <span class="set-label">Chuyển động</span>
                   <div class="lg-seg seg" role="group" aria-label="Chuyển động">
@@ -493,7 +532,7 @@
           <section class="card status" class:s4={showInbox} class:s6={!showInbox} data-glass="pane">
             <div class="row">
               <div class="grow">
-                <h1>Đã kết nối mạng công ty</h1>
+                <h1>Đã kết nối server</h1>
                 <p class="muted">
                   {snapshot.connected.name || "không rõ"} · <span class="ip">{snapshot.connected.ip || "không rõ"}</span>
                 </p>
@@ -517,7 +556,7 @@
                     <span class="muted ip">{p.ip}</span>
                   </li>
                 {:else}
-                  <li class="muted">Chưa có máy đồng nghiệp nào online</li>
+                  <li class="muted">Chưa có máy nào khác online</li>
                 {/each}
               </ul>
             {/if}
@@ -540,7 +579,7 @@
                   <li>
                     <button class="drive lg-inner {d.state}" onclick={() => (page = "drives")}>
                       <span class="letter">{d.letter}:</span>
-                      <span class="drive-name">{DRIVE_NAMES[d.kind].name}</span>
+                      <span class="drive-name" data-letter="{d.letter}:">{DRIVE_NAMES[d.kind].name}</span>
                       <span class="drive-state">{STATE_TEXT[d.state]}</span>
                     </button>
                   </li>
@@ -578,7 +617,7 @@
               <input type="checkbox" role="switch" bind:checked={background} onchange={() => ipc.backgroundSet(background)} />
               <span>
                 Chạy nền khi đóng cửa sổ
-                <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Polym</small>
+                <small class="muted">Tắt thì đóng cửa sổ là thoát hẳn Flow</small>
               </span>
             </label>
             {#if canSend && transfers.view}
@@ -591,7 +630,7 @@
                 />
                 <span>
                   Nhận file
-                  <small class="muted">Đồng nghiệp gửi file trực tiếp cho bạn</small>
+                  <small class="muted">Người khác gửi file trực tiếp cho bạn</small>
                 </span>
               </label>
             {/if}

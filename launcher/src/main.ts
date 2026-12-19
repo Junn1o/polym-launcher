@@ -1,6 +1,7 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
 import "./app.css";
+import "./styles/classic.css";
 // raw: lightningcss rejects ::picker(select)::-webkit-scrollbar in the vendor file
 import glassCss from "./vendor/liquid-glass/liquid-glass.css?raw";
 import "./vendor/liquid-glass/liquid-glass.js";

@@ -29,6 +29,7 @@ struct Stored {
 pub enum Mode {
     Glass,
     Flat,
+    Classic,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,10 +68,10 @@ const DEFAULT_WALLPAPER: &str = "nui";
 impl Default for Appearance {
     fn default() -> Self {
         Self {
-            mode: Mode::Glass,
+            mode: Mode::Classic,
             blur: 0,
             wallpaper: DEFAULT_WALLPAPER.into(),
-            motion: Motion::System,
+            motion: Motion::Off,
             theme: Theme::System,
         }
     }
@@ -442,7 +443,7 @@ mod tests {
         std::fs::write(&path, r#"{"run_in_background":false,"device_id":"x"}"#).unwrap();
         let old = Settings::load(path.clone());
         assert_eq!(old.appearance(), Appearance::default(), "file cũ không có appearance");
-        assert_eq!(old.appearance().mode, Mode::Glass);
+        assert_eq!(old.appearance().mode, Mode::Classic);
         assert_eq!(old.appearance().wallpaper, "nui");
 
         old.set_appearance(Appearance {
@@ -484,6 +485,11 @@ mod tests {
         let bad = Settings::load(path.clone());
         assert_eq!(bad.appearance(), Appearance::default());
         assert!(!bad.run_in_background(), "appearance hỏng không làm mất cài đặt khác");
+
+        let classic = Appearance { mode: Mode::Classic, ..Appearance::default() };
+        bad.set_appearance(classic.clone()).unwrap();
+        assert!(std::fs::read_to_string(&path).unwrap().contains(r#""mode":"classic""#));
+        assert_eq!(Settings::load(path.clone()).appearance(), classic);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

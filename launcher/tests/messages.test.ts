@@ -62,7 +62,7 @@ describe("messages", () => {
   // specs/004-network-drives/contracts/ui-screens.md "Câu lỗi"
   it("uses the exact network drive sentences", () => {
     expect(ERRORS.SMB_UNREACHABLE.text).toBe(
-      "Không tới được máy chủ ổ mạng. Kiểm tra kết nối mạng công ty rồi thử lại",
+      "Không tới được máy chủ ổ mạng. Kiểm tra kết nối tới server rồi thử lại",
     );
     expect(ERRORS.SMB_AUTH.text).toBe("Máy chủ từ chối đăng nhập ổ mạng. Hãy báo admin");
     expect(ERRORS.DRIVE_LETTER_TAKEN.text).toBe("Ký tự {L}: đang được ổ khác dùng");
@@ -104,7 +104,7 @@ describe("messages", () => {
     expect(messageFor("P2P_HASH_MISMATCH", undefined, undefined, { file: "a.xlsx" })!.text).toBe(
       "File a.xlsx bị lỗi khi truyền",
     );
-    expect(messageFor("P2P_OLD_VERSION", undefined, undefined, n)!.text).toBe("Máy của Bình cần cập nhật Polym");
+    expect(messageFor("P2P_OLD_VERSION", undefined, undefined, n)!.text).toBe("Máy của Bình cần cập nhật Flow");
     expect(ERRORS.P2P_INTERRUPTED.retry).toBe("Gửi tiếp");
     expect(messageFor("P2P_DECLINED")!.text).toBe("người nhận đã từ chối");
     for (const code of ALL) {

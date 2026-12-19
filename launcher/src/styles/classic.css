@@ -1,0 +1,1093 @@
+/* Classic look (specs/012 contracts/classic-ui.md). Every rule is scoped to :root[data-look="classic"]. */
+
+@font-face {
+  font-family: "Polym Classic";
+  src: url("../assets/fonts/classic.woff2") format("woff2");
+  font-display: block;
+}
+
+:root[data-look="classic"] {
+  --c-face: #c0c0c0;
+  --c-light: #ffffff;
+  --c-hi2: #dfdfdf;
+  --c-shadow: #808080;
+  --c-dark: #000000;
+  --c-field: #ffffff;
+  --c-text: #000000;
+  --c-ink: #000000;
+  --c-select: #000080;
+  --c-select-text: #ffffff;
+  --c-title-a: #000080;
+  --c-title-b: #1060a8;
+  --c-title-off-a: #606060;
+  --c-title-off-b: #808080;
+  --c-tip: #ffffe1;
+  --c-tip-text: #000000;
+
+  --raised:
+    inset -1px -1px var(--c-dark), inset 1px 1px var(--c-light), inset -2px -2px var(--c-shadow),
+    inset 2px 2px var(--c-hi2);
+  --pressed:
+    inset -1px -1px var(--c-light), inset 1px 1px var(--c-dark), inset -2px -2px var(--c-hi2),
+    inset 2px 2px var(--c-shadow);
+  --sunken:
+    inset -1px -1px var(--c-light), inset 1px 1px var(--c-shadow), inset -2px -2px var(--c-hi2),
+    inset 2px 2px var(--c-dark);
+  --etched: inset -1px -1px var(--c-light), inset 1px 1px var(--c-shadow), inset -2px -2px var(--c-shadow),
+    inset 2px 2px var(--c-light);
+
+  /* 011 tokens mapped onto the classic palette so untouched components already read right. */
+  --bg: var(--c-face);
+  --panel: var(--c-face);
+  --text: var(--c-text);
+  --muted: color-mix(in srgb, var(--c-text) 72%, var(--c-face));
+  --border: var(--c-shadow);
+  --hover: var(--c-face);
+  --tile: var(--c-face);
+  --radius: 0;
+  --link: var(--c-select);
+  --ok: #006400;
+  --err: #a00000;
+  --warn: #7a5200;
+  --ok-bg: var(--c-face);
+  --err-bg: var(--c-face);
+  --warn-bg: var(--c-face);
+  --neutral-bg: var(--c-face);
+  --press: none;
+  --press-card: none;
+
+  color-scheme: light;
+  font-family: "Polym Classic", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+:root[data-look="classic"][data-theme="dark"] {
+  --c-face: #3a3a3a;
+  --c-light: #5c5c5c;
+  --c-hi2: #4a4a4a;
+  --c-shadow: #1e1e1e;
+  --c-dark: #000000;
+  --c-field: #202020;
+  --c-text: #ececec;
+  --c-select: #2a4a8a;
+  --c-title-a: #0a246a;
+  --c-title-b: #2a5aa0;
+  --c-title-off-a: #2a2a2a;
+  --c-title-off-b: #444444;
+  --c-tip: #3a3a20;
+  --c-tip-text: #ececec;
+  --ok: #6fd08c;
+  --err: #ff9a9a;
+  --warn: #e8c060;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look="classic"]:not([data-theme="light"]) {
+    --c-face: #3a3a3a;
+    --c-light: #5c5c5c;
+    --c-hi2: #4a4a4a;
+    --c-shadow: #1e1e1e;
+    --c-dark: #000000;
+    --c-field: #202020;
+    --c-text: #ececec;
+    --c-select: #2a4a8a;
+    --c-title-a: #0a246a;
+    --c-title-b: #2a5aa0;
+    --c-title-off-a: #2a2a2a;
+    --c-title-off-b: #444444;
+    --c-tip: #3a3a20;
+    --c-tip-text: #ececec;
+    --ok: #6fd08c;
+    --err: #ff9a9a;
+    --warn: #e8c060;
+    color-scheme: dark;
+  }
+}
+
+:root[data-look="classic"] body {
+  background: var(--c-face);
+}
+/* Only the page body scrolls; a window-level scroller also turns the title text to blurry greyscale AA. */
+:root[data-look="classic"],
+:root[data-look="classic"] body {
+  overflow: hidden;
+}
+
+/* No scene, no glass layers, no fade strip. */
+:root[data-look="classic"] .lg-fade-top {
+  display: none !important;
+}
+
+:root[data-look="classic"] :is(h1, h2, h3) {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+:root[data-look="classic"] h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+/* Buttons: raised bevel, pressed = bevel flipped and label nudged 1px. */
+:root[data-look="classic"] button:not([role="menuitem"]) {
+  min-height: 22px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-face);
+  color: var(--c-text);
+  box-shadow: var(--raised);
+  transition: none;
+  filter: none;
+}
+:root[data-look="classic"] button:not([role="menuitem"]):hover:not(:disabled) {
+  background: var(--c-face);
+  box-shadow: var(--raised);
+  filter: none;
+}
+:root[data-look="classic"] button:not([role="menuitem"]):active:not(:disabled),
+:root[data-look="classic"] button:not([role="menuitem"])[aria-pressed="true"],
+:root[data-look="classic"] button:not([role="menuitem"])[aria-current="page"] {
+  box-shadow: var(--pressed);
+  padding: 4px 11px 2px 13px;
+  transform: none;
+}
+:root[data-look="classic"] button:not([role="menuitem"])[aria-pressed="true"]:not(:active) {
+  background: repeating-conic-gradient(var(--c-face) 0 25%, var(--c-light) 0 50%) 0 0 / 2px 2px;
+}
+/* Default button: one extra black ring, as Enter triggers it. */
+:root[data-look="classic"] button.primary,
+:root[data-look="classic"] button.primary:hover:not(:disabled) {
+  background: var(--c-face);
+  color: var(--c-text);
+  box-shadow: 0 0 0 1px var(--c-dark), var(--raised);
+}
+:root[data-look="classic"] button.primary:active:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--c-dark), inset 0 0 0 1px var(--c-shadow);
+}
+:root[data-look="classic"] button:not([role="menuitem"]):disabled {
+  opacity: 1;
+  color: var(--c-shadow);
+  text-shadow: 1px 1px var(--c-light);
+  cursor: default;
+}
+:root[data-look="classic"] button.link,
+:root[data-look="classic"] button.link:hover:not(:disabled) {
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+}
+
+/* Fields: sunken, white well. */
+:root[data-look="classic"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  min-height: 21px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-field);
+  color: var(--c-text);
+  box-shadow: var(--sunken);
+  font: inherit;
+  outline: none;
+}
+:root[data-look="classic"] :is(input, select, textarea):disabled {
+  background: var(--c-face);
+  color: var(--c-shadow);
+}
+:root[data-look="classic"] ::selection {
+  background: var(--c-select);
+  color: var(--c-select-text);
+}
+
+/* Switch becomes a 13px check box with a pixel tick. */
+:root[data-look="classic"] input[type="checkbox"][role="switch"],
+:root[data-look="classic"] input[type="checkbox"] {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  min-width: 13px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-field);
+  box-shadow: var(--sunken);
+  transition: none;
+}
+:root[data-look="classic"] input[type="checkbox"]::before {
+  content: none;
+}
+:root[data-look="classic"] input[type="checkbox"]:checked {
+  background:
+    no-repeat 3px 3px / 7px 7px
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M6 0h1v1H6zM5 1h2v1H5zM0 2h1v1H0zM4 2h3v1H4zM0 3h2v1H0zM3 3h3v1H3zM0 4h5v1H0zM1 5h3v1H1zM2 6h1v1H2z'/%3E%3C/svg%3E"),
+    var(--c-field);
+  image-rendering: pixelated;
+}
+:root[data-look="classic"][data-theme="dark"] input[type="checkbox"]:checked {
+  filter: invert(1) hue-rotate(180deg);
+}
+:root[data-look="classic"] input[type="checkbox"]:disabled {
+  background-color: var(--c-face);
+}
+
+/* Range slider: groove + raised thumb. */
+:root[data-look="classic"] input[type="range"] {
+  appearance: none;
+  height: 21px;
+  background: none;
+}
+:root[data-look="classic"] input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  box-shadow: var(--sunken);
+  background: var(--c-face);
+}
+:root[data-look="classic"] input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 11px;
+  height: 21px;
+  margin-top: -9px;
+  background: var(--c-face);
+  box-shadow: var(--raised);
+  border-radius: 0;
+}
+
+/* Progress: separated blue blocks in a sunken well. */
+:root[data-look="classic"] progress {
+  appearance: none;
+  height: 16px;
+  border: 0;
+  padding: 2px;
+  background: var(--c-face);
+  box-shadow: var(--sunken);
+}
+:root[data-look="classic"] progress::-webkit-progress-bar {
+  background: transparent;
+}
+:root[data-look="classic"] progress::-webkit-progress-value {
+  background: repeating-linear-gradient(90deg, var(--c-select) 0 8px, transparent 8px 10px);
+}
+
+/* Focus: dotted ring drawn 3px inside the control. */
+:root[data-look="classic"] :focus-visible {
+  outline: 1px dotted var(--c-text);
+  outline-offset: -4px;
+}
+:root[data-look="classic"] :is(input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: var(--sunken);
+}
+
+/* Scrollbars: 16px, dithered track, raised thumb and arrow buttons. */
+:root[data-look="classic"] ::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-track {
+  background: repeating-conic-gradient(var(--c-face) 0 25%, var(--c-light) 0 50%) 0 0 / 2px 2px;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-thumb {
+  background: var(--c-face);
+  box-shadow: var(--raised);
+  border: 0;
+  border-radius: 0;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-corner {
+  background: var(--c-face);
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button,
+:root[data-look="classic"] .page::-webkit-scrollbar-button:single-button {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  background-color: var(--c-face);
+  background-repeat: no-repeat;
+  background-position: center;
+  box-shadow: var(--raised);
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:active {
+  box-shadow: var(--pressed);
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0z'/%3E%3C/svg%3E");
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h1v1H0zM1 2h1v3H1zM2 1h1v5H2zM3 0h1v7H3z'/%3E%3C/svg%3E");
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
+}
+:root[data-look="classic"][data-theme="dark"] ::-webkit-scrollbar-button:single-button {
+  filter: invert(1);
+}
+
+/* Tooltip-like notices. */
+:root[data-look="classic"] [role="tooltip"] {
+  background: var(--c-tip);
+  color: var(--c-tip-text);
+  border: 1px solid var(--c-dark);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Window buttons on the classic title bar: 16x14 raised squares. */
+:root[data-look="classic"] .win-buttons {
+  gap: 0;
+}
+:root[data-look="classic"] .win-buttons .wb {
+  width: 16px;
+  height: 14px;
+  min-height: 0;
+  padding: 0;
+  color: var(--c-ink);
+  background: var(--c-face);
+  box-shadow: var(--raised);
+}
+:root[data-look="classic"] .win-buttons .wb:hover:not(:disabled) {
+  background: var(--c-face);
+  color: var(--c-ink);
+}
+:root[data-look="classic"] .win-buttons .wb:active:not(:disabled) {
+  box-shadow: var(--pressed);
+  padding: 1px 0 0 1px;
+}
+:root[data-look="classic"] .win-buttons .wb.close {
+  margin-left: 2px;
+}
+
+/* The whole window is one raised classic window. */
+:root[data-look="classic"] body {
+  min-height: 100vh;
+  box-shadow: var(--raised);
+}
+
+/* Content blocks become etched group boxes; pops become dialog windows. */
+:root[data-look="classic"] [data-glass="pane"] {
+  border: 0;
+  border-radius: 0;
+  background: var(--c-face);
+  box-shadow: var(--etched);
+  backdrop-filter: none;
+}
+:root[data-look="classic"] [data-glass="pop"] {
+  border: 0;
+  border-radius: 0;
+  background: var(--c-face);
+  color: var(--c-text);
+  box-shadow: var(--raised), 2px 2px 0 rgb(0 0 0 / 0.35);
+  backdrop-filter: none;
+}
+:root[data-look="classic"] main.outer {
+  margin: 8px;
+  padding: 16px 18px;
+}
+/* Room for the fixed taskbar. */
+:root[data-look="classic"] body {
+  padding-bottom: 30px;
+}
+
+/* Line icons swapped for the pixel set (--ci-* vars come from lib/classicIcons.ts). */
+:root[data-look="classic"] svg.lucide {
+  background: center / contain no-repeat;
+  image-rendering: pixelated;
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-x, .lucide-send, .lucide-refresh-cw, .lucide-pin, .lucide-hard-drive, .lucide-wrench, .lucide-user, .lucide-terminal, .lucide-square-terminal, .lucide-shield-check, .lucide-play, .lucide-pen-line, .lucide-palette, .lucide-package, .lucide-network, .lucide-monitor, .lucide-megaphone, .lucide-mail, .lucide-key-round, .lucide-inbox, .lucide-house, .lucide-globe, .lucide-folder-open, .lucide-file-code, .lucide-chevron-right, .lucide-chevron-down, .lucide-check, .lucide-badge-check, .lucide-arrow-up, .lucide-arrow-up-right, .lucide-arrow-down-left, .lucide-arrow-left-right, .lucide-app-window, .lucide-unplug) > * {
+  display: none;
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-x) {
+  background-image: var(--ci-close);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-send, .lucide-mail) {
+  background-image: var(--ci-transfer);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-refresh-cw) {
+  background-image: var(--ci-refresh);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-pin) {
+  background-image: var(--ci-pin);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-hard-drive) {
+  background-image: var(--ci-drives);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-wrench) {
+  background-image: var(--ci-tools);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-user) {
+  background-image: var(--ci-account);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-terminal, .lucide-square-terminal, .lucide-file-code, .lucide-app-window) {
+  background-image: var(--ci-runs);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-shield-check, .lucide-badge-check) {
+  background-image: var(--ci-approve);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-play) {
+  background-image: var(--ci-play);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-pen-line, .lucide-arrow-left-right) {
+  background-image: var(--ci-rename);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-palette) {
+  background-image: var(--ci-palette);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-package) {
+  background-image: var(--ci-box);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-network, .lucide-monitor, .lucide-globe) {
+  background-image: var(--ci-online);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-megaphone) {
+  background-image: var(--ci-info);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-key-round) {
+  background-image: var(--ci-key);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-inbox, .lucide-folder-open) {
+  background-image: var(--ci-folder);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-house) {
+  background-image: var(--ci-home);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-chevron-right, .lucide-arrow-up-right) {
+  background-image: var(--ci-right);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-chevron-down, .lucide-arrow-down-left) {
+  background-image: var(--ci-down);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-check) {
+  background-image: var(--ci-check);
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-arrow-up) {
+  background-image: var(--ci-up);
+}
+
+/* Home in the classic look: dense, legends on the group box border, Explorer-style lists. */
+:root[data-look="classic"] .shell {
+  padding: 4px 8px 8px;
+}
+:root[data-look="classic"] .main {
+  margin: 0;
+  padding-top: 6px;
+  gap: 8px;
+}
+:root[data-look="classic"] .grid6 {
+  gap: 14px 8px;
+  padding-top: 6px;
+}
+:root[data-look="classic"] .card {
+  position: relative;
+  padding: 14px 10px 10px;
+  border-radius: 0;
+}
+:root[data-look="classic"] .card .w-head {
+  position: absolute;
+  top: -8px;
+  left: 8px;
+  right: 8px;
+  height: 16px;
+  margin: 0;
+  gap: 4px;
+  align-items: flex-start;
+  pointer-events: none;
+}
+:root[data-look="classic"] .card .w-head > * {
+  pointer-events: auto;
+}
+:root[data-look="classic"] .card .w-head :is(.w-icon, h2, .w-meta) {
+  background: var(--c-face);
+}
+:root[data-look="classic"] .card .w-head .w-icon {
+  width: 20px;
+  height: 16px;
+  padding: 0 2px;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+}
+:root[data-look="classic"] .card .w-head h2 {
+  margin: 0;
+  padding-right: 3px;
+  font-size: 12px;
+  line-height: 16px;
+}
+:root[data-look="classic"] .card .w-head .w-meta {
+  padding-right: 3px;
+  color: var(--c-text);
+  font-weight: 400;
+}
+:root[data-look="classic"] .card .w-head .w-go {
+  position: absolute;
+  top: 18px;
+  right: 0;
+  height: 22px;
+  min-height: 0;
+  padding: 2px 8px;
+}
+:root[data-look="classic"] .card .w-head + * {
+  margin-top: 26px;
+}
+
+/* Status: a plain line of text, no hero heading. */
+:root[data-look="classic"] .card.status {
+  padding-top: 10px;
+}
+:root[data-look="classic"] .card.status h1 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  line-height: 16px;
+}
+:root[data-look="classic"] .card.status p {
+  margin: 0;
+}
+:root[data-look="classic"] .online-btn {
+  gap: 6px;
+  border-radius: 0;
+}
+:root[data-look="classic"] .online-btn .live {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  animation: none;
+  box-shadow: none;
+}
+
+/* Drives: large-icon view like a 98 drive window. */
+:root[data-look="classic"] ul.drives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  background: var(--c-field);
+  box-shadow: var(--sunken);
+}
+:root[data-look="classic"] ul.drives > li {
+  width: auto;
+}
+:root[data-look="classic"] button.drive {
+  display: grid;
+  grid-template-columns: 32px auto;
+  grid-template-rows: 16px 16px;
+  column-gap: 6px;
+  align-items: center;
+  min-width: 150px;
+  min-height: 0;
+  padding: 2px 6px 2px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-text);
+  text-align: left;
+}
+:root[data-look="classic"] button.drive::before {
+  content: "";
+  grid-row: 1 / 3;
+  width: 32px;
+  height: 32px;
+  background: var(--ci-drives) center / 32px no-repeat;
+  image-rendering: pixelated;
+}
+:root[data-look="classic"] button.drive :is(.letter) {
+  display: none;
+}
+:root[data-look="classic"] button.drive .drive-name::after {
+  content: " (" attr(data-letter) ")";
+}
+:root[data-look="classic"] button.drive :is(.drive-name, .drive-state) {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--c-text);
+}
+:root[data-look="classic"] button.drive:is(:hover, :focus-visible) :is(.drive-name, .drive-state) {
+  background: var(--c-select);
+  color: var(--c-select-text);
+}
+:root[data-look="classic"] button.drive:not(.connected)::before {
+  filter: grayscale(1);
+}
+
+/* Pinned tools: details view, one row per tool. */
+:root[data-look="classic"] .grid:has(> .tool) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 2px;
+  background: var(--c-field);
+  box-shadow: var(--sunken);
+}
+:root[data-look="classic"] .tool {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-look="classic"] .tool button.run {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 0;
+  padding: 1px 4px 1px 26px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+:root[data-look="classic"] .tool button.run .tile {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-look="classic"] .tool button.run .tile .icon {
+  width: 16px;
+  height: 16px;
+}
+:root[data-look="classic"] .tool button.run .text {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+}
+:root[data-look="classic"] .tool button.run :is(.name, .desc) {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: unset;
+}
+:root[data-look="classic"] .tool button.run .name {
+  flex: none;
+  min-width: 120px;
+}
+:root[data-look="classic"] .tool button.run .desc {
+  color: var(--c-shadow);
+}
+:root[data-look="classic"] .tool button.run .go {
+  display: none;
+}
+:root[data-look="classic"] .tool button.run:is(:hover, :focus-visible) {
+  background: var(--c-select);
+  color: var(--c-select-text);
+}
+:root[data-look="classic"] .tool button.run:is(:hover, :focus-visible) .desc {
+  color: var(--c-select-text);
+}
+:root[data-look="classic"] .tool button.pin {
+  left: 4px;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 1px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* No rounded corners anywhere in the classic look. */
+:root[data-look="classic"] *,
+:root[data-look="classic"] *::before,
+:root[data-look="classic"] *::after {
+  border-radius: 0 !important;
+}
+:root[data-look="classic"] h1 {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Sub pages: the window body itself, a toolbar strip on top, Explorer-like lists. */
+:root[data-look="classic"] .page[data-glass] {
+  padding: 0 8px 8px;
+  box-shadow: none;
+  background: var(--c-face) !important;
+}
+:root[data-look="classic"] .page .head {
+  margin: 0 -8px 8px;
+  padding: 4px 8px;
+  min-height: 0;
+  background: var(--c-face);
+  box-shadow: inset 0 -1px var(--c-light), inset 0 -2px var(--c-shadow);
+}
+:root[data-look="classic"] .page .head h1 {
+  margin: 0;
+}
+:root[data-look="classic"] .tile {
+  background: none;
+  box-shadow: none;
+}
+:root[data-look="classic"] .go {
+  display: none !important;
+}
+:root[data-look="classic"] .list:has(> article) {
+  gap: 0;
+  padding: 2px;
+  background: var(--c-field);
+  box-shadow: var(--sunken);
+}
+:root[data-look="classic"] .list > article {
+  border: 0;
+  background: none !important;
+  box-shadow: none;
+}
+:root[data-look="classic"] .list > article button.open {
+  min-height: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-look="classic"] .list > article button.open:is(:hover, :focus-visible) .text {
+  background: var(--c-select);
+  color: var(--c-select-text);
+}
+:root[data-look="classic"] .list > article button.open .tile {
+  width: auto;
+  height: 32px;
+  padding-left: 36px;
+  background: var(--ci-drives) left center / 32px no-repeat;
+  image-rendering: pixelated;
+  font-size: 12px;
+  font-weight: 700;
+}
+:root[data-look="classic"] .list > article button.open .tile * {
+  font-size: 12px;
+  color: var(--c-text);
+}
+:root[data-look="classic"] button.icon {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 2px;
+}
+:root[data-look="classic"] button.icon svg {
+  width: 16px;
+  height: 16px;
+}
+:root[data-look="classic"] .page {
+  max-height: calc(100vh - 87px);
+}
+:root[data-look="classic"] .page::-webkit-scrollbar {
+  width: 16px !important;
+}
+:root[data-look="classic"] .page::-webkit-scrollbar-track {
+  margin: 0 !important;
+  background: repeating-conic-gradient(var(--c-face) 0 25%, var(--c-light) 0 50%) 0 0 / 2px 2px !important;
+}
+:root[data-look="classic"] .page::-webkit-scrollbar-thumb {
+  border: 0 !important;
+  background: var(--c-face) !important;
+  box-shadow: var(--raised) !important;
+}
+:root[data-look="classic"] .tool button.run .tile {
+  margin-right: 2px;
+}
+/* Standard scrollbar-* properties switch Chrome off the ::-webkit-scrollbar styling above. */
+:root[data-look="classic"] * {
+  scrollbar-width: auto !important;
+  scrollbar-color: auto !important;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-thumb,
+:root[data-look="classic"] ::-webkit-scrollbar-track,
+:root[data-look="classic"] .page::-webkit-scrollbar-thumb {
+  border-radius: 0 !important;
+}
+:root[data-look="classic"] {
+  --mono: "Polym Classic", monospace;
+}
+:root[data-look="classic"] .page {
+  overflow-x: hidden;
+}
+:root[data-look="classic"] .avatar-tile,
+:root[data-look="classic"] .avatar {
+  background: var(--c-field) !important;
+  color: var(--c-text) !important;
+  box-shadow: var(--sunken);
+}
+
+/* People list (Gửi file): white list view, one line per person. */
+:root[data-look="classic"] .peers ul {
+  margin: 0;
+  padding: 2px;
+  gap: 0;
+  background: var(--c-field);
+  box-shadow: var(--sunken);
+}
+:root[data-look="classic"] .peers button.row {
+  min-height: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  gap: 6px;
+}
+:root[data-look="classic"] .peers button.row .avatar {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px;
+  font-size: 0 !important;
+  background: var(--ci-account) center / 16px no-repeat !important;
+  image-rendering: pixelated;
+  box-shadow: none;
+}
+:root[data-look="classic"] .peers button.row .who {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  align-items: baseline;
+}
+:root[data-look="classic"] .peers button.row:is(:hover, :focus-visible, [aria-pressed="true"], [aria-current]) {
+  background: var(--c-select);
+  color: var(--c-select-text);
+}
+:root[data-look="classic"] .peers button.row:is(:hover, :focus-visible, [aria-pressed="true"], [aria-current]) * {
+  color: var(--c-select-text) !important;
+}
+
+/* Tabs: raised tabs joined to the body below. */
+:root[data-look="classic"] [role="tablist"] {
+  gap: 0;
+  padding: 2px 2px 0;
+  border: 0;
+  box-shadow: inset 0 -1px var(--c-light);
+}
+:root[data-look="classic"] button[role="tab"] {
+  position: relative;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 2px 10px;
+  border: 0;
+  background: var(--c-face);
+  box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
+}
+:root[data-look="classic"] button[role="tab"][aria-selected="true"] {
+  z-index: 1;
+  margin: 0 -2px -1px;
+  padding: 3px 12px 4px;
+  box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
+}
+:root[data-look="classic"] button[role="tab"]:active:not(:disabled):not([aria-selected="true"]) {
+  box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
+  padding: 2px 10px;
+}
+:root[data-look="classic"] .drop {
+  border: 1px dashed var(--c-shadow);
+  background: var(--c-field);
+  box-shadow: var(--sunken);
+}
+:root[data-look="classic"] .peers button.row .who > * {
+  display: inline;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+:root[data-look="classic"] .peers button.row .who > * + * {
+  color: var(--c-shadow);
+}
+
+/* Nothing moves on hover in the classic look: 011 lifts cards and thumbnails a pixel or two. */
+:root[data-look="classic"] :is(:hover, :focus-within):not(.band),
+:root[data-look="classic"] :is(:hover, :focus-within) *:not(.band) {
+  transform: none !important;
+  translate: none !important;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-thumb:hover {
+  border-width: 0 !important;
+}
+
+/* Pixel icons only line up with the pixel font at 16px on whole pixels. */
+:root[data-look="classic"] svg.lucide {
+  flex: none;
+  width: 16px !important;
+  height: 16px !important;
+}
+:root[data-look="classic"] .tool .tile .icon,
+:root[data-look="classic"] .tool .tile .icon > * {
+  width: 16px !important;
+  height: 16px !important;
+}
+:root[data-look="classic"] :is(button, .w-head) {
+  align-items: center;
+}
+
+/* The pixel font has no bold face; faux bold smears it off the pixel grid. Bold = the glyph drawn twice, 1px apart. */
+:root[data-look="classic"] * {
+  font-synthesis: none;
+}
+:root[data-look="classic"] :is(h1, h2, h3, h4, strong, b, th, legend, .name, .letter, .cname, .start, .tl, .brand, .drive-name) {
+  text-shadow: 1px 0 0 currentColor;
+  letter-spacing: 1px;
+}
+:root[data-look="classic"] .name .access {
+  text-shadow: none;
+  letter-spacing: normal;
+}
+/* Selected rows: everything in them turns white on blue, grey captions included. */
+:root[data-look="classic"] .list > article button.open:is(:hover, :focus-visible) .text * {
+  color: var(--c-select-text) !important;
+}
+:root[data-look="classic"] button.drive:is(:hover, :focus-visible) * {
+  color: var(--c-select-text) !important;
+}
+
+/* One size only: the pixel font sits on the pixel grid at 12px; 13px or 14px from 011 blur it and leave half pixels. */
+/* The start menu band is the one exception: 24px, exactly twice the pixel grid. */
+:root[data-look="classic"] body *:not(svg, svg *, .band, .band *) {
+  font-size: 12px !important;
+  line-height: 16px !important;
+}
+:root[data-look="classic"] .win-buttons .wb {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 0 0 3px;
+}
+:root[data-look="classic"] .win-buttons .wb:active:not(:disabled) {
+  padding: 1px 0 0 4px;
+}
+
+:root[data-look="classic"] .online-btn {
+  height: 22px;
+}
+:root[data-look="classic"] .online-btn .live {
+  width: 8px;
+  height: 8px;
+}
+:root[data-look="classic"] label.toggle {
+  align-items: flex-start;
+}
+:root[data-look="classic"] label.toggle input[type="checkbox"] {
+  margin-top: 2px;
+}
+:root[data-look="classic"] .set-row {
+  min-height: 0;
+  padding: 4px 0 3px;
+}
+:root[data-look="classic"] .taskbar button.task-x,
+:root[data-look="classic"] .taskbar button.task-x:active:not(:disabled) {
+  width: 16px;
+  height: 14px;
+  min-height: 0;
+  padding: 0 0 0 4px;
+}
+:root[data-look="classic"] .taskbar button.task-x:active:not(:disabled) {
+  padding: 1px 0 0 5px;
+}
+:root[data-look="classic"] .taskbar button.task-go {
+  padding: 3px 22px 3px 3px;
+}
+:root[data-look="classic"] .taskbar .task:not(:has(.task-x)) button.task-go {
+  padding-right: 6px;
+}
+:root[data-look="classic"] .taskbar button.task-go:active:not(:disabled),
+:root[data-look="classic"] .taskbar button.task-go[aria-current="page"] {
+  padding: 4px 21px 2px 4px;
+}
+
+/* Pin toggle: just the pin, no bevel or pressed dither; an unpinned tool shows a grey pin on hover. */
+:root[data-look="classic"] .tool button.pin,
+:root[data-look="classic"] .tool button.pin:is(:hover, :active, [aria-pressed]):not(:disabled) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-look="classic"] .tool button.pin[aria-pressed="false"] svg {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* Icon-only buttons sink by 1px when pressed, not by the text buttons' 12px label offset. */
+:root[data-look="classic"] button.icon:not([role="menuitem"]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+:root[data-look="classic"] button.icon:not([role="menuitem"]):active:not(:disabled) {
+  padding: 2px 0 0 2px;
+}
+
+/* Pressed state per kind, so the generic 1px label nudge never meets a button with its own padding. */
+:root[data-look="classic"] button.w-go:active:not(:disabled) {
+  padding: 3px 7px 1px 9px;
+}
+/* List rows (drives, tools, people) and links do not sink: in 98 only real buttons do. */
+:root[data-look="classic"] button.drive:active:not(:disabled) {
+  padding: 2px 6px 2px 2px;
+  box-shadow: none;
+}
+:root[data-look="classic"] .tool button.run:active:not(:disabled) {
+  padding: 1px 4px 1px 26px;
+  box-shadow: none;
+}
+:root[data-look="classic"] .list > article button.open:active:not(:disabled) {
+  padding: 2px 4px;
+  box-shadow: none;
+}
+:root[data-look="classic"] .peers button.row:active:not(:disabled) {
+  padding: 2px 4px;
+  box-shadow: none;
+}
+:root[data-look="classic"] button.link:active:not(:disabled) {
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+:root[data-look="classic"] button[role="tab"]:active:not(:disabled) {
+  padding: 2px 10px;
+  box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
+}
+:root[data-look="classic"] button[role="tab"][aria-selected="true"]:active:not(:disabled) {
+  padding: 3px 12px 4px;
+}
+:root[data-look="classic"] button[role="tab"]:hover:not(:disabled) {
+  box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
+}
+/* Disclosure arrow: points left while closed, down while open (011 rotates it; transforms are off here). */
+:root[data-look="classic"] [aria-expanded="false"] svg.lucide-chevron-down {
+  background-image: var(--ci-left);
+}
+:root[data-look="classic"] [aria-expanded="true"] svg.lucide-chevron-down {
+  background-image: var(--ci-down);
+}
+
+/* 98 check box: the well greys while pressed; focus is a dotted box round the label text, not the box. */
+:root[data-look="classic"] input[type="checkbox"]:active:not(:disabled) {
+  background-color: var(--c-face);
+}
+:root[data-look="classic"] input[type="checkbox"]:focus-visible {
+  outline: none;
+}
+:root[data-look="classic"] label:has(> input[type="checkbox"]:focus-visible) > span {
+  outline: 1px dotted var(--c-text);
+  outline-offset: 0;
+}
+:root[data-look="classic"] label:has(> input[type="checkbox"]) {
+  gap: 6px;
+  cursor: default;
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-unplug) {
+  background-image: var(--ci-offline);
+}

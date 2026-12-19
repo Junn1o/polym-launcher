@@ -113,7 +113,7 @@ impl ToolsView {
             supported: true,
             drive_ready: false,
             ui: UiView {
-                title: "Polym".into(),
+                title: "Flow".into(),
                 accent: polym_toolcfg::DEFAULT_ACCENT.into(),
                 announcement: String::new(),
             },

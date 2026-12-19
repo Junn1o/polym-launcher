@@ -9,7 +9,7 @@ describe("rename errors", () => {
     ["RENAME_ELEVATION_BLOCKED", "Không thể yêu cầu quyền quản trị trên máy này", true],
     ["RENAME_DOMAIN_JOINED", "Máy này do bộ phận IT quản lý tên. Hãy liên hệ IT", false],
     ["RENAME_FAILED", "Chưa đổi được tên máy. Hãy thử lại hoặc gửi thông tin cho admin", true],
-    ["RENAME_HELPER_MISSING", "Thiếu thành phần đổi tên máy. Hãy cài lại Polym", false],
+    ["RENAME_HELPER_MISSING", "Thiếu thành phần đổi tên máy. Hãy cài lại Flow", false],
   ] as const;
 
   it.each(table)("%s", (code, text, retry) => {

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   DEFAULT_APPEARANCE,
+  FRAME,
   TRANSPARENT_CLEAR,
   TRANSPARENT_PANE_OPACITY,
   decideMode,
@@ -11,10 +12,14 @@ import {
 
 const ok: Env = { webgl: true, forcedColors: false, reducedTransparency: false };
 const caps = { transparent_backdrop: true, transparency_effects: true };
-const glass = DEFAULT_APPEARANCE;
+const glass = { ...DEFAULT_APPEARANCE, mode: "glass" as const, motion: "system" as const };
 
 describe("decideMode", () => {
-  it("defaults to glass on a capable machine", () => {
+  it("defaults to classic", () => {
+    expect(DEFAULT_APPEARANCE).toMatchObject({ mode: "classic", motion: "off" });
+  });
+
+  it("keeps glass on a capable machine", () => {
     expect(decideMode(glass, ok, caps)).toEqual({ mode: "glass" });
   });
 
@@ -37,28 +42,49 @@ describe("decideMode", () => {
   });
 });
 
+describe("classic", () => {
+  const classic = { ...glass, mode: "classic" as const };
+  it("is never pushed to flat by the machine", () => {
+    const blocked = { webgl: false, forcedColors: true, reducedTransparency: true };
+    expect(decideMode(classic, ok, caps)).toEqual({ mode: "classic" });
+    expect(decideMode(classic, blocked, { ...caps, transparency_effects: false }, true)).toEqual({ mode: "classic" });
+  });
+
+  it("keeps blur and wallpaper for a later switch back to glass", () => {
+    expect(sanitize({ ...classic, blur: 12, wallpaper: "bien" }, ["nui", "bien"])).toEqual({
+      ...classic,
+      blur: 12,
+      wallpaper: "bien",
+    });
+  });
+
+  it("draws its own frame in every style", () => {
+    expect(FRAME).toEqual({ glass: "custom", flat: "custom", classic: "custom" });
+  });
+});
+
 describe("sanitize", () => {
   const scenes = ["nui", "bien"];
   it("cleans unknown values", () => {
     expect(sanitize(null, scenes)).toEqual(DEFAULT_APPEARANCE);
     expect(sanitize({ mode: "neon" as never, blur: 99, wallpaper: "moon" }, scenes)).toEqual({
-      mode: "glass",
+      mode: "classic",
       blur: 40,
       wallpaper: "nui",
-      motion: "system",
+      motion: "off",
       theme: "system",
     });
     expect(sanitize({ mode: "flat", blur: -4, wallpaper: "transparent" }, scenes)).toEqual({
       mode: "flat",
       blur: 0,
       wallpaper: "transparent",
-      motion: "system",
+      motion: "off",
       theme: "system",
     });
     expect(sanitize({ wallpaper: "bien" }, scenes).wallpaper).toBe("bien");
     expect(sanitize({ wallpaper: "none" }, scenes).wallpaper).toBe("none");
     expect(sanitize({ motion: "on" }, scenes).motion).toBe("on");
-    expect(sanitize({ motion: "fast" as never }, scenes).motion).toBe("system");
+    expect(sanitize({ motion: "fast" as never }, scenes).motion).toBe("off");
     expect(sanitize({ theme: "light" }, scenes).theme).toBe("light");
     expect(sanitize({ theme: "sepia" as never }, scenes).theme).toBe("system");
   });

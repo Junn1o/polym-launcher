@@ -1,6 +1,6 @@
-import type { Appearance, AppearanceCaps, Motion, Theme } from "./ipc";
+import type { Appearance, AppearanceCaps, Mode, Motion, Theme } from "./ipc";
 
-export const DEFAULT_APPEARANCE: Appearance = { mode: "glass", blur: 0, wallpaper: "nui", motion: "system", theme: "system" };
+export const DEFAULT_APPEARANCE: Appearance = { mode: "classic", blur: 0, wallpaper: "nui", motion: "off", theme: "system" };
 export const MAX_BLUR = 40;
 export const TRANSPARENT = "transparent";
 export const NO_IMAGE = "none";
@@ -9,7 +9,10 @@ export type Env = { webgl: boolean; forcedColors: boolean; reducedTransparency: 
 
 export type FlatReason = "user" | "no-gpu" | "high-contrast" | "reduced-transparency" | "broken";
 
-export type Decision = { mode: "glass" } | { mode: "flat"; reason: FlatReason };
+export type Decision = { mode: "glass" } | { mode: "flat"; reason: FlatReason } | { mode: "classic" };
+
+// "native" puts the OS window frame back for that style (specs/012 research R2, option B).
+export const FRAME: Record<Mode, "custom" | "native"> = { glass: "custom", flat: "custom", classic: "custom" };
 
 // Why the machine cannot show glass, whatever the user picked (spec FR-008); null when it can.
 export function machineBlock(env: Env, caps: AppearanceCaps, broken: boolean): Exclude<FlatReason, "user"> | null {
@@ -21,6 +24,7 @@ export function machineBlock(env: Env, caps: AppearanceCaps, broken: boolean): E
 }
 
 export function decideMode(a: Appearance, env: Env, caps: AppearanceCaps, broken = false): Decision {
+  if (a.mode === "classic") return { mode: "classic" };
   const block = machineBlock(env, caps, broken);
   if (block) return { mode: "flat", reason: block };
   if (a.mode === "flat") return { mode: "flat", reason: "user" };
@@ -42,11 +46,11 @@ export const TRANSPARENT_PANE_OPACITY = 70;
 export const TRANSPARENT_CLEAR = 0;
 
 export function sanitize(a: Partial<Appearance> | null | undefined, scenes: string[]): Appearance {
-  const mode = a?.mode === "flat" ? "flat" : "glass";
+  const mode: Mode = a?.mode === "glass" || a?.mode === "flat" || a?.mode === "classic" ? a.mode : DEFAULT_APPEARANCE.mode;
   const blur = Math.min(MAX_BLUR, Math.max(0, Math.round(Number(a?.blur) || 0)));
   const w = a?.wallpaper ?? "";
   const wallpaper = w === TRANSPARENT || w === NO_IMAGE || scenes.includes(w) ? w : DEFAULT_APPEARANCE.wallpaper;
-  const motion: Motion = a?.motion === "on" || a?.motion === "off" ? a.motion : "system";
+  const motion: Motion = a?.motion === "system" || a?.motion === "on" || a?.motion === "off" ? a.motion : DEFAULT_APPEARANCE.motion;
   const theme: Theme = a?.theme === "light" || a?.theme === "dark" ? a.theme : "system";
   return { mode, blur, wallpaper, motion, theme };
 }

@@ -269,7 +269,7 @@ pub fn parse(src: &str) -> Result<ToolConfig, Vec<LineError>> {
 
     Ok(ToolConfig {
         ui: Ui {
-            title: raw.ui.title.clone().unwrap_or_else(|| "Polym".into()),
+            title: raw.ui.title.clone().unwrap_or_else(|| "Flow".into()),
             accent,
             announcement: raw.ui.announcement.clone().unwrap_or_default(),
             home_pinned: raw.ui.home_pinned.clone(),
