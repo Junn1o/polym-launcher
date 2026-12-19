@@ -1,0 +1,390 @@
+/* Classic look (specs/012 contracts/classic-ui.md). Every rule is scoped to :root[data-look="classic"]. */
+
+@font-face {
+  font-family: "Polym Classic";
+  src: url("../assets/fonts/classic.woff2") format("woff2");
+  font-display: block;
+}
+
+:root[data-look="classic"] {
+  --c-face: #c0c0c0;
+  --c-light: #ffffff;
+  --c-hi2: #dfdfdf;
+  --c-shadow: #808080;
+  --c-dark: #000000;
+  --c-field: #ffffff;
+  --c-text: #000000;
+  --c-ink: #000000;
+  --c-select: #000080;
+  --c-select-text: #ffffff;
+  --c-title-a: #000080;
+  --c-title-b: #1060a8;
+  --c-title-off-a: #606060;
+  --c-title-off-b: #808080;
+  --c-tip: #ffffe1;
+  --c-tip-text: #000000;
+
+  --raised:
+    inset -1px -1px var(--c-dark), inset 1px 1px var(--c-light), inset -2px -2px var(--c-shadow),
+    inset 2px 2px var(--c-hi2);
+  --pressed:
+    inset -1px -1px var(--c-light), inset 1px 1px var(--c-dark), inset -2px -2px var(--c-hi2),
+    inset 2px 2px var(--c-shadow);
+  --sunken:
+    inset -1px -1px var(--c-light), inset 1px 1px var(--c-shadow), inset -2px -2px var(--c-hi2),
+    inset 2px 2px var(--c-dark);
+  --etched: inset -1px -1px var(--c-light), inset 1px 1px var(--c-shadow), inset -2px -2px var(--c-shadow),
+    inset 2px 2px var(--c-light);
+
+  /* 011 tokens mapped onto the classic palette so untouched components already read right. */
+  --bg: var(--c-face);
+  --panel: var(--c-face);
+  --text: var(--c-text);
+  --muted: color-mix(in srgb, var(--c-text) 72%, var(--c-face));
+  --border: var(--c-shadow);
+  --hover: var(--c-face);
+  --tile: var(--c-face);
+  --radius: 0;
+  --link: var(--c-select);
+  --ok: #006400;
+  --err: #a00000;
+  --warn: #7a5200;
+  --ok-bg: var(--c-face);
+  --err-bg: var(--c-face);
+  --warn-bg: var(--c-face);
+  --neutral-bg: var(--c-face);
+  --press: none;
+  --press-card: none;
+
+  color-scheme: light;
+  font-family: "Polym Classic", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+:root[data-look="classic"][data-theme="dark"] {
+  --c-face: #3a3a3a;
+  --c-light: #5c5c5c;
+  --c-hi2: #4a4a4a;
+  --c-shadow: #1e1e1e;
+  --c-dark: #000000;
+  --c-field: #202020;
+  --c-text: #ececec;
+  --c-select: #2a4a8a;
+  --c-title-a: #0a246a;
+  --c-title-b: #2a5aa0;
+  --c-title-off-a: #2a2a2a;
+  --c-title-off-b: #444444;
+  --c-tip: #3a3a20;
+  --c-tip-text: #ececec;
+  --ok: #6fd08c;
+  --err: #ff9a9a;
+  --warn: #e8c060;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look="classic"]:not([data-theme="light"]) {
+    --c-face: #3a3a3a;
+    --c-light: #5c5c5c;
+    --c-hi2: #4a4a4a;
+    --c-shadow: #1e1e1e;
+    --c-dark: #000000;
+    --c-field: #202020;
+    --c-text: #ececec;
+    --c-select: #2a4a8a;
+    --c-title-a: #0a246a;
+    --c-title-b: #2a5aa0;
+    --c-title-off-a: #2a2a2a;
+    --c-title-off-b: #444444;
+    --c-tip: #3a3a20;
+    --c-tip-text: #ececec;
+    --ok: #6fd08c;
+    --err: #ff9a9a;
+    --warn: #e8c060;
+    color-scheme: dark;
+  }
+}
+
+:root[data-look="classic"] body {
+  background: var(--c-face);
+}
+
+/* No scene, no glass layers, no fade strip. */
+:root[data-look="classic"] .lg-fade-top {
+  display: none !important;
+}
+
+:root[data-look="classic"] :is(h1, h2, h3) {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+:root[data-look="classic"] h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+/* Buttons: raised bevel, pressed = bevel flipped and label nudged 1px. */
+:root[data-look="classic"] button:not([role="menuitem"]) {
+  min-height: 23px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-face);
+  color: var(--c-text);
+  box-shadow: var(--raised);
+  transition: none;
+  filter: none;
+}
+:root[data-look="classic"] button:not([role="menuitem"]):hover:not(:disabled) {
+  background: var(--c-face);
+  box-shadow: var(--raised);
+  filter: none;
+}
+:root[data-look="classic"] button:not([role="menuitem"]):active:not(:disabled),
+:root[data-look="classic"] button:not([role="menuitem"])[aria-pressed="true"],
+:root[data-look="classic"] button:not([role="menuitem"])[aria-current="page"] {
+  box-shadow: var(--pressed);
+  padding: 4px 11px 2px 13px;
+  transform: none;
+}
+:root[data-look="classic"] button:not([role="menuitem"])[aria-pressed="true"]:not(:active) {
+  background: repeating-conic-gradient(var(--c-face) 0 25%, var(--c-light) 0 50%) 0 0 / 2px 2px;
+}
+/* Default button: one extra black ring, as Enter triggers it. */
+:root[data-look="classic"] button.primary,
+:root[data-look="classic"] button.primary:hover:not(:disabled) {
+  background: var(--c-face);
+  color: var(--c-text);
+  box-shadow: 0 0 0 1px var(--c-dark), var(--raised);
+}
+:root[data-look="classic"] button.primary:active:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--c-dark), inset 0 0 0 1px var(--c-shadow);
+}
+:root[data-look="classic"] button:not([role="menuitem"]):disabled {
+  opacity: 1;
+  color: var(--c-shadow);
+  text-shadow: 1px 1px var(--c-light);
+  cursor: default;
+}
+:root[data-look="classic"] button.link,
+:root[data-look="classic"] button.link:hover:not(:disabled) {
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+}
+
+/* Fields: sunken, white well. */
+:root[data-look="classic"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  min-height: 21px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-field);
+  color: var(--c-text);
+  box-shadow: var(--sunken);
+  font: inherit;
+  outline: none;
+}
+:root[data-look="classic"] :is(input, select, textarea):disabled {
+  background: var(--c-face);
+  color: var(--c-shadow);
+}
+:root[data-look="classic"] ::selection {
+  background: var(--c-select);
+  color: var(--c-select-text);
+}
+
+/* Switch becomes a 13px check box with a pixel tick. */
+:root[data-look="classic"] input[type="checkbox"][role="switch"],
+:root[data-look="classic"] input[type="checkbox"] {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  min-width: 13px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-field);
+  box-shadow: var(--sunken);
+  transition: none;
+}
+:root[data-look="classic"] input[type="checkbox"]::before {
+  content: none;
+}
+:root[data-look="classic"] input[type="checkbox"]:checked {
+  background:
+    no-repeat center / 7px 7px
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M6 0h1v3H6zM5 1h1v3H5zM4 2h1v3H4zM3 3h1v3H3zM2 4h1v3H2zM1 3h1v3H1zM0 2h1v3H0z'/%3E%3C/svg%3E"),
+    var(--c-field);
+}
+:root[data-look="classic"][data-theme="dark"] input[type="checkbox"]:checked {
+  filter: invert(1) hue-rotate(180deg);
+}
+:root[data-look="classic"] input[type="checkbox"]:disabled {
+  background-color: var(--c-face);
+}
+
+/* Range slider: groove + raised thumb. */
+:root[data-look="classic"] input[type="range"] {
+  appearance: none;
+  height: 21px;
+  background: none;
+}
+:root[data-look="classic"] input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  box-shadow: var(--sunken);
+  background: var(--c-face);
+}
+:root[data-look="classic"] input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 11px;
+  height: 21px;
+  margin-top: -9px;
+  background: var(--c-face);
+  box-shadow: var(--raised);
+  border-radius: 0;
+}
+
+/* Progress: separated blue blocks in a sunken well. */
+:root[data-look="classic"] progress {
+  appearance: none;
+  height: 16px;
+  border: 0;
+  padding: 2px;
+  background: var(--c-face);
+  box-shadow: var(--sunken);
+}
+:root[data-look="classic"] progress::-webkit-progress-bar {
+  background: transparent;
+}
+:root[data-look="classic"] progress::-webkit-progress-value {
+  background: repeating-linear-gradient(90deg, var(--c-select) 0 8px, transparent 8px 10px);
+}
+
+/* Focus: dotted ring drawn 3px inside the control. */
+:root[data-look="classic"] :focus-visible {
+  outline: 1px dotted var(--c-text);
+  outline-offset: -4px;
+}
+:root[data-look="classic"] :is(input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: var(--sunken);
+}
+
+/* Scrollbars: 16px, dithered track, raised thumb and arrow buttons. */
+:root[data-look="classic"] ::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-track {
+  background: repeating-conic-gradient(var(--c-face) 0 25%, var(--c-light) 0 50%) 0 0 / 2px 2px;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-thumb {
+  background: var(--c-face);
+  box-shadow: var(--raised);
+  border: 0;
+  border-radius: 0;
+}
+:root[data-look="classic"] ::-webkit-scrollbar-corner {
+  background: var(--c-face);
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-color: var(--c-face);
+  background-repeat: no-repeat;
+  background-position: center;
+  box-shadow: var(--raised);
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:active {
+  box-shadow: var(--pressed);
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0z'/%3E%3C/svg%3E");
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h1v1H0zM1 2h1v3H1zM2 1h1v5H2zM3 0h1v7H3z'/%3E%3C/svg%3E");
+}
+:root[data-look="classic"] ::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
+}
+:root[data-look="classic"][data-theme="dark"] ::-webkit-scrollbar-button:single-button {
+  filter: invert(1);
+}
+
+/* Tooltip-like notices. */
+:root[data-look="classic"] [role="tooltip"] {
+  background: var(--c-tip);
+  color: var(--c-tip-text);
+  border: 1px solid var(--c-dark);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Window buttons on the classic title bar: 16x14 raised squares. */
+:root[data-look="classic"] .win-buttons {
+  gap: 0;
+}
+:root[data-look="classic"] .win-buttons .wb {
+  width: 16px;
+  height: 14px;
+  min-height: 0;
+  padding: 0;
+  color: var(--c-ink);
+  background: var(--c-face);
+  box-shadow: var(--raised);
+}
+:root[data-look="classic"] .win-buttons .wb:hover:not(:disabled) {
+  background: var(--c-face);
+  color: var(--c-ink);
+}
+:root[data-look="classic"] .win-buttons .wb:active:not(:disabled) {
+  box-shadow: var(--pressed);
+  padding: 1px 0 0 1px;
+}
+:root[data-look="classic"] .win-buttons .wb.close {
+  margin-left: 2px;
+}
+
+/* The whole window is one raised classic window. */
+:root[data-look="classic"] body {
+  min-height: 100vh;
+  box-shadow: var(--raised);
+}
+
+/* Content blocks become etched group boxes; pops become dialog windows. */
+:root[data-look="classic"] [data-glass="pane"] {
+  border: 0;
+  border-radius: 0;
+  background: var(--c-face);
+  box-shadow: var(--etched);
+  backdrop-filter: none;
+}
+:root[data-look="classic"] [data-glass="pop"] {
+  border: 0;
+  border-radius: 0;
+  background: var(--c-face);
+  color: var(--c-text);
+  box-shadow: var(--raised), 2px 2px 0 rgb(0 0 0 / 0.35);
+  backdrop-filter: none;
+}
+:root[data-look="classic"] main.outer {
+  margin: 8px;
+  padding: 16px 18px;
+}
+/* Room for the fixed taskbar. */
+:root[data-look="classic"] body {
+  padding-bottom: 30px;
+}

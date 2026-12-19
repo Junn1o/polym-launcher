@@ -1,0 +1,217 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import ClassicMenu, { type MenuEntry } from "./ClassicMenu.svelte";
+  import { iconSvg } from "../lib/classicIcons";
+  import { ipc, type Tone } from "../lib/ipc";
+  import { PAGE_LABELS } from "../lib/nav";
+  import { screen } from "../lib/screen.svelte";
+
+  let {
+    tone,
+    text,
+    drives = null,
+    version = null,
+    onupdate = null,
+    onfix = null,
+  }: {
+    tone: Tone;
+    text: string;
+    drives?: { tone: Tone; text: string } | null;
+    version?: string | null;
+    onupdate?: (() => void) | null;
+    onfix?: (() => void) | null;
+  } = $props();
+
+  let open = $state(false);
+  let startBtn = $state<HTMLButtonElement>();
+  let clock = $state("");
+
+  const go = (id: Parameters<NonNullable<typeof screen.go>>[0]) => () => screen.go?.(id);
+  const entries = $derived<MenuEntry[]>([
+    ...screen.items
+      .filter((i) => i.on)
+      .map((i) => ({ label: i.label, icon: i.classicIcon, dot: i.dot, current: screen.page === i.id, run: go(i.id) })),
+    ...(screen.go
+      ? [{ label: PAGE_LABELS.account, icon: "account" as const, current: screen.page === "account", run: go("account") }]
+      : []),
+    ...(screen.go ? ["separator" as const] : []),
+    { label: "Thoát", run: () => void ipc.appQuit() },
+  ]);
+  const current = $derived(screen.items.find((i) => i.id === screen.page));
+  const tray = $derived([text, drives?.text, version ? `Phiên bản ${version}` : ""].filter(Boolean).join("\n"));
+
+  // Minute ticks only: the idle window repaints once a minute at most (FR-018).
+  onMount(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const tickClock = () => {
+      const now = new Date();
+      clock = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      t = setTimeout(tickClock, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+    };
+    tickClock();
+    return () => clearTimeout(t);
+  });
+</script>
+
+<div class="taskbar" role="toolbar" aria-label="Thanh tác vụ">
+  <div class="start-wrap">
+    <button
+      class="start"
+      bind:this={startBtn}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-pressed={open}
+      onclick={() => (open = !open)}
+    >
+      <span class="ti" aria-hidden="true">{@html iconSvg("logo")}</span>Polym
+    </button>
+    {#if open}
+      <div class="start-menu" class:banded={entries.length > 3}>
+        {#if entries.length > 3}<span class="band" aria-hidden="true">Polym</span>{/if}
+        <ClassicMenu
+          {entries}
+          label="Menu Polym"
+          big
+          onclose={(refocus) => {
+            open = false;
+            if (refocus) startBtn?.focus();
+          }}
+        />
+      </div>
+    {/if}
+  </div>
+  <span class="grip" aria-hidden="true"></span>
+  {#if current}
+    <button class="task" aria-current="page" title={current.label}>
+      <span class="ti" aria-hidden="true">{@html iconSvg(current.classicIcon)}</span><span class="tl">{current.label}</span>
+    </button>
+  {:else if screen.page === "account"}
+    <button class="task" aria-current="page" title={PAGE_LABELS.account}>
+      <span class="ti" aria-hidden="true">{@html iconSvg("account")}</span><span class="tl">{PAGE_LABELS.account}</span>
+    </button>
+  {/if}
+  <div class="tray" title={tray}>
+    {#if tone === "error" && onfix}<button class="fix" onclick={onfix}>Sửa giúp tôi</button>{/if}
+    {#if onupdate}<button class="tray-btn" onclick={onupdate} title="Có bản mới">Có bản mới</button>{/if}
+    <span class="ti" role="img" aria-label={text}>{@html iconSvg(tone === "ok" ? "online" : "offline")}</span>
+    {#if drives?.tone === "error"}
+      <span class="ti" role="img" aria-label={drives.text}>{@html iconSvg("warning")}</span>
+    {/if}
+    <span class="sr-only">{text}{drives ? `. ${drives.text}` : ""}</span>
+    <span class="clock">{clock}</span>
+  </div>
+</div>
+
+<style>
+  .taskbar {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 2px;
+    background: var(--c-face);
+    box-shadow: inset 0 1px var(--c-hi2), inset 0 2px var(--c-light);
+  }
+  .start-wrap {
+    position: relative;
+  }
+  .start {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 22px;
+    min-height: 0;
+    padding: 2px 6px 2px 3px;
+    font-weight: 700;
+  }
+  .start-menu {
+    position: absolute;
+    bottom: 26px;
+    left: 0;
+    display: flex;
+  }
+  .start-menu :global(.cmenu) {
+    position: relative;
+  }
+  .banded :global(.cmenu) {
+    padding-left: 25px;
+  }
+  .band {
+    position: absolute;
+    z-index: 41;
+    left: 3px;
+    top: 3px;
+    bottom: 3px;
+    width: 21px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 6px;
+    background: linear-gradient(0deg, var(--c-title-a), var(--c-title-b));
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    pointer-events: none;
+  }
+  .grip {
+    width: 3px;
+    height: 20px;
+    box-shadow: inset 1px 0 var(--c-light), inset -1px 0 var(--c-shadow);
+  }
+  .task {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    width: 160px;
+    min-width: 0;
+    height: 22px;
+    min-height: 0;
+    padding: 2px 6px 2px 3px;
+    font-weight: 700;
+  }
+  .tl {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .ti {
+    display: grid;
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .tray {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    margin-left: auto;
+    padding: 0 6px 0 4px;
+    box-shadow: inset -1px -1px var(--c-light), inset 1px 1px var(--c-shadow);
+  }
+  .tray-btn,
+  .fix {
+    height: 18px;
+    min-height: 0;
+    padding: 0 6px;
+  }
+  .clock {
+    min-width: 34px;
+    text-align: right;
+  }
+  @media (max-width: 719px) {
+    .task {
+      width: auto;
+    }
+    .tl {
+      display: none;
+    }
+  }
+</style>

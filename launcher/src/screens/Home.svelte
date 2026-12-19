@@ -18,7 +18,8 @@
   import NewPasswordForm from "../components/NewPasswordForm.svelte";
   import ToolGrid from "../components/ToolGrid.svelte";
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
-  import { navItems, type PageId } from "../lib/nav";
+  import { PAGE_LABELS, navItems, type PageId } from "../lib/nav";
+  import { screen } from "../lib/screen.svelte";
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { loadOnline, online } from "../lib/online.svelte";
   import { markSeen, runs } from "../lib/runs.svelte";
@@ -254,6 +255,19 @@
   );
 
   $effect(() => {
+    screen.items = items;
+    screen.page = page;
+    screen.name = PAGE_LABELS[page];
+    screen.go = (id) => (page = id);
+  });
+  $effect(() => () => {
+    screen.items = [];
+    screen.page = null;
+    screen.go = null;
+    screen.refresh = null;
+  });
+
+  $effect(() => {
     if (!snapshot.approve_menu && page === "approve") page = "home";
     if (!drives && page === "drives") page = "home";
     if (!tools?.supported && page === "tools") page = "home";
@@ -274,6 +288,7 @@
 {/snippet}
 
 <div class="shell">
+  {#if look.decision.mode !== "classic"}
   <nav
     class="side"
     data-glass="nav"
@@ -309,6 +324,7 @@
       <span class="nav-label">{userName}</span>
     </button>
   </nav>
+  {/if}
   <main class="main">
     {#if tools?.supported && unseen.length > 0}
     <section class="alerts" data-glass="pane">
@@ -421,6 +437,10 @@
                     <button aria-pressed={look.appearance.mode === "flat"} onclick={() => setAppearance({ mode: "flat" })}
                       >Phẳng</button
                     >
+                    <button
+                      aria-pressed={look.appearance.mode === "classic"}
+                      onclick={() => setAppearance({ mode: "classic" })}>Cổ điển</button
+                    >
                   </div>
                 </div>
                 {#if machineFlat}<p class="muted small indent">{BLOCK_TEXT[machineFlat]}</p>{/if}
@@ -435,39 +455,43 @@
                     {/each}
                   </div>
                 </div>
-                <label class="set-row">
-                  <span class="set-label">Độ mờ</span>
-                  <span class="range">
-                    <input
-                      class="lg-range"
-                      type="range"
-                      min="0"
-                      max={MAX_BLUR}
-                      value={look.appearance.blur}
-                      disabled={!isGlass}
-                      onchange={(e) => setAppearance({ blur: Number(e.currentTarget.value) })}
-                    />
-                    <span class="muted">{look.appearance.blur}</span>
-                  </span>
-                </label>
-                <div class="set-row top">
-                  <span class="set-label">Nền</span>
-                  <div class="swatches" role="group" aria-label="Hình nền">
-                    {#each walls as [id, label] (id)}
-                      {@const off = !isGlass || (id === TRANSPARENT && !look.caps.transparent_backdrop)}
-                      <button
-                        class="swatch"
-                        aria-pressed={look.appearance.wallpaper === id}
-                        disabled={off}
-                        title={id === TRANSPARENT && !look.caps.transparent_backdrop ? TRANSPARENT_BLOCK_TEXT : label}
-                        onclick={() => setAppearance({ wallpaper: id })}
-                      >
-                        <span class="thumb {id === NO_IMAGE ? 'none' : id === TRANSPARENT ? 'clear' : ''}" style:background-image={thumb(id)}></span>
-                        <span class="swatch-label">{label}</span>
-                      </button>
-                    {/each}
+                {#if look.appearance.mode === "classic"}
+                  <p class="muted small indent">Độ mờ và Nền không dùng với kiểu Cổ điển.</p>
+                {:else}
+                  <label class="set-row">
+                    <span class="set-label">Độ mờ</span>
+                    <span class="range">
+                      <input
+                        class="lg-range"
+                        type="range"
+                        min="0"
+                        max={MAX_BLUR}
+                        value={look.appearance.blur}
+                        disabled={!isGlass}
+                        onchange={(e) => setAppearance({ blur: Number(e.currentTarget.value) })}
+                      />
+                      <span class="muted">{look.appearance.blur}</span>
+                    </span>
+                  </label>
+                  <div class="set-row top">
+                    <span class="set-label">Nền</span>
+                    <div class="swatches" role="group" aria-label="Hình nền">
+                      {#each walls as [id, label] (id)}
+                        {@const off = !isGlass || (id === TRANSPARENT && !look.caps.transparent_backdrop)}
+                        <button
+                          class="swatch"
+                          aria-pressed={look.appearance.wallpaper === id}
+                          disabled={off}
+                          title={id === TRANSPARENT && !look.caps.transparent_backdrop ? TRANSPARENT_BLOCK_TEXT : label}
+                          onclick={() => setAppearance({ wallpaper: id })}
+                        >
+                          <span class="thumb {id === NO_IMAGE ? 'none' : id === TRANSPARENT ? 'clear' : ''}" style:background-image={thumb(id)}></span>
+                          <span class="swatch-label">{label}</span>
+                        </button>
+                      {/each}
+                    </div>
                   </div>
-                </div>
+                {/if}
                 <div class="set-row">
                   <span class="set-label">Chuyển động</span>
                   <div class="lg-seg seg" role="group" aria-label="Chuyển động">

@@ -57,12 +57,12 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 - [X] T009 Tách danh sách màn từ `launcher/src/screens/Home.svelte` sang `launcher/src/lib/nav.ts` (data-model.md
   `Mục điều hướng`: id, label, icon, classicIcon, điều kiện on, dot; thêm `account`); `Home.svelte` dùng lại, rail không
   đổi hành vi
-- [ ] T010 Khung tự vẽ cho cả ba kiểu (FR-019, FR-019b): `decorations: false` trong
+- [X] T010 Khung tự vẽ cho cả ba kiểu (FR-019, FR-019b): `decorations: false` trong
   `launcher/src-tauri/tauri.conf.json` và `launcher/src-tauri/tauri.windows.conf.json`; quyền `core:window:*` theo
   window-frame.md trong `launcher/src-tauri/capabilities/main.json` và `main.json.in`
-- [ ] T011 Tạo `launcher/src/components/WindowButtons.svelte` (Thu nhỏ, Phóng to/Thu về theo `isMaximized` + `onResized`,
+- [X] T011 Tạo `launcher/src/components/WindowButtons.svelte` (Thu nhỏ, Phóng to/Thu về theo `isMaximized` + `onResized`,
   Đóng → `close()`), `aria-label` tiếng Việt, kiểu 011 (lucide, Đóng hover đỏ)
-- [ ] T012 Sửa `launcher/src/components/StatusBar.svelte`: khi `frame === "custom"` thêm `data-tauri-drag-region` cho
+- [X] T012 Sửa `launcher/src/components/StatusBar.svelte`: khi `frame === "custom"` thêm `data-tauri-drag-region` cho
   vùng nền (không cho nút/link) và `WindowButtons` ở phải; thanh vẫn `sticky` như 011
 - [ ] T013 Nếu T002 cho thấy Fedora cần: thêm cờ data-model.md `Caps.native_resize` vào `Caps` trong
   `launcher/src-tauri/src/appearance.rs` (Windows `true`, khác `false`; hiến chương IX: quyết định nền tảng nằm ở Rust),
@@ -83,21 +83,21 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 **Independent Test**: quickstart #1–#3, #10–#12.
 
-- [ ] T015 [US1] Mục Giao diện trong `launcher/src/screens/Home.svelte`: thêm "Cổ điển" vào Kiểu; khi chọn thì ẩn Độ mờ
+- [X] T015 [US1] Mục Giao diện trong `launcher/src/screens/Home.svelte`: thêm "Cổ điển" vào Kiểu; khi chọn thì ẩn Độ mờ
   và Nền kèm chú thích "Không dùng với kiểu Cổ điển" (FR-016, giữ data-model.md `Appearance.blur`,
   `Appearance.wallpaper`)
-- [ ] T016 [US1] Tạo `launcher/src/styles/classic.css` (import trong `launcher/src/main.ts` sau `app.css`):
+- [X] T016 [US1] Tạo `launcher/src/styles/classic.css` (import trong `launcher/src/main.ts` sau `app.css`):
   `@font-face` từ T001 + font thay thế, token sáng/tối theo `specs/012-win98-theme/contracts/classic-ui.md` chọn theo
   data-model.md `Appearance.theme` (qua `data-theme` + `prefers-color-scheme` như 011), nền
   `--c-face`, tắt nền cảnh/kính; mọi luật có tiền tố `:root[data-look="classic"]`
-- [ ] T017 [US1] Trong `launcher/src/styles/classic.css`: nút (nổi khối, nhấn đảo viền, nút mặc định viền đậm), ô
+- [X] T017 [US1] Trong `launcher/src/styles/classic.css`: nút (nổi khối, nhấn đảo viền, nút mặc định viền đậm), ô
   nhập/select/textarea lõm, công tắc `role="switch"` thành ô chọn vuông, thanh tiến trình khối, chú thích nền vàng
 - [ ] T018 [US1] Trong `launcher/src/styles/classic.css`: `data-glass="pane"` thành khung nhóm (tiêu đề `h2`/`.w-head`
   cắt viền), thẻ con `--tile`, tab nối thân (Gửi file, Đang chạy), thanh cuộn 16 px kiểu cổ điển
 - [ ] T019 [US1] Hộp thoại kiểu cổ điển cho `data-glass="pop"`: thanh tiêu đề xanh + nút Đóng (tái dùng icon T003), nút
   đáy phải, Enter = nút mặc định, Esc = Hủy, trong `launcher/src/components/ConfirmDialog.svelte`,
   `UpdateDialog.svelte`, `OfferDialog.svelte` và `launcher/src/styles/classic.css` (không đổi chữ/hành vi ở glass/flat)
-- [ ] T020 [US1] Thanh tiêu đề ở Cổ điển trong `launcher/src/components/StatusBar.svelte`: gradient `--c-title`, icon
+- [X] T020 [US1] Thanh tiêu đề ở Cổ điển trong `launcher/src/components/StatusBar.svelte`: gradient `--c-title`, icon
   Polym 16 px + "Polym – <tên màn>" (tên từ `launcher/src/lib/nav.ts`; luồng ngoài theo `snapshot.state`), nút cửa sổ
   nổi khối 16×14
 - [ ] T021 [US1] Màn luồng ngoài và màn chính: rà từng file trong `launcher/src/screens/` qua chrome-devtools
@@ -116,18 +116,18 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 **Independent Test**: quickstart #7, #8, #16.
 
-- [ ] T023 [P] [US2] Lệnh `app_quit` (gọi `app.exit(0)` như mục "Thoát" của khay) trong
+- [X] T023 [P] [US2] Lệnh `app_quit` (gọi `app.exit(0)` như mục "Thoát" của khay) trong
   `launcher/src-tauri/src/commands.rs`, đăng ký ở `launcher/src-tauri/src/main.rs`, thêm vào `launcher/src/lib/ipc.ts`
-- [ ] T024 [US2] Tạo `launcher/src/components/StartMenu.svelte`: dải dọc chữ "Polym", mục từ `launcher/src/lib/nav.ts`
+- [X] T024 [US2] Tạo `launcher/src/components/StartMenu.svelte`: dải dọc chữ "Polym", mục từ `launcher/src/lib/nav.ts`
   (chỉ mục `on`, có chấm `dot`), gạch ngang, "Thoát" → `app_quit`; `role="menu"`, ↑↓ Home End Enter Esc, bấm ngoài
   đóng, focus trả về nút; chuyển động mở menu theo data-model.md `Appearance.motion` (tắt khi `data-reduce-motion`)
-- [ ] T025 [US2] Tạo `launcher/src/components/Taskbar.svelte`: nút "Polym" (mở StartMenu), nút màn đang mở (lún,
+- [X] T025 [US2] Tạo `launcher/src/components/Taskbar.svelte`: nút "Polym" (mở StartMenu), nút màn đang mở (lún,
   `aria-current="page"`), vùng thông báo: icon kết nối theo `snapshot.status_bar.tone` + chú thích (chữ, số máy online,
   ổ mạng), nút cập nhật khi có, nút "Sửa" khi lỗi, đồng hồ HH:MM cập nhật mỗi phút (FR-018); `role="toolbar"`
 - [ ] T026 [US2] `launcher/src/screens/Home.svelte`: khi `look.decision.mode === "classic"` không render `nav.side`,
   render `Taskbar` (page/setPage, items) ở đáy; bố cục `.shell` cổ điển (nội dung cuộn trong, taskbar cố định) trong
   `launcher/src/styles/classic.css`
-- [ ] T027 [US2] `launcher/src/App.svelte`: màn luồng ngoài ở Cổ điển có `Taskbar` tối giản (menu chỉ "Thoát", vùng
+- [X] T027 [US2] `launcher/src/App.svelte`: màn luồng ngoài ở Cổ điển có `Taskbar` tối giản (menu chỉ "Thoát", vùng
   thông báo); `StatusBar` ở Cổ điển chỉ còn thanh tiêu đề, phần trạng thái chuyển sang vùng thông báo
 - [ ] T028 [US2] Hẹp < 720 px / 200 %: nút màn đang mở chỉ icon + chú thích; menu không vượt cửa sổ — trong
   `launcher/src/styles/classic.css`
@@ -143,11 +143,11 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 
 **Independent Test**: quickstart #9.
 
-- [ ] T030 [US3] Tạo `launcher/src/components/MenuBar.svelte` theo contracts/classic-ui.md: Tệp (Làm mới khi màn có
+- [X] T030 [US3] Tạo `launcher/src/components/MenuBar.svelte` theo contracts/classic-ui.md: Tệp (Làm mới khi màn có
   `RefreshButton`, Thoát), Xem (màn từ `lib/nav.ts`), Trợ giúp (Phiên bản x.y.z vô hiệu, Copy thông tin gửi admin dùng
   hàm sẵn có); `role="menubar"`, Alt gạch chân, ←→ ↑↓ Enter Esc; lệnh vô hiệu khắc chìm; chuyển động mở menu theo
   data-model.md `Appearance.motion` (tắt khi `data-reduce-motion`)
-- [ ] T031 [US3] Gắn `MenuBar` dưới `StatusBar` ở Cổ điển trong `launcher/src/App.svelte`; "Làm mới" gọi đúng hàm của
+- [X] T031 [US3] Gắn `MenuBar` dưới `StatusBar` ở Cổ điển trong `launcher/src/App.svelte`; "Làm mới" gọi đúng hàm của
   màn đang mở qua callback đăng ký từ màn (không thêm chức năng mới, FR-007)
 - [ ] T032 [US3] Kiểm quickstart #9 qua chrome-devtools
 

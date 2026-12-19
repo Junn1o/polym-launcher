@@ -85,6 +85,12 @@ pub fn app_ready(app: AppHandle, ctx: State<'_, Ctx>) {
     let _ = app.emit(UPDATE_EVENT, ctx.update.view().borrow().clone());
 }
 
+// Same exit as the tray's "Thoát" item.
+#[tauri::command]
+pub fn app_quit(app: AppHandle) {
+    app.exit(0);
+}
+
 #[tauri::command]
 pub fn background_get(ctx: State<'_, Ctx>) -> bool {
     ctx.settings.run_in_background()

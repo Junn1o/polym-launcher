@@ -3,6 +3,8 @@
   import ConfirmDialog from "./components/ConfirmDialog.svelte";
   import OfferDialog from "./components/OfferDialog.svelte";
   import StatusBar from "./components/StatusBar.svelte";
+  import Taskbar from "./components/Taskbar.svelte";
+  import MenuBar from "./components/MenuBar.svelte";
   import UpdateDialog from "./components/UpdateDialog.svelte";
   import { onAccent } from "./lib/color";
   import { driveSummary } from "./lib/drives";
@@ -24,7 +26,8 @@
   import UpdateRequired from "./screens/UpdateRequired.svelte";
   import Welcome from "./screens/Welcome.svelte";
   import { online } from "./lib/online.svelte";
-  import { startAppearance } from "./lib/appearance.svelte";
+  import { look, startAppearance } from "./lib/appearance.svelte";
+  import { OUTER_NAMES, screen } from "./lib/screen.svelte";
 
   let snapshot = $state<Snapshot | null>(null);
   let drives = $state<DrivesSnapshot | null>(null);
@@ -38,6 +41,27 @@
   });
 
   const required = $derived(!!update.view?.available?.required);
+  const classic = $derived(look.decision.mode === "classic");
+  const bar = $derived(
+    required
+      ? { tone: "warning" as const, text: UPDATE_TEXT.required, drives: null }
+      : snapshot
+        ? {
+            tone: snapshot.status_bar.tone,
+            text: snapshot.connected
+              ? `${snapshot.status_bar.text} · ${online.peers?.length ?? snapshot.connected.peers_online} máy online`
+              : snapshot.status_bar.text,
+            drives: snapshot.state === "Connected" ? driveSummary(drives) : null,
+          }
+        : null,
+  );
+
+  // Home names its own pages; outside it the title follows the flow state.
+  $effect(() => {
+    if (required) screen.name = OUTER_NAMES.UpdateRequired;
+    else if (snapshot && snapshot.state !== "Connected") screen.name = OUTER_NAMES[snapshot.state] ?? "";
+    else if (!snapshot) screen.name = OUTER_NAMES.Starting;
+  });
   const optional = $derived(!!update.view?.available && !required);
 
   // The in-app note after an update shows once (FR-034).
@@ -73,6 +97,7 @@
 <div class="lg-fade-top"></div>
 {#if required}
   <StatusBar tone="warning" text={UPDATE_TEXT.required} title={tools?.ui.title} version={update.view?.current} onfix={() => {}} />
+  {#if classic}<MenuBar version={update.view?.current} />{/if}
   <main class="outer" data-glass="pane"><UpdateRequired /></main>
 {:else if snapshot}
   <StatusBar
@@ -86,6 +111,7 @@
     onupdate={optional ? openDialog : null}
     onfix={() => ipc.retry()}
   />
+  {#if classic}<MenuBar version={update.view?.current} />{/if}
   {#if snapshot.state === "Connected"}
     <Home {snapshot} {drives} {tools} />
   {:else}
@@ -117,6 +143,16 @@
   {/if}
 {:else}
   <main class="outer" data-glass="pane"><Checking /></main>
+{/if}
+{#if classic && bar}
+  <Taskbar
+    tone={bar.tone}
+    text={bar.text}
+    drives={bar.drives}
+    version={update.view?.current}
+    onupdate={optional ? openDialog : null}
+    onfix={required ? null : () => ipc.retry()}
+  />
 {/if}
 {#if transfers.view && !required}
   <OfferDialog offers={transfers.view.offers} />

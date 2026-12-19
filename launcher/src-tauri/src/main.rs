@@ -132,6 +132,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_ready,
+            commands::app_quit,
             commands::background_get,
             commands::background_set,
             commands::pins_get,

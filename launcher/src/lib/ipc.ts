@@ -412,6 +412,7 @@ export const ipc = {
     listen<ToolsView>("tools-changed", (e) => cb(e.payload)),
   onRun: (cb: (e: RunEvent) => void): Promise<UnlistenFn> => listen<RunEvent>("tool-run", (e) => cb(e.payload)),
   appReady: () => invoke<void>("app_ready"),
+  appQuit: () => invoke<void>("app_quit"),
   backgroundGet: () => invoke<boolean>("background_get"),
   backgroundSet: (enabled: boolean) => invoke<void>("background_set", { enabled }),
   pinsGet: () => invoke<string[] | null>("pins_get"),
