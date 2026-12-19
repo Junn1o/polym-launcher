@@ -1054,3 +1054,7 @@
 :root[data-look="classic"] button[role="tab"]:hover:not(:disabled) {
   box-shadow: inset 1px 1px var(--c-light), inset -1px 0 var(--c-dark), inset -2px 0 var(--c-shadow);
 }
+/* Open disclosure: swap to the up arrow (011 rotates it, and transforms are off in the classic look). */
+:root[data-look="classic"] [aria-expanded="true"] svg.lucide-chevron-down {
+  background-image: var(--ci-collapse);
+}
