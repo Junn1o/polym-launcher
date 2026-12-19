@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { fade, fly, slide } from "svelte/transition";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -19,7 +19,7 @@
   import ToolGrid from "../components/ToolGrid.svelte";
   import { DRIVE_NAMES, STATE_TEXT } from "../lib/drives";
   import { PAGE_LABELS, navItems, type PageId } from "../lib/nav";
-  import { screen } from "../lib/screen.svelte";
+  import { closeOpen, screen, syncOpen } from "../lib/screen.svelte";
   import { errorCode, ipc, type DrivesSnapshot, type RunView, type Snapshot, type ToolCard, type ToolsView } from "../lib/ipc";
   import { loadOnline, online } from "../lib/online.svelte";
   import { markSeen, runs } from "../lib/runs.svelte";
@@ -259,12 +259,25 @@
     screen.page = page;
     screen.name = PAGE_LABELS[page];
     screen.go = (id) => (page = id);
+    screen.close = (id) => {
+      const r = closeOpen(screen.open, page, id);
+      screen.open = r.open;
+      page = r.page;
+    };
+  });
+  $effect(() => {
+    const on = new Set<PageId>(["account", ...items.filter((i) => i.on).map((i) => i.id)]);
+    const prev = untrack(() => screen.open);
+    const next = syncOpen(prev, page, (id) => on.has(id));
+    if (next.join() !== prev.join()) screen.open = next;
   });
   $effect(() => () => {
     screen.items = [];
     screen.page = null;
     screen.go = null;
     screen.refresh = null;
+    screen.open = [];
+    screen.close = null;
   });
 
   $effect(() => {

@@ -967,3 +967,23 @@
   min-height: 0;
   padding: 4px 0 3px;
 }
+:root[data-look="classic"] .taskbar button.task-x,
+:root[data-look="classic"] .taskbar button.task-x:active:not(:disabled) {
+  width: 16px;
+  height: 14px;
+  min-height: 0;
+  padding: 0 0 0 4px;
+}
+:root[data-look="classic"] .taskbar button.task-x:active:not(:disabled) {
+  padding: 1px 0 0 5px;
+}
+:root[data-look="classic"] .taskbar button.task-go {
+  padding: 3px 22px 3px 3px;
+}
+:root[data-look="classic"] .taskbar .task:not(:has(.task-x)) button.task-go {
+  padding-right: 6px;
+}
+:root[data-look="classic"] .taskbar button.task-go:active:not(:disabled),
+:root[data-look="classic"] .taskbar button.task-go[aria-current="page"] {
+  padding: 4px 21px 2px 4px;
+}

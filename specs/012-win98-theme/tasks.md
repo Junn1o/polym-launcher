@@ -121,8 +121,8 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 - [X] T024 [US2] Tạo `launcher/src/components/StartMenu.svelte`: dải dọc chữ "Polym", mục từ `launcher/src/lib/nav.ts`
   (chỉ mục `on`, có chấm `dot`), gạch ngang, "Thoát" → `app_quit`; `role="menu"`, ↑↓ Home End Enter Esc, bấm ngoài
   đóng, focus trả về nút; chuyển động mở menu theo data-model.md `Appearance.motion` (tắt khi `data-reduce-motion`)
-- [X] T025 [US2] Tạo `launcher/src/components/Taskbar.svelte`: nút "Polym" (mở StartMenu), nút màn đang mở (lún,
-  `aria-current="page"`), vùng thông báo: icon kết nối theo `snapshot.status_bar.tone` + chú thích (chữ, số máy online,
+- [X] T025 [US2] Tạo `launcher/src/components/Taskbar.svelte`: nút "Polym" (mở StartMenu), một nút cho mỗi màn đã mở (FR-005a/b: màn đang xem lún,
+  `aria-current="page"`, nút × đóng màn, Trang chủ không đóng được), vùng thông báo: icon kết nối theo `snapshot.status_bar.tone` + chú thích (chữ, số máy online,
   ổ mạng), nút cập nhật khi có, nút "Sửa" khi lỗi, đồng hồ HH:MM cập nhật mỗi phút (FR-018); `role="toolbar"`
 - [ ] T026 [US2] `launcher/src/screens/Home.svelte`: khi `look.decision.mode === "classic"` không render `nav.side`,
   render `Taskbar` (page/setPage, items) ở đáy; bố cục `.shell` cổ điển (nội dung cuộn trong, taskbar cố định) trong

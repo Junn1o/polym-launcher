@@ -37,7 +37,12 @@
     ...(screen.go ? ["separator" as const] : []),
     { label: "Thoát", run: () => void ipc.appQuit() },
   ]);
-  const current = $derived(screen.items.find((i) => i.id === screen.page));
+  const tabs = $derived(
+    screen.open.map((id) => {
+      const i = screen.items.find((x) => x.id === id);
+      return { id, label: PAGE_LABELS[id], icon: i?.classicIcon ?? ("account" as const) };
+    }),
+  );
   const tray = $derived([text, drives?.text, version ? `Phiên bản ${version}` : ""].filter(Boolean).join("\n"));
 
   // Minute ticks only: the idle window repaints once a minute at most (FR-018).
@@ -81,15 +86,25 @@
     {/if}
   </div>
   <span class="grip" aria-hidden="true"></span>
-  {#if current}
-    <button class="task" aria-current="page" title={current.label}>
-      <span class="ti" aria-hidden="true">{@html iconSvg(current.classicIcon)}</span><span class="tl">{current.label}</span>
-    </button>
-  {:else if screen.page === "account"}
-    <button class="task" aria-current="page" title={PAGE_LABELS.account}>
-      <span class="ti" aria-hidden="true">{@html iconSvg("account")}</span><span class="tl">{PAGE_LABELS.account}</span>
-    </button>
-  {/if}
+  <div class="tasks">
+    {#each tabs as t (t.id)}
+      <div class="task" class:on={screen.page === t.id}>
+        <button
+          class="task-go"
+          aria-current={screen.page === t.id ? "page" : undefined}
+          title={t.label}
+          onclick={() => screen.go?.(t.id)}
+        >
+          <span class="ti" aria-hidden="true">{@html iconSvg(t.icon)}</span><span class="tl">{t.label}</span>
+        </button>
+        {#if t.id !== "home"}
+          <button class="task-x" aria-label="Đóng {t.label}" title="Đóng" onclick={() => screen.close?.(t.id)}>
+            {@html iconSvg("close")}
+          </button>
+        {/if}
+      </div>
+    {/each}
+  </div>
   <div class="tray" title={tray}>
     {#if tone === "error" && onfix}<button class="fix" onclick={onfix}>Sửa giúp tôi</button>{/if}
     {#if onupdate}<button class="tray-btn" onclick={onupdate} title="Có bản mới">Có bản mới</button>{/if}
@@ -165,16 +180,49 @@
     height: 20px;
     box-shadow: inset 1px 0 var(--c-light), inset -1px 0 var(--c-shadow);
   }
+  .tasks {
+    display: flex;
+    flex: 1;
+    gap: 3px;
+    min-width: 0;
+    overflow: hidden;
+  }
   .task {
+    position: relative;
+    display: flex;
+    flex: 0 1 160px;
+    min-width: 44px;
+    height: 22px;
+  }
+  .task-go {
     display: flex;
     align-items: center;
     gap: 3px;
-    width: 160px;
+    width: 100%;
     min-width: 0;
     height: 22px;
     min-height: 0;
-    padding: 2px 6px 2px 3px;
+    padding: 3px 22px 3px 3px;
     font-weight: 700;
+  }
+  .task:not(:has(.task-x)) .task-go {
+    padding-right: 6px;
+  }
+  .task-x {
+    position: absolute;
+    top: 4px;
+    right: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 16px;
+    height: 14px;
+    min-height: 0;
+    padding: 0 0 0 3px;
+  }
+  .task-x :global(svg) {
+    width: 8px;
+    height: 8px;
   }
   .tl {
     overflow: hidden;
@@ -208,7 +256,7 @@
   }
   @media (max-width: 719px) {
     .task {
-      width: auto;
+      flex-basis: 44px;
     }
     .tl {
       display: none;

@@ -11,6 +11,8 @@
 ## Clarifications
 
 ### Session 2026-12-19
+- Q: Thanh tác vụ có một nút hay nhiều nút màn? → A: Mỗi màn đã mở một nút, đóng được bằng ×; Trang chủ luôn có và
+  không đóng được (FR-005a, FR-005b).
 
 - Q: Khung cửa sổ của hệ điều hành ở Cổ điển? → A: Bỏ khung ở cả ba kiểu, thanh trạng thái làm thanh tiêu đề (phương
   án C). Giữ được đường quay về phương án B (chỉ Cổ điển tự vẽ khung) về sau (FR-019a).
@@ -142,7 +144,12 @@ Contrast.
   đề cắt viền, thẻ tab nối liền thân, ô chọn và nút chọn vuông/tròn kiểu cổ điển, thanh tiến trình khối, thanh cuộn cổ
   điển, chú thích nền vàng nhạt.
 - **FR-005**: Ở Cổ điển, điều hướng MUST là thanh tác vụ dưới đáy cửa sổ gồm: nút menu chính (chữ "Polym" + icon Polym),
-  một nút cho màn đang mở, vùng thông báo với trạng thái kết nối và đồng hồ. Thanh điều hướng dọc của 011 MUST không hiện.
+  một nút cho mỗi màn đã mở, vùng thông báo với trạng thái kết nối và đồng hồ. Thanh điều hướng dọc của 011 MUST không hiện.
+- **FR-005a**: Mở một màn (từ menu chính, thanh menu hay nút trong trang) MUST thêm nút của màn đó vào thanh tác vụ nếu
+  chưa có, và chuyển sang màn đó. Nút của màn đang xem ở trạng thái lún. Bấm nút khác chuyển màn, không đóng màn nào.
+- **FR-005b**: Mỗi nút màn (trừ Trang chủ) MUST có nút đóng (×) dùng được bằng chuột và bàn phím. Đóng màn đang xem thì
+  chuyển sang màn mở ngay trước nó. Trang chủ luôn có nút và MUST không đóng được. Màn bị ẩn (ví dụ mất quyền) tự rời khỏi
+  thanh tác vụ.
 - **FR-006**: Menu chính MUST liệt kê mọi màn mà giao diện hiện tại có (cùng danh sách và điều kiện ẩn/hiện của thanh
   điều hướng 011) và mục Thoát; mở/đóng và di chuyển được hoàn toàn bằng bàn phím.
 - **FR-007**: Mỗi màn ở Cổ điển MUST hiện trong khung cửa sổ có thanh tiêu đề (icon + tên màn) và thanh menu chữ chứa các
@@ -203,8 +210,8 @@ Contrast.
 - "Cổ điển" là tên hiển thị của kiểu này trong UI (tiếng Việt, đời thường, không dùng tên thương hiệu).
 - Chủ đề Tối của Cổ điển là bảng màu tối tự thiết kế giữ nguyên hình khối; Theo Windows chọn sáng/tối như 011.
 - Các màn giữ nội dung và thứ tự phần tử của 011; feature chỉ đổi khung, chất liệu và điều hướng.
-- Chỉ có một cửa sổ (màn) hiện tại một lúc; thanh tác vụ không có tính năng nhiều cửa sổ chồng, kéo thả, thu nhỏ cửa sổ
-  con.
+- Chỉ một màn hiện tại một lúc; các màn đã mở nằm thành nút trên thanh tác vụ (FR-005a). Không có cửa sổ con chồng nhau,
+  kéo thả nút, thu nhỏ màn. Danh sách màn đã mở không lưu qua lần mở launcher sau.
 - Đồng hồ ở vùng thông báo hiện giờ:phút theo giờ máy.
 - Kiểm và gỡ lỗi UI làm qua chrome-devtools trên bản debug mở CDP 9222 (đã có từ 011).
 - Phụ thuộc: hạ tầng lựa chọn giao diện của 011 (lưu trên máy, áp dụng từ khung hình đầu, High Contrast, chuyển động).

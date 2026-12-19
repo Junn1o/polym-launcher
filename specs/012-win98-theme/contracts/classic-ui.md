@@ -43,7 +43,7 @@ trắng đạt ≥ 4,5:1.
 
 | Component | Vai trò | A11y / bàn phím |
 |---|---|---|
-| `Taskbar` | đáy cửa sổ, cao 28 px: nút "Polym", nút màn đang mở (lún), vùng thông báo (icon kết nối, đồng hồ HH:MM, nút cập nhật nếu có) | `role="toolbar"`, `aria-label="Thanh tác vụ"` |
+| `Taskbar` | đáy cửa sổ, cao 28 px: nút "Polym", một nút cho mỗi màn đã mở (màn đang xem lún; nút × đóng màn, trừ Trang chủ), vùng thông báo (icon kết nối, đồng hồ HH:MM, nút cập nhật nếu có) | `role="toolbar"`, `aria-label="Thanh tác vụ"` |
 | `StartMenu` | mở phía trên nút "Polym": dải dọc chữ "Polym" bên trái, mục theo `lib/nav.ts`, gạch ngang, "Thoát" | `role="menu"`/`menuitem`; ↑↓ Home End, Enter, Esc trả focus; bấm ngoài đóng |
 | `MenuBar` | dưới thanh tiêu đề: Tệp (Làm mới khi màn có, Thoát), Xem (các màn), Trợ giúp (Phiên bản x.y.z — vô hiệu; không có "Copy thông tin gửi admin" vì lệnh đó cần một mã lỗi, chỉ có trong khung lỗi) | `role="menubar"`; Alt bật gạch chân; ←→ giữa menu, ↑↓ trong menu |
 | `WindowButtons` | 3 nút cửa sổ (cả ba kiểu, xem window-frame.md) | `aria-label` tiếng Việt |
