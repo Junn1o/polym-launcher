@@ -34,7 +34,7 @@ try {
     $meta = cargo metadata --format-version 1 --no-deps | ConvertFrom-Json
     Check "cargo metadata"
     $bundle = Join-Path $meta.target_directory "release-launcher\bundle\nsis"
-    $exe = Join-Path $bundle "Polym_${Version}_x64-setup.exe"
+    $exe = Join-Path $bundle "Flow_${Version}_x64-setup.exe"
     $tmp = Join-Path $env:TEMP "polym-release-$Version"
     New-Item -ItemType Directory -Force $tmp | Out-Null
     $config = Join-Path $tmp "updater.conf.json"

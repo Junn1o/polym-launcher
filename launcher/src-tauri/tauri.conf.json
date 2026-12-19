@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Polym",
+  "productName": "Flow",
   "identifier": "online.junnio.polym",
   "build": {
     "beforeDevCommand": "npm run dev",

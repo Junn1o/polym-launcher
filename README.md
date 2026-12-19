@@ -264,9 +264,9 @@ Gửi người dùng link `https://<domain>/polym/download/` (công khai, không
 NetBird, bộ cài Polym mới nhất theo `manifest.json` (`/polym/download/windows`, `/polym/download/fedora`) và các bước dưới.
 
 1. Cài NetBird client bản chính thức cho Windows.
-2. Chạy `Polym_<version>_x64-setup.exe`. Không cần quyền admin. Bộ cài chưa ký Authenticode: Windows báo
+2. Chạy `Flow_<version>_x64-setup.exe`. Không cần quyền admin. Bộ cài chưa ký Authenticode: Windows báo
    "Windows protected your PC" thì bấm "More info", rồi "Run anyway".
-3. Mở Polym:
+3. Mở Flow:
    - Tài khoản local: chọn "Đăng ký", dán link mời từ `polym-admin invite`, đặt mật khẩu.
    - Tài khoản Google: bấm "Đăng nhập", xác thực trên trình duyệt, rồi bấm "Đây là tôi" ở danh sách chờ duyệt.
 4. Khi đã kết nối, launcher tự gắn `P:` (share), `R:` (release), `T:` (tool) và đọc công cụ từ `T:\launcher.toml`.

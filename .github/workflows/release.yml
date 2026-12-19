@@ -62,13 +62,13 @@ jobs:
       - name: Check installer
         shell: pwsh
         run: |
-          $exe = "target/release-launcher/bundle/nsis/Polym_${{ needs.version.outputs.version }}_x64-setup.exe"
+          $exe = "target/release-launcher/bundle/nsis/Flow_${{ needs.version.outputs.version }}_x64-setup.exe"
           if (-not (Test-Path $exe)) { throw "missing $exe" }
           if ((Get-Item $exe).Length -gt [int64]$env:MAX_INSTALLER_BYTES) { throw "Installer is larger than 15 MB" }
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
-          path: target/release-launcher/bundle/nsis/Polym_${{ needs.version.outputs.version }}_x64-setup.exe
+          path: target/release-launcher/bundle/nsis/Flow_${{ needs.version.outputs.version }}_x64-setup.exe
           if-no-files-found: error
 
   fedora:
@@ -134,7 +134,7 @@ jobs:
           merge-multiple: true
       - name: Sign the update package
         run: |
-          exe="out/Polym_${VERSION}_x64-setup.exe"
+          exe="out/Flow_${VERSION}_x64-setup.exe"
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat /signing/updater.pass)" \
             npm --prefix launcher exec -- tauri signer sign -f /signing/updater.key "$PWD/$exe"
           test -s "$exe.sig"
@@ -142,7 +142,7 @@ jobs:
         run: |
           printf '%s\n' "$NOTES" > out/notes.md
           set -- --version "$VERSION" --min "$MIN" --notes out/notes.md \
-            --exe "out/Polym_${VERSION}_x64-setup.exe" --sig "out/Polym_${VERSION}_x64-setup.exe.sig" --out out/manifest.json
+            --exe "out/Flow_${VERSION}_x64-setup.exe" --sig "out/Flow_${VERSION}_x64-setup.exe.sig" --out out/manifest.json
           rpm=$(ls out/*.rpm 2>/dev/null | head -n1 || true)
           if [ -n "$rpm" ]; then set -- "$@" --rpm-name "$(basename "$rpm")"; fi
           cargo run -q -p polym-core --example release_manifest -- "$@"
