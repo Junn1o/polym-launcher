@@ -144,8 +144,8 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
 **Independent Test**: quickstart #9.
 
 - [X] T030 [US3] Tạo `launcher/src/components/MenuBar.svelte` theo contracts/classic-ui.md: Tệp (Làm mới khi màn có
-  `RefreshButton`, Thoát), Xem (màn từ `lib/nav.ts`), Trợ giúp (Phiên bản x.y.z vô hiệu, Copy thông tin gửi admin dùng
-  hàm sẵn có); `role="menubar"`, Alt gạch chân, ←→ ↑↓ Enter Esc; lệnh vô hiệu khắc chìm; chuyển động mở menu theo
+  `RefreshButton`, Thoát), Xem (màn từ `lib/nav.ts`), Trợ giúp (Phiên bản x.y.z vô hiệu; bỏ "Copy thông tin gửi admin" vì
+  lệnh đó cần mã lỗi, xem contracts/classic-ui.md); `role="menubar"`, Alt gạch chân, ←→ ↑↓ Enter Esc; lệnh vô hiệu khắc chìm; chuyển động mở menu theo
   data-model.md `Appearance.motion` (tắt khi `data-reduce-motion`)
 - [X] T031 [US3] Gắn `MenuBar` dưới `StatusBar` ở Cổ điển trong `launcher/src/App.svelte`; "Làm mới" gọi đúng hàm của
   màn đang mở qua callback đăng ký từ màn (không thêm chức năng mới, FR-007)
