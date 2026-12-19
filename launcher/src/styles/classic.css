@@ -987,3 +987,22 @@
 :root[data-look="classic"] .taskbar button.task-go[aria-current="page"] {
   padding: 4px 21px 2px 4px;
 }
+
+/* Pin toggle: just the pin, no bevel or pressed dither; an unpinned tool shows a grey pin on hover. */
+:root[data-look="classic"] .tool button.pin,
+:root[data-look="classic"] .tool button.pin:is(:hover, :active, [aria-pressed]):not(:disabled) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-look="classic"] .tool button.pin[aria-pressed="false"] svg {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
