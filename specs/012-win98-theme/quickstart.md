@@ -6,8 +6,8 @@
 2. `npm --prefix launcher run helper` (bắt buộc trước cargo có `polym-launcher`).
 3. `npm --prefix launcher run tauri dev` — bản debug mở CDP 9222.
 4. MCP chrome-devtools: `list_pages` → `select_page` trang launcher.
-5. Bật Cổ điển nhanh: `evaluate_script` gọi hàm `setAppearance({ mode: "classic" })` (qua mục Giao diện ở Tài khoản
-   khi kiểm như người dùng).
+5. Bật Cổ điển nhanh (chỉ bản dev, T008): `evaluate_script` chạy `window.__polym.setAppearance({ mode: "classic" })`;
+   đọc trạng thái bằng `window.__polym.look`. Khi kiểm như người dùng thì chọn ở Tài khoản › Giao diện.
 
 ## Test tự động
 
@@ -45,4 +45,4 @@ cargo clippy -p polym-launcher -- -D warnings; cargo fmt --check
 | 21 | E2E 002–009 với Cổ điển bật | đạt như trước | SC-002 |
 | 22 | Fedora: kéo, đổi cỡ, menu, font | như Windows | FR-019, IX |
 | 23 | Người dùng xem máy thật | xác nhận "đúng phong cách cuối thập niên 90" | SC-008 |
-| 24 | Giả máy không có tăng tốc đồ họa: `evaluate_script` ép `look.env.webgl = false` rồi gọi lại `setAppearance({ mode: "classic" })`; hoặc chạy với `--disable-gpu` qua `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` | Cổ điển hiện y như máy có GPU (so ảnh) | FR-017 |
+| 24 | Giả máy không có tăng tốc đồ họa: đặt `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--disable-gpu --remote-debugging-port=9222` rồi chạy bản dev; kiểm `window.__polym.look.env.webgl === false`, chọn Cổ điển | Cổ điển hiện y như máy có GPU (so ảnh với #10) | FR-017 |

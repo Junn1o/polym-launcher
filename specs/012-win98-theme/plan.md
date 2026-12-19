@@ -73,7 +73,7 @@ launcher/
 │   ├── capabilities/main.json (+ main.json.in)    # quyền core:window:*
 │   └── src/
 │       ├── settings.rs        # Mode::Classic
-│       ├── appearance.rs      # apply_effects bỏ qua classic
+│       ├── appearance.rs      # apply_effects bỏ qua classic; Caps.native_resize (nếu Fedora cần mép tự vẽ)
 │       ├── commands.rs        # lệnh app_quit (gọi app.exit(0) như mục "Thoát" của khay)
 │       └── main.rs            # đăng ký app_quit
 └── src/
@@ -81,7 +81,7 @@ launcher/
     ├── styles/classic.css     # mọi luật :root[data-look="classic"]
     ├── lib/
     │   ├── appearance.ts            # Mode classic, FRAME, decideMode, sanitize
-    │   ├── appearance.svelte.ts     # data-look, setDecorations theo FRAME
+    │   ├── appearance.svelte.ts     # data-look, setDecorations theo FRAME; window.__polym chỉ ở bản dev
     │   ├── classicIcons.ts          # icon SVG tự vẽ
     │   └── nav.ts                   # danh sách màn dùng chung rail / menu chính (tách từ Home.svelte)
     ├── components/

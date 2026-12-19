@@ -31,6 +31,11 @@ Quy tắc:
 Đổi một giá trị sang `"native"` là chuyển kiểu đó về khung hệ điều hành (phương án B), xem
 [contracts/window-frame.md](contracts/window-frame.md).
 
+## Caps (sửa, lệnh `appearance_caps`)
+
+Thêm `native_resize: bool` — `true` khi hệ điều hành tự cho kéo mép cửa sổ không viền (Windows), `false` thì UI vẽ
+`ResizeEdges`. Chỉ thêm nếu spike T002 cho thấy Fedora cần (T013).
+
 ## Mục điều hướng (tách ra, `lib/nav.ts`)
 
 `{ id, label, icon, classicIcon, on, dot }` — cùng danh sách và điều kiện `on` như `Home.svelte` của 011 (home, tools,

@@ -52,7 +52,8 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
   T004 xanh
 - [ ] T008 Sửa `launcher/src/lib/appearance.svelte.ts` `apply()`: `classic` → `drop()` kính, đặt
   `html[data-look="classic"]`; glass/flat → bỏ thuộc tính; lưu `frame` hiện tại vào `look` (chưa gọi `setDecorations`
-  vì cả ba đều `custom`)
+  vì cả ba đều `custom`). Chỉ khi `import.meta.env.DEV`: gắn `window.__polym = { look, setAppearance }` để kiểm qua
+  chrome-devtools (quickstart bước chuẩn bị 5); bản release không có
 - [ ] T009 Tách danh sách màn từ `launcher/src/screens/Home.svelte` sang `launcher/src/lib/nav.ts` (data-model.md
   `Mục điều hướng`: id, label, icon, classicIcon, điều kiện on, dot; thêm `account`); `Home.svelte` dùng lại, rail không
   đổi hành vi
@@ -63,7 +64,7 @@ Mọi đường dẫn tính từ gốc repo. Trước mọi lệnh cargo có `po
   Đóng → `close()`), `aria-label` tiếng Việt, kiểu 011 (lucide, Đóng hover đỏ)
 - [ ] T012 Sửa `launcher/src/components/StatusBar.svelte`: khi `frame === "custom"` thêm `data-tauri-drag-region` cho
   vùng nền (không cho nút/link) và `WindowButtons` ở phải; thanh vẫn `sticky` như 011
-- [ ] T013 Nếu T002 cho thấy Fedora cần: thêm cờ `native_resize` vào `Caps` trong
+- [ ] T013 Nếu T002 cho thấy Fedora cần: thêm cờ data-model.md `Caps.native_resize` vào `Caps` trong
   `launcher/src-tauri/src/appearance.rs` (Windows `true`, khác `false`; hiến chương IX: quyết định nền tảng nằm ở Rust),
   thêm vào `AppearanceCaps` trong `launcher/src/lib/ipc.ts`; tạo `launcher/src/components/ResizeEdges.svelte` (8 dải 6 px
   gọi `startResizeDragging`, ẩn khi phóng to), gắn trong `launcher/src/App.svelte` khi `!look.caps.native_resize`. Nếu
