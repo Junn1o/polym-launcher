@@ -62,7 +62,7 @@ describe("messages", () => {
   // specs/004-network-drives/contracts/ui-screens.md "Câu lỗi"
   it("uses the exact network drive sentences", () => {
     expect(ERRORS.SMB_UNREACHABLE.text).toBe(
-      "Không tới được máy chủ ổ mạng. Kiểm tra kết nối mạng công ty rồi thử lại",
+      "Không tới được máy chủ ổ mạng. Kiểm tra kết nối tới server rồi thử lại",
     );
     expect(ERRORS.SMB_AUTH.text).toBe("Máy chủ từ chối đăng nhập ổ mạng. Hãy báo admin");
     expect(ERRORS.DRIVE_LETTER_TAKEN.text).toBe("Ký tự {L}: đang được ổ khác dùng");

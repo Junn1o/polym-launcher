@@ -160,7 +160,7 @@
 
   {#if view.invite}
     <div class="invite lg-inner" role="status">
-      <span>Bật nhận file để đồng nghiệp gửi trực tiếp cho bạn</span>
+      <span>Bật nhận file để người khác gửi trực tiếp cho bạn</span>
       <button class="primary" onclick={() => toggle(true)}>Bật</button>
       <button class="link" aria-label="Đóng" onclick={() => ipc.receiveInviteDismiss()}><X size={16} /></button>
     </div>

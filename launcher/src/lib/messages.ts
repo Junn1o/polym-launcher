@@ -89,7 +89,7 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
   },
   // specs/004-network-drives/contracts/ui-screens.md "Câu lỗi"; {L} is the drive letter.
   SMB_UNREACHABLE: {
-    text: "Không tới được máy chủ ổ mạng. Kiểm tra kết nối mạng công ty rồi thử lại",
+    text: "Không tới được máy chủ ổ mạng. Kiểm tra kết nối tới server rồi thử lại",
     primary: "retry",
     retry: "Gắn lại ổ",
   },
@@ -115,7 +115,7 @@ export const ERRORS: Record<Exclude<ErrorCode, "APPROVE_NOT_PENDING" | "BUSY">, 
   },
   // specs/005-tool-panel-runner/contracts/ui-screens.md
   TOOL_DRIVE_NOT_READY: {
-    text: "Ổ công cụ chưa sẵn sàng. Chờ kết nối mạng công ty rồi thử lại.",
+    text: "Ổ công cụ chưa sẵn sàng. Chờ kết nối tới server rồi thử lại.",
     primary: "retry",
     retry: "Chạy lại",
   },

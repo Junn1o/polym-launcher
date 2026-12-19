@@ -128,14 +128,14 @@
       <span class="tile" aria-hidden="true"><Network size={20} /></span>
       <div>
         <h2>Tên trong mạng</h2>
-        <p class="muted">Tên đồng nghiệp thấy khi gửi file cho bạn</p>
+        <p class="muted">Tên người khác thấy khi gửi file cho bạn</p>
       </div>
     </div>
     {#if view?.network.current}
       <div class="current"><span class="muted">Tên hiện tại</span><strong>{view.network.current}</strong></div>
     {/if}
     {#if view?.network.blocked === "NotConnected"}
-      <p class="muted">Cần kết nối mạng công ty để đổi tên trong mạng</p>
+      <p class="muted">Cần kết nối tới server để đổi tên trong mạng</p>
     {:else}
       {#if view?.network.unsynced}
         <div class="notice warn" role="status">
