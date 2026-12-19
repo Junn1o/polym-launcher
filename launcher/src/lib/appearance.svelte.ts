@@ -13,6 +13,7 @@ import {
 } from "./appearance";
 import { ipc, type Appearance, type AppearanceCaps } from "./ipc";
 import { sceneLabels, sceneUrls } from "./scenes";
+import { installIconVars } from "./classicIcons";
 
 const ROOT = document.documentElement;
 const FORCED = "(forced-colors: active)";
@@ -85,6 +86,7 @@ function apply() {
   const a = look.appearance;
   look.decision = decideMode(a, look.env, look.caps, broken);
   look.frame = FRAME[look.decision.mode];
+  if (look.decision.mode === "classic" && !ROOT.style.getPropertyValue("--ci-logo")) installIconVars(ROOT);
   if (look.decision.mode === "classic") ROOT.setAttribute("data-look", "classic");
   else ROOT.removeAttribute("data-look");
   if (look.decision.mode !== "glass") return drop();

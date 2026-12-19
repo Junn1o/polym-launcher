@@ -561,7 +561,7 @@
                   <li>
                     <button class="drive lg-inner {d.state}" onclick={() => (page = "drives")}>
                       <span class="letter">{d.letter}:</span>
-                      <span class="drive-name">{DRIVE_NAMES[d.kind].name}</span>
+                      <span class="drive-name" data-letter="{d.letter}:">{DRIVE_NAMES[d.kind].name}</span>
                       <span class="drive-state">{STATE_TEXT[d.state]}</span>
                     </button>
                   </li>
