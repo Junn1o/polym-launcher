@@ -147,7 +147,8 @@ Contrast.
   một nút cho mỗi màn đã mở, vùng thông báo với trạng thái kết nối và đồng hồ. Thanh điều hướng dọc của 011 MUST không hiện.
 - **FR-005a**: Mở một màn (từ menu chính, thanh menu hay nút trong trang) MUST thêm nút của màn đó vào thanh tác vụ nếu
   chưa có, và chuyển sang màn đó. Nút của màn đang xem ở trạng thái lún. Bấm nút khác chuyển màn, không đóng màn nào.
-- **FR-005b**: Mỗi nút màn (trừ Trang chủ) MUST có nút đóng (×) dùng được bằng chuột và bàn phím. Đóng màn đang xem thì
+- **FR-005b**: Mỗi nút màn (trừ Trang chủ) MUST có nút đóng (×) dùng được bằng chuột và bàn phím; Ctrl+W MUST đóng màn
+  đang xem (không làm gì khi đang ở Trang chủ). Đóng màn đang xem thì
   chuyển sang màn mở ngay trước nó. Trang chủ luôn có nút và MUST không đóng được. Màn bị ẩn (ví dụ mất quyền) tự rời khỏi
   thanh tác vụ.
 - **FR-006**: Menu chính MUST liệt kê mọi màn mà giao diện hiện tại có (cùng danh sách và điều kiện ẩn/hiện của thanh

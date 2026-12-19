@@ -45,6 +45,17 @@
   );
   const tray = $derived([text, drives?.text, version ? `Phiên bản ${version}` : ""].filter(Boolean).join("\n"));
 
+  // Ctrl+W closes the page on show, as the × on its button does; home stays (FR-005b).
+  onMount(() => {
+    const onkey = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.key.toLowerCase() !== "w") return;
+      e.preventDefault();
+      if (screen.page && screen.page !== "home") screen.close?.(screen.page);
+    };
+    addEventListener("keydown", onkey);
+    return () => removeEventListener("keydown", onkey);
+  });
+
   // Minute ticks only: the idle window repaints once a minute at most (FR-018).
   onMount(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -98,7 +109,12 @@
           <span class="ti" aria-hidden="true">{@html iconSvg(t.icon)}</span><span class="tl">{t.label}</span>
         </button>
         {#if t.id !== "home"}
-          <button class="task-x" aria-label="Đóng {t.label}" title="Đóng" onclick={() => screen.close?.(t.id)}>
+          <button
+            class="task-x"
+            aria-label="Đóng {t.label}"
+            aria-keyshortcuts={screen.page === t.id ? "Control+W" : undefined}
+            title="Đóng (Ctrl+W)"
+            onclick={() => screen.close?.(t.id)}>
             {@html iconSvg("close")}
           </button>
         {/if}
