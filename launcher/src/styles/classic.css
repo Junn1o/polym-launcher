@@ -396,7 +396,7 @@
   background: center / contain no-repeat;
   image-rendering: pixelated;
 }
-:root[data-look="classic"] svg.lucide:is(.lucide-x, .lucide-send, .lucide-refresh-cw, .lucide-pin, .lucide-hard-drive, .lucide-wrench, .lucide-user, .lucide-terminal, .lucide-square-terminal, .lucide-shield-check, .lucide-play, .lucide-pen-line, .lucide-palette, .lucide-package, .lucide-network, .lucide-monitor, .lucide-megaphone, .lucide-mail, .lucide-key-round, .lucide-inbox, .lucide-house, .lucide-globe, .lucide-folder-open, .lucide-file-code, .lucide-chevron-right, .lucide-chevron-down, .lucide-check, .lucide-badge-check, .lucide-arrow-up, .lucide-arrow-up-right, .lucide-arrow-down-left, .lucide-arrow-left-right, .lucide-app-window) > * {
+:root[data-look="classic"] svg.lucide:is(.lucide-x, .lucide-send, .lucide-refresh-cw, .lucide-pin, .lucide-hard-drive, .lucide-wrench, .lucide-user, .lucide-terminal, .lucide-square-terminal, .lucide-shield-check, .lucide-play, .lucide-pen-line, .lucide-palette, .lucide-package, .lucide-network, .lucide-monitor, .lucide-megaphone, .lucide-mail, .lucide-key-round, .lucide-inbox, .lucide-house, .lucide-globe, .lucide-folder-open, .lucide-file-code, .lucide-chevron-right, .lucide-chevron-down, .lucide-check, .lucide-badge-check, .lucide-arrow-up, .lucide-arrow-up-right, .lucide-arrow-down-left, .lucide-arrow-left-right, .lucide-app-window, .lucide-unplug) > * {
   display: none;
 }
 :root[data-look="classic"] svg.lucide:is(.lucide-x) {
@@ -1077,4 +1077,7 @@
 :root[data-look="classic"] label:has(> input[type="checkbox"]) {
   gap: 6px;
   cursor: default;
+}
+:root[data-look="classic"] svg.lucide:is(.lucide-unplug) {
+  background-image: var(--ci-offline);
 }

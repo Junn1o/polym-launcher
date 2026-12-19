@@ -18,6 +18,7 @@
       at: 0,
       entries: [
         { label: "Làm mới", icon: "refresh", disabled: !screen.refresh, run: () => screen.refresh?.() },
+        { label: "Ngắt kết nối", icon: "offline", disabled: !screen.go, run: () => void ipc.disconnect() },
         "separator",
         { label: "Thoát", run: () => void ipc.appQuit() },
       ],

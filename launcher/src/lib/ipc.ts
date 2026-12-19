@@ -87,7 +87,7 @@ export type Tone = "ok" | "warning" | "error" | "neutral";
 
 export interface Snapshot {
   state: StateName;
-  notice: null | "session_expired" | "login_incomplete" | "password_changed";
+  notice: null | "session_expired" | "login_incomplete" | "password_changed" | "disconnected";
   login_url: string | null;
   email: string | null;
   connected: { ip: string; name: string; peers_online: number } | null;
@@ -421,6 +421,7 @@ export const ipc = {
   appearanceSet: (appearance: Appearance) => invoke<void>("appearance_set", { appearance }),
   appearanceCaps: () => invoke<AppearanceCaps>("appearance_caps"),
   loginStart: () => invoke<void>("login_start"),
+  disconnect: () => invoke<void>("disconnect"),
   loginReopenBrowser: () => invoke<void>("login_reopen_browser"),
   registerOpen: () => invoke<void>("register_open"),
   registerCancel: () => invoke<void>("register_cancel"),

@@ -141,6 +141,7 @@ fn main() {
             commands::appearance_set,
             commands::appearance_caps,
             commands::login_start,
+            commands::disconnect,
             commands::login_reopen_browser,
             commands::register_open,
             commands::register_cancel,

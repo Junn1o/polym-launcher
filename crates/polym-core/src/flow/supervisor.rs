@@ -56,6 +56,8 @@ pub enum Command {
     ResetOpen,
     ResetCancel,
     PasswordChanged { email: Option<String> },
+    // The user's "Ngắt kết nối": `netbird down`, the session is kept so "Kết nối" gets back in without a browser.
+    Disconnect,
     // Sent by the background account task once `/me` answered.
     AccountLoaded(AccountInfo),
     // The tool panel accepted a launcher.toml with other `[features]`: publish the menus again.
@@ -498,6 +500,20 @@ impl Supervisor {
                 self.kill_up();
                 self.login_after =
                     Some((Instant::now() + AFTER_RESET_DELAY, email, Some(Notice::PasswordChanged)));
+            }
+            Command::Disconnect => {
+                if !matches!(self.state, AppState::Connected(_)) {
+                    return;
+                }
+                self.kill_up();
+                self.login_after = None;
+                match self.deps.cli.down().await {
+                    Ok(()) => self.set(AppState::Welcome { notice: Some(Notice::Disconnected) }),
+                    Err(e) => {
+                        tracing::warn!(code = e.code(), "netbird down lỗi khi ngắt kết nối");
+                        self.set(AppState::Error(e));
+                    }
+                }
             }
             Command::AccountLoaded(account) => {
                 if matches!(self.state, AppState::Connected(_)) {

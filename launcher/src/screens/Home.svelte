@@ -9,6 +9,7 @@
   import Megaphone from "@lucide/svelte/icons/megaphone";
   import Pin from "@lucide/svelte/icons/pin";
   import KeyRound from "@lucide/svelte/icons/key-round";
+  import Unplug from "@lucide/svelte/icons/unplug";
   import Package from "@lucide/svelte/icons/package";
   import Palette from "@lucide/svelte/icons/palette";
   import RefreshButton from "../components/RefreshButton.svelte";
@@ -413,6 +414,10 @@
                     />
                   {/if}
                 {/if}
+                <div class="set-row">
+                  <span class="set-label">Kết nối</span>
+                  <span><button onclick={() => ipc.disconnect()}><Unplug size={15} aria-hidden="true" />Ngắt kết nối</button></span>
+                </div>
               </article>
 
               <article class="acard">
@@ -527,7 +532,7 @@
           <section class="card status" class:s4={showInbox} class:s6={!showInbox} data-glass="pane">
             <div class="row">
               <div class="grow">
-                <h1>Đã kết nối mạng công ty</h1>
+                <h1>Đã kết nối server</h1>
                 <p class="muted">
                   {snapshot.connected.name || "không rõ"} · <span class="ip">{snapshot.connected.ip || "không rõ"}</span>
                 </p>
@@ -551,7 +556,7 @@
                     <span class="muted ip">{p.ip}</span>
                   </li>
                 {:else}
-                  <li class="muted">Chưa có máy đồng nghiệp nào online</li>
+                  <li class="muted">Chưa có máy nào khác online</li>
                 {/each}
               </ul>
             {/if}
@@ -625,7 +630,7 @@
                 />
                 <span>
                   Nhận file
-                  <small class="muted">Đồng nghiệp gửi file trực tiếp cho bạn</small>
+                  <small class="muted">Người khác gửi file trực tiếp cho bạn</small>
                 </span>
               </label>
             {/if}

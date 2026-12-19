@@ -140,6 +140,11 @@ pub fn login_start(ctx: State<'_, Ctx>) {
 }
 
 #[tauri::command]
+pub fn disconnect(ctx: State<'_, Ctx>) {
+    ctx.send(Command::Disconnect);
+}
+
+#[tauri::command]
 pub fn login_reopen_browser(app: AppHandle, ctx: State<'_, Ctx>) {
     let url = ctx.handle.snapshot().login_url;
     match url {

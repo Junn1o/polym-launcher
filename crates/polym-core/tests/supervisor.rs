@@ -470,3 +470,28 @@ async fn polling_on_welcome_keeps_the_notice() {
     assert_eq!(s.state, "Welcome");
     assert_eq!(s.notice, Some(Notice::SessionExpired));
 }
+
+#[tokio::test(start_paused = true)]
+async fn disconnect_runs_down_and_shows_welcome_with_the_notice() {
+    let mut h = start(FakeCli::new("connected"), FakeOnboard::new());
+    h.wait_state(S, "Connected").await;
+    h.send(Command::Disconnect);
+    // What `netbird down` leaves behind on a real machine.
+    h.cli.set_status("idle");
+    let s = h.wait_state(S, "Welcome").await;
+    assert_eq!(s.notice, Some(Notice::Disconnected));
+    assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 1);
+    tokio::time::sleep(3 * CONNECTED_POLL_INTERVAL).await;
+    assert_eq!(h.now().state, "Welcome", "ngắt chủ động thì không tự nối lại");
+    assert_eq!(h.cli.ups(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn disconnect_when_not_connected_does_nothing() {
+    let mut h = start(FakeCli::new("idle"), FakeOnboard::new());
+    h.wait_state(S, "Welcome").await;
+    h.send(Command::Disconnect);
+    tokio::time::sleep(2 * S).await;
+    assert_eq!(h.cli.down_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(h.now().notice, None);
+}

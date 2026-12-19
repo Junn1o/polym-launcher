@@ -9,6 +9,7 @@ pub enum Notice {
     SessionExpired,
     LoginIncomplete,
     PasswordChanged,
+    Disconnected,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -111,7 +112,12 @@ impl Snapshot {
                 s.error = Some(LauncherError::NetbirdNotInstalled);
                 s.status_bar = bar(Tone::Error, "Có lỗi");
             }
-            AppState::Welcome { notice } => s.notice = *notice,
+            AppState::Welcome { notice } => {
+                s.notice = *notice;
+                if *notice == Some(Notice::Disconnected) {
+                    s.status_bar = bar(Tone::Neutral, "Đã ngắt kết nối");
+                }
+            }
             AppState::Register(RegisterStep::Done(email)) => s.email = Some(email.clone()),
             AppState::Register(RegisterStep::Editing) | AppState::Reset => {}
             AppState::LoggingIn { login_url, email, notice } => {
